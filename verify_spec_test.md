@@ -737,3 +737,31 @@ This is the same residual-summary defect back-ported to the sibling rows but lef
 
 **Reader/implementer impact check:** [DOC-14] is the single table an implementer reads to learn what a tunable does; leaving the per-hop reset only in [DOC-09 §2], [R-145], [AC-050], [DOC-03 §Deployment] and the [DOC-18] changelog invites the exact wrong behavior the changelog already had to correct once. No requirement is added or removed — the fix aligns the parameter-reference summary with the already-normative per-hop enforcement timer and its distinct chain-spanning observability metric, exactly as the sibling `CFG-034`/`CFG-035`/`CFG-037`/`CFG-038` parameter-row fixes did.
 
+## AC-151: DOC-11 §1 `urls.next_attempt_mono` must carry the non-NULL-only-in-ST-150 field-hygiene invariant
+
+The [DOC-11 §1] `urls.next_attempt_mono` column is the authoritative schema definition an implementer reads to learn the backoff timer's field hygiene. It MUST NOT read merely "for ST-150 backoff": like [DOC-12 §1]'s normative promotion rule, [DOC-13 §4]'s operator reset and [R-062]'s upsert clearing, it MUST state that the column is **non-NULL only in ST-150** — a backoff timer must not survive outside ST-150 — and enumerate the landings that must write NULL: a budget-exhausted RETRYABLE outcome lands ST-180 with `urls.next_attempt_mono=NULL` [DOC-13 §3], a crash-exhausted ST-180 carries NULL [R-060], and the timer is cleared on every exit from ST-150 (the ST-150→ST-100 promotion [DOC-12 §1], the [R-103] robots-unknown sweep [AC-027], an [R-062] upsert landing outside ST-150 [AC-061(e)], and operator DEAD reset [AC-053]). The former comment named the one state where the field is populated but not the invariant that forbids it everywhere else, even though AC-085, AC-102, AC-106, AC-115 and AC-118 all cite [DOC-11 §1] as authority for that invariant.
+
+This is the same residual-summary defect already corrected in the sibling [DOC-11 §1] schema comments: `last_error_class` [AC-089], `last_seen_at` [AC-134], `hosts.pages_crawled` [AC-116] and `urls.registrable_domain` [AC-119] each carry the full carve-outs that their normative sources mandate, while `next_attempt_mono` was left byte-identical to its v1.0.0 text. It is load-bearing because a conformance suite built from the schema will assert the column's stated contract: a comment that says only "for ST-150 backoff" does not forbid writing the computed backoff to a budget-exhausted ST-180 record, which is precisely the failure [AC-085], [AC-102] and [AC-106] pin against.
+
+### Verification
+
+| Scenario | Landing | `urls.next_attempt_mono` | Authority |
+|---|---|---|---|
+| RETRYABLE, `attempts < [CFG-020]` | ST-150 | non-NULL backoff (`now + delay`, [DOC-13 §3]; ERR-018 floored at the target Host's window) | [DOC-13 §3], [AC-055] |
+| RETRYABLE, budget exhausted (`attempts ≥ [CFG-020]`), e.g. third consecutive `429`/`5xx` | ST-180 | **NULL** — no timer re-armed on a DEAD record | [DOC-13 §3], [AC-106], [AC-085] |
+| ERR-018 hop abort, budget exhausted | ST-180 | **NULL** — the target-Host-window floor never lands on a DEAD record | [AC-085], [AC-102] |
+| ERR-010 robots-deferred hop abort, budget exhausted | ST-180 | **NULL** — no `Retry-After` and no ERR-018 floor | [AC-115], [AC-118] |
+| Crash mid-fetch with the budget exhausted | ST-180 | **NULL** — no timer was installed, none fabricated at recovery | [R-060], [AC-121] |
+| Backoff elapsed | ST-150 → ST-100 | `due_at_mono := next_attempt_mono`, then cleared | [DOC-12 §1] |
+| Robots-unknown sweep of a gated record | ST-150 → ST-190 | cleared | [R-103], [AC-027] |
+| Redirect final-target upsert landing outside ST-150 | ST-130/ST-180 | cleared | [R-062], [AC-061(e)] |
+| Operator DEAD reset | ST-180 → ST-100 | cleared | [DOC-13 §4], [AC-053] |
+
+**AC-085 compliance check:** With [CFG-020]=1 and an ERR-018 hop abort whose target Host would delay the send beyond [CFG-035], the dispatch increments `attempts` to 1, exhausting the budget; the [DOC-13 §3] budget branch lands the source in ST-180 with `urls.last_error_class='ERR-018'` and `urls.next_attempt_mono=NULL`. The fixed schema comment now states that the ERR-018 window floor applies only to the within-budget ST-150 landing and never to a DEAD record. An implementation reading the former "for ST-150 backoff" comment as silently permitting a non-NULL timer on ST-180 re-arms a backoff on a DEAD record, failing [AC-085] and the "non-NULL only in ST-150" invariant even though it floors the within-budget case correctly.
+
+**AC-106/AC-102 compliance check:** With [CFG-020]=3, three consecutive `429` responses drive `attempts` to 3; the third lands ST-180 with `urls.last_error_class='ERR-005'` and `urls.next_attempt_mono=NULL`, not ST-150 with a re-armed timer. The [DOC-11 §1] column definition now agrees with the [DOC-09 §4] rows and the [DOC-13 §3] procedure that cite it, removing the last schema-level statement that could be read as permitting a timer outside ST-150.
+
+**[DOC-12 §1] / [R-062] / [DOC-13 §4] compliance check:** [DOC-12 §1] asserts that "`next_attempt_mono` is non-NULL only in ST-150" and ties that to the ST-150→ST-100 promotion clearing the field; [R-062] requires the same clearing on any upsert landing outside ST-150, and [DOC-13 §4] requires it on operator reset. All three cite this column's [DOC-11 §1] definition, so the definition must state the invariant rather than only the one state that populates it. No column type, nullability or default is changed — the fix only restores the normative field-hygiene contract to the authoritative schema comment.
+
+**Reader/implementer impact check:** [DOC-11 §1] is the schema an implementer builds the Metadata Store against; leaving the invariant only in [DOC-12 §1], [DOC-13 §3], [DOC-13 §4], [R-062] and the acceptance criteria invites re-arming a backoff timer on budget-exhausted, crash-exhausted, swept or reset records — exactly the defect [AC-085], [AC-102] and [AC-106] were written to catch. No requirement is added or removed, and the precedence order [R-000] is untouched.
+

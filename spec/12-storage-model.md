@@ -27,7 +27,7 @@ urls (
   attempts          INT  NOT NULL DEFAULT 0,
   last_error_class TEXT NULL,          -- error class of the outcome that entered ST-180 [DOC-13 §3], or of a RETRYABLE outcome that landed ST-150 via a redirect-chain upsert onto a pre-existing record [R-062], [AC-084]; cleared by every subsequent successful completion [T-2] and by operator reset [DOC-13 §4]; NULL for crash-exhausted ST-180 records [R-060]
   consecutive_unchanged INT NOT NULL DEFAULT 0,  -- consecutive 304s; recrawl-interval doubling [DOC-12 §4]
-  next_attempt_mono INT NULL,             -- for ST-150 backoff
+  next_attempt_mono INT NULL,             -- ST-150 backoff timer: non-NULL ONLY in ST-150 — a backoff timer must not survive outside ST-150 [DOC-12 §1], [AC-085]; NULL in every other state: a budget-exhausted RETRYABLE landing lands ST-180 with next_attempt_mono=NULL [DOC-13 §3], [AC-106] (the ERR-018 hop-abort window floor never lands on a DEAD record [AC-102]), and a crash-exhausted ST-180 carries NULL because no timer was ever installed [R-060], [AC-121]; cleared whenever a record leaves ST-150 — the ST-150→ST-100 promotion [DOC-12 §1], the [R-103] robots-unknown sweep [AC-027], an [R-062] upsert landing outside ST-150 [AC-061(e)], and operator DEAD reset [DOC-13 §4], [AC-053]
   once_retried_classes TEXT NOT NULL DEFAULT '[]', -- JSON array: yes-once error classes [R-232] already retried in the current attempt cycle; cleared when attempts resets to 0
   due_at_mono       INT NULL,             -- scheduler key component; NULL for one-shot records ([CFG-025]=0, [R-221] no-store) that have no recrawl due time
   last_fetch_mono   INT NULL,             -- completion time of the most recent fetch attempt (set in [T-2])
