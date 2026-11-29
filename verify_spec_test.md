@@ -377,7 +377,7 @@ With an in-scope IP-literal seed, `http://[2001:0DB8:0000:0000:0000:0000:0000:00
 
 ## AC-096: URL normalization — 50-case vector set
 
-The [DOC-06 §2] URL normalization function normalizes each seed URL through a 50-case vector set, ensuring the output identity exactly matches the expected canonical form. The function is pure: repeated calls with the same input always produce the same output. The vector set covers percent-encoding preservation and unreserved decoding, uppercase hex letter normalization, default port stripping, dot-segment removal, fragment canonicalization, IDN (Internationalized Domain Name) handling, uppercase host normalization, and empty path handling. (a) Percent-encoding: `https://example.com/%2F/path` normalizes to `https://example.com//path` (tilde-percent-encoding preserved) while `https://example.com/%2f/path` normalizes to `https://example.com//path` (lowercase hex). (b) Uppercase hex: `https://example.com/%AB/CD/` normalizes to `https://example.com/%ab/CD/` (lowercase only, mid-field hex letters lowercased). (c) Default port: `https://example.com:443/` normalizes to `https://example.com/` and `http://example.com:80/` normalizes to `http://example.com/`; `https://example.com:80/` retains `:80` because 80 is not the default port for `https` [R-401]. (d) Dot-segments: `https://example.com/./path` normalizes to `https://example.com/path` (RFC 3986). (e) Fragment canonicalization: `https://example.com/page#section` normalizes to
+The [DOC-06 §2] URL normalization function normalizes each seed URL through a 50-case vector set, ensuring the output identity exactly matches the expected canonical form. The function is pure: repeated calls with the same input always produce the same output. The vector set covers percent-encoding preservation and unreserved decoding, uppercase hex letter normalization, default port stripping, dot-segment removal, fragment canonicalization, IDN (Internationalized Domain Name) handling, uppercase host normalization, and empty path handling. (a) Percent-encoding: `https://example.com/%2F/path` normalizes to `https://example.com///path` (`%2F` decodes to `/` and step 9 keeps it adjacent to the literal slashes) while `https://example.com/%2f/path` normalizes to `https://example.com///path` (lowercase hex, same decoded slash). (b) Uppercase hex: `https://example.com/%AB/CD/` normalizes to `https://example.com/%ab/CD/` (lowercase only, mid-field hex letters lowercased). (c) Default port: `https://example.com:443/` normalizes to `https://example.com/` and `http://example.com:80/` normalizes to `http://example.com/`; `https://example.com:80/` retains `:80` because 80 is not the default port for `https` [R-401]. (d) Dot-segments: `https://example.com/./path` normalizes to `https://example.com/path` (RFC 3986). (e) Fragment canonicalization: `https://example.com/page#section` normalizes to
   `https://example.com/page` (fragment removed, as fragments never participate
   in URL Identity). (f) IDN: `https://münchen.de/` normalizes to `https://xn--mnchen-3ya.de/` (ACE prefix). (g) Uppercase host: `https://EXAMPLE.COM/` normalizes to `https://example.com/`. (h) Empty path: `https://example.com` normalizes to `https://example.com/`. An implementation that omits any of these normalization steps produces URL Identities that diverge from the canonical form, violating [R-003] and failing [AC-001]'s normalization-vector check even though it handles the ordinary case correctly.
 
@@ -387,8 +387,8 @@ The [DOC-06 §2] URL normalization function normalizes each seed URL through a 5
 
 | Scenario | Input URL | Expected Canonical Form | Normalized? |
 |---|---|---|---|
-| Percent-encoding lowercase hex | `https://example.com/%2F/path` | `https://example.com//path` | Yes |
-| Percent-encoding mixed case hex | `https://example.com/%2f/path` | `https://example.com//path` | Yes |
+| Percent-encoding lowercase hex | `https://example.com/%2F/path` | `https://example.com///path` | Yes |
+| Percent-encoding mixed case hex | `https://example.com/%2f/path` | `https://example.com///path` | Yes |
 | Uppercase hex letters | `https://example.com/%AB/CD/` | `https://example.com/%ab/CD/` | Yes |
 | Default port stripping (https) | `https://example.com:443/` | `https://example.com/` | Yes |
 | Default port stripping (http) | `http://example.com:80/` | `http://example.com/` | Yes |
@@ -402,11 +402,11 @@ The [DOC-06 §2] URL normalization function normalizes each seed URL through a 5
 
 **AC-096 edge case: combined normalization**
 
-Input URL with multiple normalization steps: `https://EXAMPLE.COM:443/%2F/./path#FRAGMENT` MUST normalize to `https://example.com//path` — uppercase host lowercased, default port 443 stripped, percent-encoding lowercase hex, dot-segment removed. Fragment is removed per step 5 of the normative algorithm, as fragments never participate in URL Identity. An implementation that normalizes each step correctly but in the wrong order, or that skips a step, produces a non-canonical identity that fails [AC-001].
+Input URL with multiple normalization steps: `https://EXAMPLE.COM:443/%2F/./path#FRAGMENT` MUST normalize to `https://example.com///path` — uppercase host lowercased, default port 443 stripped, percent-encoding lowercase hex, decoded `%2F` slash preserved next to the literal slashes per step 9, dot-segment removed. Fragment is removed per step 5 of the normative algorithm, as fragments never participate in URL Identity. An implementation that normalizes each step correctly but in the wrong order, or that skips a step, produces a non-canonical identity that fails [AC-001].
 
 | Scenario | Input URL | Expected Canonical Form | Normalized? |
 |---|---|---|---|
-| Combined normalization steps | `https://EXAMPLE.COM:443/%2F/./path#FRAGMENT` | `https://example.com//path` | Yes |
+| Combined normalization steps | `https://EXAMPLE.COM:443/%2F/./path#FRAGMENT` | `https://example.com///path` | Yes |
 | Fragment removal in combined normalization | `https://example.com/path#section` | `https://example.com/path` | Yes | Fragment removed even with other normalization steps applied |
 
 Both rows correctly specify that [DOC-06 §2] URL normalization covers the 50-case vector set, producing correct URL identity and dedup, consistent with [R-003]/[AC-001].
@@ -422,8 +422,8 @@ This pins the case convention that step 1(a) and the vector set must share. A li
 | Scenario | Input URL | Expected Canonical Form | Normalized? |
 |---|---|---|---|
 | Uppercase hex reserved octet, no decode | `https://example.com/%AB/CD/` | `https://example.com/%ab/CD/` | Yes |
-| Mixed-case hex that decodes (`%2f`) | `https://example.com/%2f/path` | `https://example.com//path` | Yes |
-| Uppercase hex that decodes (`%2F`) | `https://example.com/%2F/path` | `https://example.com//path` | Yes |
+| Mixed-case hex that decodes (`%2f`) | `https://example.com/%2f/path` | `https://example.com///path` | Yes |
+| Uppercase hex that decodes (`%2F`) | `https://example.com/%2F/path` | `https://example.com///path` | Yes |
 | Uppercase hex reserved octet left encoded (`%3F`) | `https://example.com/a%3Fb` | `https://example.com/a%3fb` | Yes — `%3F` is a reserved octet, left encoded per step 1(c), its hex digits lowercased to `%3f` by step 1(a) |
 | Pure-function repeat | `https://example.com/%AB/CD/` (called twice) | `https://example.com/%ab/CD/` both times | Yes |
 
@@ -574,12 +574,12 @@ This is a real identity defect, not a documentation nit: normalization is a pure
 | https default port stripped | `https://example.com:443/` | `https://example.com/` | Yes — 443 is the `https` default |
 | http default port stripped | `http://example.com:80/` | `http://example.com/` | Yes — 80 is the `http` default |
 | https with the http default port retained | `https://example.com:80/` | `https://example.com:80/` | Yes — port retained, non-default ⇒ ERR-004 [R-401] |
-| Combined normalization with https default port | `https://EXAMPLE.COM:443/%2F/./path#FRAGMENT` | `https://example.com//path` | Yes |
+| Combined normalization with https default port | `https://EXAMPLE.COM:443/%2F/./path#FRAGMENT` | `https://example.com///path` | Yes |
 | Purity of the port rule | `https://example.com:443/` (called twice) | `https://example.com/` both times | Yes [R-010] |
 
 **AC-001 compliance check:** [AC-001] requires the default-port case of the normalization vector to match the expected identity exactly. With the former case (c), the expected identity for `https://example.com:80/` was `https://example.com/`, which no implementation honoring step 4, the [DOC-00] Host definition or [R-401] can produce. After the fix, case (c) uses the actual scheme defaults (`https:443`, `http:80`) and explicitly retains `https:80`, so a literal implementation of the vector agrees with the normative algorithm and the exact-match assertion is satisfiable.
 
-**AC-096 compliance check:** The [AC-096] vector table and combined-normalization row duplicated the same wrong `https://example.com:80/` fixture, so a conformance suite built from the test document would have asserted the contradictory identity. Both rows now use `https://example.com:443/` (and `http://example.com:80/` for the http case), and a non-default-port row pins the retention behavior; the combined case uses `https://EXAMPLE.COM:443/%2F/./path#FRAGMENT` → `https://example.com//path`.
+**AC-096 compliance check:** The [AC-096] vector table and combined-normalization row duplicated the same wrong `https://example.com:80/` fixture, so a conformance suite built from the test document would have asserted the contradictory identity. Both rows now use `https://example.com:443/` (and `http://example.com:80/` for the http case), and a non-default-port row pins the retention behavior; the combined case uses `https://EXAMPLE.COM:443/%2F/./path#FRAGMENT` → `https://example.com///path`.
 
 **[R-401] / egress check:** Retaining `:80` on an `https` identity is what lets the egress policy classify the connection attempt as ERR-004. A vector that stripped it first would hand the fetcher a portless `https` identity (port 443) and the request would be attempted against a port the raw URL never named, violating the fail-closed port restriction [R-401] and the [CFG-042] fixture carve-out (which exists precisely because non-default ports are otherwise blocked).
 
@@ -607,4 +607,30 @@ The [DOC-14] `CFG-038` (`record_out_of_scope`) row is the authoritative paramete
 **AC-068 / [R-062] compliance check:** [AC-068] already tests the hop case: "the source URL → ST-180, the out-of-scope target is never fetched ... the refused hop appears in the source's `redirect_chain` [R-030], [DOC-09 §4]." [R-062] adds that "the unfetched hop URL receives no URL Record." The `[CFG-038]=true` and `[CFG-038]=false` hop rows confirm that no ST-190 record appears under either value, so enabling audit rows cannot resurrect a record for an unfetched hop.
 
 **Reader/implementer impact check:** [DOC-14] is the single table an implementer reads to learn what a tunable does; leaving the redirect-hop carve-out only in [FR-004], [R-030], [ERR-015] and [AC-143] invites the wrong landing for a common redirect case. No requirement is added or removed — the fix aligns the parameter-reference summary with the already-normative carve-out, leaving [CFG-038]'s `[CFG-038]=false` drop semantics [AC-092], the `exclusions_total` exposure note, and the precedence order [R-000] untouched.
+
+## AC-001/AC-096: a percent-decoded `%2F` must not collapse the adjacent path slashes
+
+The [DOC-06 §2] step 1(b) mandates that `%2F` decode to `/`, and step 9 mandates that "Consecutive slashes in the path MUST NOT be collapsed (they may denote distinct resources); the path is preserved verbatim." For the vector-set case (a) input `https://example.com/%2F/path`, the path `/%2F/path` therefore becomes `///path`: one leading literal slash, one slash decoded from `%2F`, and one literal slash before `path`. The normative 50-case vector set [DOC-06 §2‑50] case (a) instead expected `https://example.com//path`, silently dropping one of the three slashes as if step 9 collapsed the decoded slash into its literal neighbour. That expectation also propagated through the [AC-096] verification table, its combined-normalization row, and the [AC-001]/[AC-096] hex-case rows, so a conformance suite built from the test document asserted an identity no implementation of steps 1(b) and 9 can produce.
+
+This is an identity defect, not a documentation nit. Normalization is a pure function [R-010] feeding URL Identity [DEC-004] and the Host key, and step 9 exists precisely because consecutive slashes may denote distinct resources. An implementation following the normative algorithm produces `https://example.com///path`; one following the vector set must collapse a slash, merging two distinct path-shape identities in violation of [R-011]. The fix corrects the vector and its test fixtures to the algorithm's output — it does not add slash collapsing to the algorithm, which would contradict step 9.
+
+### Verification
+
+Each row is the exact output of [DOC-06 §2] steps 1–9 in order (percent-normalize → lowercase scheme/host → strip default port → remove fragment → resolve dot-segments → empty path → preserve query order → preserve consecutive slashes):
+
+| Scenario | Input URL | Path after step 1(b) / before step 6 | Expected URL Identity |
+|---|---|---|---|
+| Uppercase `%2F` hex (vector case (a)) | `https://example.com/%2F/path` | `/%2F/path` → `///path` | `https://example.com///path` |
+| Lowercase `%2f` hex (vector case (a)) | `https://example.com/%2f/path` | `/%2F/path` → `///path` | `https://example.com///path` |
+| Combined normalization with decoded slash | `https://EXAMPLE.COM:443/%2F/./path#FRAGMENT` | `/%2F/./path` → `///./path` → `///path` | `https://example.com///path` |
+| Unreserved decode does not add a slash | `https://example.com/%7Euser/path` | `/%7Euser/path` → `/~user/path` | `https://example.com/~user/path` |
+| Purity of the decoded-slash rule [R-010] | `https://example.com/%2F/path` (twice) | `///path` both times | `https://example.com///path` both times |
+
+**AC-001 compliance check:** [AC-001] requires the percent-encoding case of the normalization vector to match the expected identity exactly. With the former case (a), the expected identity for `https://example.com/%2F/path` was `https://example.com//path`, which no implementation honoring step 1(b) and step 9 can produce. After the fix the vector expects `https://example.com///path`, so the exact-match assertion is satisfiable by a literal implementation of the normative algorithm.
+
+**AC-096 compliance check:** The [AC-096] vector table's two `%2F` rows, the combined-normalization row, and the [AC-001]/[AC-096] hex-case rows all duplicated the two-slash expectation. All now expect three slashes, so a conformance suite built from the test document agrees with [DOC-06 §2‑50] case (a) and with the algorithm.
+
+**R-011 identity check:** The two hex spellings `%2F`/`%2f` share one identity only because step 1(a) lowercases the hex digits before step 1(b) decodes them; the vector pins that both spellings yield `https://example.com///path`. Collapsing a slash would additionally make `/%2F/path` dedup with `/path`-shaped identities that step 9 intends to keep distinct, splitting or merging resources contrary to [R-011] and [DEC-004].
+
+**Reader/implementer impact check:** [DOC-06 §2] is the normative algorithm, the vector set is its worked example, and [AC-001]/[AC-096] are its acceptance tests; all three now agree on the slash count. No requirement is added or removed — the fix corrects the worked example and its test fixtures to the decode-plus-preserve behavior already mandated by steps 1(b) and 9, leaving the default-port case (c) [AC-146], fragment removal (step 5), and the precedence order [R-000] untouched.
 

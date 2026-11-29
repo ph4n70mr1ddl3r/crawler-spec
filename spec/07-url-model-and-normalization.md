@@ -25,7 +25,8 @@ Given an accepted URL, produce the **Normalized URL** by applying, in order:
    literal reserved delimiters (`/`, `=`, `&`, …) as they appear. URLs that
    fail to parse (e.g. a stray `%`) are discarded at discovery time identically
    to [R-001]; as seeds they abort startup [FR-002]. Per the 50-case vector set
-   [§2‑50], `%2F` normalizes to `/`.
+   [§2‑50], `%2F` decodes to `/`, and step 9 preserves that decoded slash
+   alongside any adjacent literal slash — no collapsing.
 2. Lowercase scheme.
 3. Lowercase hostname (after punycode conversion). For a bracketed IPv6
    literal (RFC 3986 §3.2.2), additionally canonicalize the address to its
@@ -59,10 +60,11 @@ function is pure: repeated calls with the same input always produce the same
 output. Each vector case must produce the exact expected output:
 
 - **(a) Percent-encoding preservation/lowercase hex**: `https://example.com/%2F/path`
-  normalizes to `https://example.com//path` (tilde-percent-encoding preserved:
-  `%2F` decodes to `/`) while `https://example.com/%2f/path` normalizes to
-  `https://example.com//path` (lowercase hex only, mid-field hex letters
-  lowercased).
+  normalizes to `https://example.com///path` (step 1(b) decodes `%2F` to `/`,
+  and step 9 preserves that decoded slash alongside the two adjacent literal
+  slashes) and `https://example.com/%2f/path` normalizes to the same
+  `https://example.com///path` (hex digits lowercased before decoding, so both
+  spellings share one identity [R-011]).
 - **(b) Uppercase hex**: `https://example.com/%AB/CD/` normalizes to
   `https://example.com/%ab/CD/` (lowercase only).
 - **(c) Default port**: `https://example.com:443/` normalizes to
