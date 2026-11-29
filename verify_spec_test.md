@@ -634,3 +634,23 @@ Each row is the exact output of [DOC-06 §2] steps 1–9 in order (percent-norma
 
 **Reader/implementer impact check:** [DOC-06 §2] is the normative algorithm, the vector set is its worked example, and [AC-001]/[AC-096] are its acceptance tests; all three now agree on the slash count. No requirement is added or removed — the fix corrects the worked example and its test fixtures to the decode-plus-preserve behavior already mandated by steps 1(b) and 9, leaving the default-port case (c) [AC-146], fragment removal (step 5), and the precedence order [R-000] untouched.
 
+## AC-054: CFG-034 parameter row must carry the R-406 loopback restriction on operator actions
+
+The [DOC-14] `CFG-034` (`health_listen_addr`) row is the authoritative parameter reference for the optional HTTP listener. It MUST NOT describe the setting as unconditionally exposing operator actions ("also exposes operator actions [DOC-16 §5]"): the highest-precedence security rule [R-406] and [DOC-16 §5] restrict the mutating actions (seed injection [FR-006], DEAD reset [DOC-13 §4], drain trigger) to a loopback bind, and disable them entirely on a non-loopback bind, where only the read-only `/healthz` and `/metrics` endpoints are served and a startup WARN is logged. [AC-054] is the acceptance test for exactly that partition. The former row omitted the restriction, so the one table an implementer consults to learn the tunable's effect advertised a public operator API that [R-406] forbids.
+
+This is a security defect, not a documentation nit. [R-000] gives [DOC-16] security rules the highest precedence ("security rules ([DOC-16]) override everything else"), and [R-406] is explicitly fail-closed [NFR-013]: "Mutating actions are reachable over the network only in violation of this rule." The identical defect was already corrected in [DOC-16 §5] (the changelog records: "DOC-16 §5 said operator actions are served by the HTTP listener 'when [CFG-034] is set', omitting [R-406]'s disablement on non-loopback binds; now scoped to loopback addresses with the cross-reference added"), but the [DOC-14] parameter row was left with the stale blanket wording. An implementation following that row literally would expose seed injection, DEAD reset and drain on a public interface, failing [AC-054] and violating [R-406] even though it honors the listener default (`null`) and the read-only endpoints correctly.
+
+### Verification
+
+| [CFG-034] value | Listener | Operator actions [DOC-16 §5] | Startup WARN | Acceptance |
+|---|---|---|---|---|
+| `null` (default) | none | local channel only (Unix-domain socket or stdin), no network connections [DOC-16 §5] | no | [R-406] |
+| Loopback address (e.g. `127.0.0.1`) | HTTP listener bound | additionally served by the listener — injection, DEAD reset, drain all available | no | [R-406], [DOC-16 §5] |
+| Non-loopback address | HTTP listener bound | **disabled entirely** — only `/healthz` and `/metrics` served | yes | [AC-054], [R-406] |
+
+**AC-054 compliance check:** With [CFG-034] bound to a non-loopback address, the mutating operator actions are disabled, a startup WARN is logged, and `/healthz` and `/metrics` remain available [R-406]. The fixed parameter row now states that partition explicitly, so a conformance suite built from [DOC-14] asserts the same behavior as [AC-054]. Reading the former row literally would enable seed injection, DEAD reset and drain on the non-loopback listener — failing [AC-054] and breaching the fail-closed security posture [NFR-013].
+
+**[R-406] / [R-000] compliance check:** [R-406] is a [DOC-16] security rule and therefore outranks every other statement [R-000]; its wording is "When it is set to a non-loopback address, the mutating operator actions of §5 ... MUST be disabled — only the read-only `/healthz` and `/metrics` endpoints are served — and startup MUST log a WARN." [DOC-16 §5] already honors it, and [DOC-15 §3] describes only the read-only `/healthz`/`/metrics` endpoints without contradicting it; the `CFG-034` row was the last statement in the KB that asserted the forbidden public exposure. Because both the row and [R-406] are normative, no precedence tiebreak could reconcile a literal reading of the old row — the parameter reference had to be aligned to the security rule.
+
+**Reader/implementer impact check:** [DOC-14] is the single table an implementer reads to learn what a tunable does; leaving the loopback restriction only in [R-406], [DOC-16 §5] and [AC-054] invites the wrong (and insecure) operator-API exposure for a common deployment choice. No requirement is added or removed — the fix aligns the parameter-reference summary with the already-normative security rule, leaving [CFG-034]'s `null` default, type, and read-only endpoint behavior untouched.
+

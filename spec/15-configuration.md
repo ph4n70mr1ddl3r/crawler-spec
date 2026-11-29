@@ -82,7 +82,7 @@ Every parameter is referenced elsewhere only by its CFG id.
 |----|------|------|---------|-------|
 | CFG-032 | log_level | enum | `info` | debug/info/warn/error |
 | CFG-033 | fetch_event_retention_days | int | 7 | ≥0; 0 = keep forever [DOC-11 §6] |
-| CFG-034 | health_listen_addr | string | null | optional HTTP endpoint for metrics/health [DOC-15]; also exposes operator actions [DOC-16 §5] |
+| CFG-034 | health_listen_addr | string | null | optional HTTP endpoint for metrics/health [DOC-15]; it exposes the mutating operator actions [DOC-16 §5] only when bound to a loopback address — a non-loopback bind disables seed injection, DEAD reset and drain trigger entirely, leaves only `/healthz` and `/metrics`, and logs a startup WARN [R-406], [AC-054] |
 | CFG-045 | run_summary_every | int | 1000 | ≥1; completions between `run_summary` events [DOC-15 §4] |
 | CFG-046 | retention_sweep_interval_s | int | 3600 | 60–86400; retention job cadence [DOC-11 §6] |
 | CFG-037 | url_blocklist | list | `[]` | glob patterns matched per [R-043] against normalized URLs → ST-190/`BLOCKLIST` [DOC-06 §5] |
