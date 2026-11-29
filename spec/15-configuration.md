@@ -86,7 +86,7 @@ Every parameter is referenced elsewhere only by its CFG id.
 | CFG-045 | run_summary_every | int | 1000 | ≥1; completions between `run_summary` events [DOC-15 §4] |
 | CFG-046 | retention_sweep_interval_s | int | 3600 | 60–86400; retention job cadence [DOC-11 §6] |
 | CFG-037 | url_blocklist | list | `[]` | glob patterns matched per [R-043] against normalized URLs → ST-190/`BLOCKLIST` [DOC-06 §5] |
-| CFG-038 | record_out_of_scope | bool | true | record ST-190 rows for out-of-scope URLs instead of dropping silently [FR-004] (renamed from `log_exclusions`: it governs audit rows, not logging — the exclusions_total series [DOC-15 §1] is exposed regardless of this setting, and drops are counted in `urls_discovered_total{dropped}`) |
+| CFG-038 | record_out_of_scope | bool | true | record ST-190 rows for out-of-scope URLs instead of dropping silently [FR-004] — this governs only the ingestion-time Scope predicate applied to a new identity (config seed, runtime-injected seed [FR-006], discovered link [FR-042]); a URL failing the scope check as a redirect hop target is not an ST-190 exclusion: [R-030] terminates the chain PERMANENT with `error_class='ERR-015'`, lands the source URL in ST-180 with `urls.last_error_class='ERR-015'` and `urls.next_attempt_mono=NULL`, and creates no URL Record for the unfetched target [R-062], regardless of this setting [AC-143], [AC-068] (renamed from `log_exclusions`: it governs audit rows, not logging — the exclusions_total series [DOC-15 §1] is exposed regardless of this setting, and drops are counted in `urls_discovered_total{dropped}`) |
 
 ## Security
 
