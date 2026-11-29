@@ -41,7 +41,7 @@ Every parameter is referenced elsewhere only by its CFG id.
 | CFG-036 | dns_timeout_ms | int | 10000 | 1000–60000 [DOC-09 §2] |
 | CFG-013 | tls_handshake_timeout_ms | int | 10000 | 1000–60000 |
 | CFG-014 | response_header_timeout_ms | int | 30000 | 1000–120000 |
-| CFG-015 | total_transfer_timeout_ms | int | 300000 | ≥ header timeout |
+| CFG-015 | total_transfer_timeout_ms | int | 300000 | ≥ header timeout [V-2]; per-hop enforcement timer that resets at each redirect hop and does NOT span the whole chain [DOC-09 §2] — inter-hop politeness waits ≤ [CFG-035] are legal [R-131], so a chain of sub-limit hops may exceed [CFG-015] wall-clock without an ERR-012 abort; the reported `timings_ms.total` [R-145] DOES span the entire chain (including per-hop politeness waits) for observability only, never enforcement [AC-050], [DOC-03 §Deployment] |
 | CFG-016 | max_payload_bytes | int | 5242880 (5 MiB) | 1–20971520 (20 MiB hard cap) |
 | CFG-017 | max_redirects | int | 5 | 0–10 |
 | CFG-018 | user_agent_token | string | — required | pattern: `name/version (+url)` |
