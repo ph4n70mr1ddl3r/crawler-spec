@@ -765,3 +765,26 @@ This is the same residual-summary defect already corrected in the sibling [DOC-1
 
 **Reader/implementer impact check:** [DOC-11 §1] is the schema an implementer builds the Metadata Store against; leaving the invariant only in [DOC-12 §1], [DOC-13 §3], [DOC-13 §4], [R-062] and the acceptance criteria invites re-arming a backoff timer on budget-exhausted, crash-exhausted, swept or reset records — exactly the defect [AC-085], [AC-102] and [AC-106] were written to catch. No requirement is added or removed, and the precedence order [R-000] is untouched.
 
+## AC-152: DOC-13 §1 `ERR-007` must carry the [R-310] decoded-size / decompression-bomb carve-out
+
+The [DOC-13 §1] `ERR-007` (`PAYLOAD_TOO_LARGE`) row is the authoritative class-definition an implementer reads to learn how an over-cap payload is classified. It MUST NOT read merely `[FR-023]`, which states only the wire-size cap (a body exceeding [CFG-016] aborted and discarded mid-stream). Like the sibling rows already back-ported with their carve-outs — `ERR-001` (NXDOMAIN [R-403]), `ERR-003` (certificate verification failure), `ERR-010` (redirect-hop robots deferral), `ERR-018` (per-hop politeness floor) and `ERR-008` (effective allowed-type set [R-143]) — it MUST state that [R-310] makes **decoded** size count toward [CFG-016]: a `Content-Encoding: gzip`/`deflate`/`br` stream whose running byte count exceeds [CFG-016] MUST abort during decoding and be classified identically to [FR-023] — outcome PERMANENT, `error_class='ERR-007'`, no partial payload persisted [AC-022]. [R-310] is a [DOC-16] security rule and therefore carries the highest precedence [R-000].
+
+This is the same residual-summary defect already corrected in the sibling taxonomy rows but left in `ERR-007`: the [DOC-18] changelog records that "R-310's decompression-bomb abort named no error class; it is now pinned to the over-cap classification of [FR-023] — outcome PERMANENT, error_class ERR-007, no partial payload persisted. AC-022 extended with the decoded-size case." That pin updated [R-310] and [AC-022] but never back-ported the carve-out to the class-definition row an implementer consults for `ERR-007`. It is load-bearing because a conformance suite built from the taxonomy table will assert the row's stated contract: a row citing only [FR-023] reads as a wire-size check and does not require the running decoded byte count to be checked during decode — precisely the decompression bomb [R-310] forbids.
+
+### Verification
+
+| Scenario | Wire size | Decoded size | Required classification | Authority |
+|---|---|---|---|---|
+| Uncompressed body exceeding [CFG-016] | > [CFG-016] | = wire | PERMANENT, `ERR-007`, no partial payload persisted | [FR-023] |
+| gzip body whose decoded size exceeds [CFG-016] | ≤ [CFG-016] | > [CFG-016] | abort as soon as the running decoded byte count exceeds [CFG-016]; PERMANENT, `ERR-007`, no partial payload persisted | [R-310], [AC-022] |
+| gzip body whose decoded size is within [CFG-016] | ≤ [CFG-016] | ≤ [CFG-016] | decode before hashing/storing [R-140], normal completion | [FR-024], [R-310] |
+| Unknown `Content-Encoding` | n/a | n/a | `ERR-013` (retryable once, then permanent), not `ERR-007` | [R-140], [DOC-13 §1] |
+
+**R-310 compliance check:** A `Content-Encoding: gzip` response of a few kilobytes on the wire that expands to gigabytes passes the [FR-023] wire-size check but must still be aborted: [R-310] counts decoded size toward [CFG-016] and requires decoding streams to abort as soon as the running byte count exceeds it, classifying identically to [FR-023]. An implementation reading the former `ERR-007 | no | [FR-023]` row literally implements only the wire-size comparison, fully decompresses, hashes and stores the bomb [R-140], and never emits the required PERMANENT/`ERR-007` abort — violating [R-310] (fail-closed, highest precedence [R-000]) and [AC-022]. The fixed row now names [R-310] and the decoded-size case explicitly.
+
+**AC-022 compliance check:** [AC-022] requires both the `CFG-016+1`-byte wire-size case and the gzip decoded-size case to abort identically — PERMANENT, `ERR-007`, nothing persisted. The fixed taxonomy row now agrees with that acceptance criterion and with [R-310], removing the last class-definition statement that could be read as covering only the wire-size case.
+
+**[FR-023] / [DOC-16 §3] compliance check:** [FR-023] and the [DOC-16 §3] resource-caps table mandate mid-stream abort and discarded partial data for an over-cap body; [R-310] extends the same treatment to decoded size. The `ERR-007` row is the common classification both routes land on, so it must state both. No error class, retryability or cap value is changed — the fix only restores the normative decoded-size carve-out to the authoritative class-definition row.
+
+**Reader/implementer impact check:** [DOC-13 §1] is the table an implementer reads to learn what `ERR-007` means; leaving the decoded-size carve-out only in [R-310], [AC-022] and the [DOC-18] changelog invites exactly the decompression-bomb defect those sources were written to prevent. No requirement is added or removed, and the precedence order [R-000] is untouched.
+

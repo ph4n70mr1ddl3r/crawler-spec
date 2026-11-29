@@ -16,7 +16,7 @@ version: 1.33.0
 | ERR-004 | SSRF_BLOCKED | no | security; log at WARN [DOC-16] |
 | ERR-005 | HTTP_429 | yes | honor Retry-After [R-111] |
 | ERR-006 | HTTP_5XX | yes | |
-| ERR-007 | PAYLOAD_TOO_LARGE | no | [FR-023] |
+| ERR-007 | PAYLOAD_TOO_LARGE | no | [FR-023] wire-size cap: abort and discard a body exceeding [CFG-016] mid-stream, no partial payload persisted; **also** the [R-310] decompression-bomb case — decoded size counts toward [CFG-016] and decoding streams MUST abort as soon as the running byte count exceeds it, classified identically to [FR-023] (outcome PERMANENT, error_class ERR-007, no partial payload persisted) [AC-022]; [R-310] is a DOC-16 security rule with highest precedence [R-000] |
 | ERR-008 | UNSUPPORTED_TYPE | no | content type outside the effective allowed list ([R-143]: fixed set when [CFG-028]=true, empty when false); not stored or parsed; ST-180 [FR-041] |
 | ERR-009 | PARSE_FAILED | no | recorded on the `pages` row (parse_ok=false, reason); never a FetchResult error_class — parsing is post-fetch [DOC-10 §4] |
 | ERR-010 | ROBOTS_DEFERRED | host-level: n/a; URL-level: yes | host-level for page dispatches: no URL state change, the Host defers [DOC-08 §2.3] — no URL-level retry decision applies (hence `n/a` for that case). URL-level only as the redirect-hop abort class [R-131]: the abort is a RETRYABLE outcome governed by the ordinary [§3] retry procedure — source → ST-150 with a backoff `next_attempt_mono` when `attempts < [CFG-020]`, or ST-180 with `next_attempt_mono=NULL` when the budget is exhausted; no request is sent to the target Host during deferral, and the next attempt re-runs the chain [AC-017], [AC-070] |
