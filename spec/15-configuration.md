@@ -55,7 +55,7 @@ Every parameter is referenced elsewhere only by its CFG id.
 | CFG-022 | retry_backoff_base_ms | int | 2000 | 100–60000 |
 | CFG-023 | retry_backoff_factor | float | 2.0 | 1.0–10.0 |
 | CFG-024 | retry_backoff_jitter | float | 0.25 | 0–0.5 (fraction) |
-| CFG-035 | max_backoff_delay_ms | int | 3600000 (1 h) | 1000–86400000; cap for per-URL retry delay [DOC-13 §3] and per-host dynamic backoff [DOC-08 §4], and the redirect-hop politeness-wait threshold ([ERR-018] [R-131]) |
+| CFG-035 | max_backoff_delay_ms | int | 3600000 (1 h) | 1000–86400000; cap for the computed per-URL retry backoff [DOC-13 §3] and per-host dynamic backoff [DOC-08 §4], and the redirect-hop politeness-wait threshold ([ERR-018] [R-131]); the cap applies to the computed backoff only — an HTTP `Retry-After` larger than [CFG-035] is honored unclamped, applied last as a never-clamped floor [R-111], [AC-024], [DOC-13 §3] |
 
 ## Recrawl & refresh
 
