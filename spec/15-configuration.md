@@ -61,7 +61,7 @@ Every parameter is referenced elsewhere only by its CFG id.
 
 | ID | Name | Type | Default | Range |
 |----|------|------|---------|-------|
-| CFG-021 | refresh_on_rediscovery | bool | false | [FR-051] |
+| CFG-021 | refresh_on_rediscovery | bool | false | when enabled, a rediscovery refresh re-admits no-store records suppressed by the one-shot rule [R-221], [FR-050], [AC-072], [AC-135]; when disabled no-store records remain terminal ST-140 and are never re-crawled |
 | CFG-025 | recrawl_interval_s | int | 604800 (7 d) | ≥0; 0 = never recrawl (one-shot fetch: no recrawl due time is installed, `urls.due_at_mono`=NULL [DOC-12 §4]); a successful completion carrying `Cache-Control: no-store` is one-shot for recrawl purposes even when [CFG-025]>0 — [T-2] leaves `urls.due_at_mono` NULL, suppressing the ST-140→ST-100 due-time promotion until a rediscovery refresh ([CFG-021]=true) re-admits it [R-221], [FR-050], [AC-072], [AC-135] |
 | CFG-026 | recrawl_jitter_fraction | float | 0.2 | 0–0.9 |
 
