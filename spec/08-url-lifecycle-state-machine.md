@@ -97,6 +97,14 @@ ST-150 ─► ST-180                attempts = [CFG-020]
                               must not survive outside ST-150
                               [DOC-12 §1])
 ST-150 ─► ST-190                host robots-unknown timeout [R-103]
+                                (`ROBOTS_UNKNOWN_TIMEOUT` after ≥ [CFG-040]
+                                continuous deferral of the Host), with
+                                `next_attempt_mono` cleared — a backoff timer
+                                must not survive outside ST-150 [DOC-12 §1],
+                                [AC-085]; [AC-027] sweeps gated ST-100/ST-150
+                                records to ST-190, and the [DOC-11 §1] schema
+                                comment lists this sweep among the exits that
+                                clear the timer
 ST-130 ─► ST-140                extraction complete
 ST-140 ─► ST-100                recrawl due [FR-050], or rediscovery refresh
                                  [FR-051] (attempts reset to 0); the
