@@ -42,7 +42,7 @@ Every parameter is referenced elsewhere only by its CFG id.
 | CFG-013 | tls_handshake_timeout_ms | int | 10000 | 1000–60000 |
 | CFG-014 | response_header_timeout_ms | int | 30000 | 1000–120000 |
 | CFG-015 | total_transfer_timeout_ms | int | 300000 | ≥ header timeout [V-2]; per-hop enforcement timer that resets at each redirect hop and does NOT span the whole chain [DOC-09 §2] — inter-hop politeness waits ≤ [CFG-035] are legal [R-131], so a chain of sub-limit hops may exceed [CFG-015] wall-clock without an ERR-012 abort; the reported `timings_ms.total` [R-145] DOES span the entire chain (including per-hop politeness waits) for observability only, never enforcement [AC-050], [DOC-03 §Deployment] |
-| CFG-016 | max_payload_bytes | int | 5242880 (5 MiB) | 1–20971520 (20 MiB hard cap) |
+| CFG-016 | max_payload_bytes | int | 5242880 (5 MiB) | 1–20971520 (20 MiB hard cap); the cap applies to the decoded Payload as well as the wire body: [R-310] decompression-bomb defense — decoded size counts toward [CFG-016] and decoding streams MUST abort as soon as the running decoded byte count exceeds it, classified identically to [FR-023] (outcome PERMANENT, error_class ERR-007, no partial payload persisted) [AC-022] |
 | CFG-017 | max_redirects | int | 5 | 0–10 |
 | CFG-018 | user_agent_token | string | — required | pattern: `name/version (+url)` |
 | CFG-019 | from_header_email | string | null | valid email if set |
