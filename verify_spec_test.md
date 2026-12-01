@@ -73,7 +73,7 @@ An implementation that re-arms a backoff timer on the budget-exhausted ST-180 la
 
 ## 5xx Rows Budget Conditioning Deeper Comparison
 
-The [DOC-09 §4] 5xx row states: `→ ST-150 when `attempts < CFG-020`, or ST-180 with `urls.last_error_class` recorded and `urls.next_attempt_mono=NULL` when the retry budget is exhausted [DOC-13 §3]; increments host `consecutive_failures` [R-112] on either landing`. Differs from the 429 row only in that it does not include `honor Retry-After [R-111]` since 5xx responses do not carry a `Retry-After` header per [R-111]. The budget conditioning, `next_attempt_mono=NULL` on exhaustion, and `consecutive_failures` increment on either landing are identical between the two rows, as verified by [AC-136].
+The [DOC-09 §4] 5xx row states: `→ ST-150 when `attempts < CFG-020`, or ST-180 with `urls.last_error_class` recorded and `urls.next_attempt_mono=NULL` when the retry budget is exhausted [DOC-13 §3]; increments host `consecutive_failures` [R-112] on either landing`. Differs from the `429` row in that the `429` row explicitly spells out `honor Retry-After [R-111]`, whereas the `5xx` row states the budget-conditioned landing and relies on [R-111]/[DOC-13 §3]: a `503 Service Unavailable` — a `5xx` response — carrying `Retry-After` still honors it (overrides computed backoff when larger [R-111], never clamped [CFG-035]; `if Retry-After present` [DOC-13 §3]) exactly as `429` does; `Retry-After` on `503` is NOT excluded. `Retry-After` honoring per [R-111] names `429`/`503`, not every `5xx`. (Corrects an earlier erroneous claim in this section that `5xx` responses do not carry a `Retry-After` header per [R-111]; [R-111] names `503`, which is `5xx`, and [DOC-13 §3] applies `Retry-After` when present.) The budget conditioning, `next_attempt_mono=NULL` on exhaustion, and `consecutive_failures` increment on either landing are identical between the two rows, as verified by [AC-136].
 
 ## 3. DOC-13 §3 Retry Procedure: once_retried_classes gate precedence
 
@@ -1188,5 +1188,22 @@ This is the same class of residual-summary defect: the once-gate/budget-check pr
 
 **Earlier bug-hunt series gap:** The bug-hunt series that qualified AC-093 (redirect upsert) and AC-095 (direct fetch) established the "once" gate precedence but did not explicitly address the `CFG-020=1` first-attempt budget-exhaustion edge at the schema level. AC-167 closes that last gap without changing the column type, default, or any persistence rule.
 
-## AC-166: (reserved for future bug hunt)
+## AC-166: 5xx `Retry-After` claim contradicted [R-111] (`Retry-After` on 429/**503**); `503` is `5xx`
+
+The "5xx Rows Budget Conditioning Deeper Comparison" section of this document stated that the [DOC-09 §4] `5xx` row differs from the `429` row "only in that it does not include `honor Retry-After [R-111]`, **on the false rationale that `5xx` responses cannot carry a `Retry-After` header per [R-111]**". That rationale is false. `503 Service Unavailable` is a `5xx` response, and the highest-precedence politeness rule [R-111] ([DOC-08 §4], precedence level (2) [R-000]) explicitly honors HTTP `Retry-After` on **429/503** responses when larger: `next_allowed_fetch_at = max(computed, now + Retry-After)`, applied last as a never-clamped floor, with `Retry-After` parsed as delta-seconds or HTTP-date (RFC 9110) and unparseable values ignored. The normative [DOC-13 §3] retry procedure independently applies `if Retry-After present: delay = max(delay, Retry-After as a delta)`, never clamped [CFG-035], "harmonized with the host-level rule [R-111]"; `Retry-After` never affects recrawl intervals [DOC-12 §4]. This document's own `[R-111] / [AC-024]` compliance check correctly states `[R-111] requires that HTTP Retry-After on 429/503 override computed backoff when larger` — directly contradicting the erroneous `Retry-After`-unavailability claim in the same file. (What [R-111] names is `429`/`503`, not every `5xx`; a bare `502`/`504` need not carry `Retry-After`, but a `503` that does MUST honor it, and [DOC-13 §3] applies `Retry-After` when present.) A conformance implementation reading the false rationale would skip a `503`'s `Retry-After`, under-scheduling `next_attempt_mono`/`next_allowed_fetch_at`, violating [R-111], [DOC-13 §3], [CFG-035], [AC-024], and this document's own `[R-111]/[AC-024]` check.
+
+### Verification
+
+Fixture `https://host-a/page`, `consecutive_failures` arbitrary, `attempts` within [CFG-020]; dispatch sends a request; response `503 Service Unavailable` with `Retry-After: N` (delta-seconds; same for HTTP-date).
+
+| Response | Landing (`attempts < CFG-020`) | `next_attempt_mono` (per-URL [DOC-13 §3]) | `next_allowed_fetch_at` (host [R-111]) | `consecutive_failures` |
+|---|---|---|---|---|
+| `503` + `Retry-After: N`, `attempts < CFG-020` | ST-150 | `now + max(computed, N)`, never clamped [CFG-035] | `max(computed, now + N)` | incremented [R-112] |
+| `503` + `Retry-After: N`, `attempts ≥ CFG-020` | ST-180 `ERR-006`, `next_attempt_mono=NULL` | NULL | `max(computed, now + N)` | incremented [R-112] on either landing [AC-138] |
+| `503` without `Retry-After`, `attempts < CFG-020` | ST-150 | `now + computed`, clamped [CFG-035] | `max(computed, now) + EffectiveDelay` [DOC-08 §4] | incremented [R-112] |
+
+**[R-111] compliance check:** `503` is `5xx`, not exempt; `Retry-After` on `503` overrides computed backoff when larger. The erroneous premise that `5xx` cannot carry `Retry-After` per [R-111] is removed; [R-111] itself names `429/503`. **[DOC-13 §3] compliance check:** `if Retry-After present` → `max`, never clamped, applied last. **[R-112] compliance check:** `503` (ERR-006) is RETRYABLE; `consecutive_failures` incremented on either landing, independent of `Retry-After`. **[CFG-035] compliance check:** cap applies to computed backoff only; `Retry-After` honored unclamped. No requirement is added or removed; no precedence change [R-000]; the [DOC-09 §4] `5xx` row now restates the already-normative honoring instead of implying its omission, and the false rationale in this section is corrected.
+
+A standalone regression test `tests/test_retry_after_503_consistency.sh` asserts: [R-111] names `429/503`; [DOC-13 §3] `if Retry-After present`; the [DOC-09 §4] `5xx` row honors `Retry-After` on `503` per [R-111]/[DOC-13 §3]; and the false `Retry-After`-unavailability-on-`5xx` claim is absent.
+
 
