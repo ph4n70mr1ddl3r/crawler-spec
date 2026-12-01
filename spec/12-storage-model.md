@@ -77,7 +77,7 @@ hosts (
   robots_rules      TEXT NULL,            -- parsed robots.txt rules JSON [DOC-08 §2.4]
   robots_fetched_at TEXT NULL,        -- wall-clock audit timestamp only
   robots_fetched_at_mono INT NULL,    -- robots TTL basis [CFG-008]; monotonic per [DEC-012] [DOC-08 §2.1]
-  robots_deferred_until_mono INT NULL,
+  robots_deferred_until_mono INT NULL,    -- deferral expiry: robot retry at or after this monotonic time [CFG-044]; per [R-103] cleared on authoritative verdict [DOC-08 §2.3], [DOC-11 §1]; backed off with consecutive failures (×2, capped at [CFG-040]), streak persisted as `hosts.robots_defer_failures`
   robots_deferred_since_mono INT NULL,    -- first deferral of the current streak [R-103]
   robots_defer_failures INT NOT NULL DEFAULT 0, -- consecutive robots-acquisition failures; deferral-backoff exponent [DOC-08 §2.3]; cleared on an authoritative verdict
   next_allowed_fetch_at_mono INT NOT NULL DEFAULT 0,
