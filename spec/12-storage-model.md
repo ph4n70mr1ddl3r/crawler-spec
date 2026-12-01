@@ -21,7 +21,7 @@ urls (
   exclude_reason    TEXT NULL,            -- ST-190 exclusion reason code [DOC-06 §5], [FR-005], [R-040]; non-NULL ONLY in ST-190 — the column is defined only for ST-190 [R-062], so it MUST be NULL in every other state: an upsert that moves a record out of ST-190 clears the reason because the exclusion no longer applies, and since no upsert lands in ST-190 every existing ST-190 record is overwritten by a redirect final-target completion upsert landing in ST-130/ST-150/ST-180 with `exclude_reason` cleared [R-062], [DOC-07 §1], [DOC-07 §2], [AC-061(e)], [AC-134]; a stale reason surviving on a recovered/fetched record would re-exclude it
   priority          INT  NOT NULL DEFAULT 500,
   depth             INT  NOT NULL,
-  is_seed           BOOL NOT NULL DEFAULT FALSE,  -- priority input [DOC-12 §2]
+  is_seed           BOOL NOT NULL DEFAULT FALSE,  -- priority input [DOC-12 §2] AND seed-set membership for the Scope predicate [DOC-06 §4]: the set is derived from all URL Records carrying this flag [FR-006] (config seeds re-ingested idempotently on every start [NFR-012], runtime-injected seeds persisting as seed records); ingestion sets the flag idempotently on a pre-existing record without re-activating DEAD/EXCLUDED records [DOC-13 §4]; records with this flag are exempt from the DEAD/EXCLUDED deletion step however stale [DOC-11 §6], [CFG-043], [AC-043] — deleting one silently shrinks the Crawl Scope set, permanently for runtime-injected seeds which are not re-ingested at startup
   source_run_id     INT  NOT NULL,
   discovered_from   TEXT NULL,            -- parent url_identity
   attempts          INT  NOT NULL DEFAULT 0,
