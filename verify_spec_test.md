@@ -1155,5 +1155,38 @@ This is the same class of residual-summary defect: the once-gate/budget-check pr
 
 **Earlier bug-hunt series gap:** The bug-hunt series that qualified AC-093 (redirect upsert) and AC-095 (direct fetch) established the "once" gate precedence but did not explicitly address the `CFG-020=1` first-attempt budget-exhaustion edge. AC-165 closes that last gap without changing the column type, default, or any persistence rule.
 
+## AC-167: DOC-11 §1 `once_retried_classes` column must carry the once-gate/budget-check precedence definition
+
+The [DOC-11 §1] `urls` table's `once_retried_classes` column is the schema definition an implementer reads to learn the evaluation order of the "once" gate versus the retry budget check [CFG-020]. It MUST state that the [R-232] "yes (once)" class check is evaluated FIRST, before the budget check: if the class is already listed in `urls.once_retried_classes`, the outcome is PERMANENT/ST-180 regardless of `attempts` relative to `[CFG-020]`; otherwise the class is appended to the list and the normal [DOC-13 §3] budget/backoff path applies (ST-150 when `attempts < [CFG-020]`, ST-180 (DEAD) when budget exhausted). The critical edge case is when `CFG-020=1`: a first RETRYABLE "once" class outcome with `attempts=1 ≥ [CFG-020]` must land ST-180 (DEAD) because the budget is immediately exhausted after the class is appended. An implementation that checks the budget before the "once" gate would incorrectly land the first "once" outcome in ST-150, violating [R-232], [R-062], and AC-093/AC-095's partition assertion.
+
+This is the same class of residual-summary defect: the once-gate/budget-check precedence was qualified in [R-232] and verified by AC-093 (redirect upsert) and AC-095 (direct fetch), but never explicitly stated at the schema level an implementer reads when building the Metadata Store. A conformance suite built from the schema might allow implementations that evaluate budget first, producing incorrect ST-150 landings for "once" class errors.
+
+### Verification
+
+| Scenario | CFG-020 | `once_retried_classes` state (initial) | Attempts | Outcome | State |
+|---|---|---|---|---|---|
+| First "once" class, budget exhausted first attempt | 1 | empty → appends class | 1 ≥ 1 | PERMANENT | ST-180 (DEAD) |
+| First "once" class, within budget first attempt | 5 | empty → appends class | 1 < 5 | RETRYABLE, append class | ST-150 with backoff |
+| Second "once" class same cycle | 1 | [class] already listed | 1 ≥ 1 | PERMANENT | ST-180 (DEAD) |
+| First "once" class after success+recrawl | 1 | [] (cleared by [R-052]) → appends class | 1 ≥ 1 | PERMANENT | ST-180 (DEAD) |
+
+**[R-232] compliance check:** [R-232] states that the "yes (once)" class check is evaluated first, before the retry budget check [CFG-020]. The column definition now carries this specification at the schema level an implementer reads when building the retry procedure.
+
+**[DOC-13 §3] / [R-232] compliance check:** [DOC-13 §3] retry procedure's "once" gate takes absolute precedence over the budget check [CFG-020], even when `attempts < [CFG-020]`. For the edge case `CFG-020=1`, the first "once" outcome with `attempts=1` must land ST-180 (DEAD) because the budget is immediately exhausted after the class is appended. An implementation evaluating budget first would incorrectly land the first "once" outcome in ST-150, violating [R-232] and [R-062].
+
+**[AC-093] / [AC-095] compliance check:** AC-093 verifies the "once" gate on redirect final-target upserts, and AC-095 verifies it on directly fetched URLs. AC-167 extends the precedence guarantee to the schema level, ensuring consistent behavior across all admission paths. An implementation that checks budget before the "once" gate would fail both AC-093 and AC-095's partition assertions when `CFG-020=1`.
+
+### Verification (edge case: budget-evaluation-first bug)
+
+| Scenario | CFG-020 | Implementation bug (budget-first) | Correct behavior (gate-first) |
+|---|---|---|---|
+| First "once" class, first attempt, CFG-020=1 | 1 | Lands ST-150 with backoff (budget check before "once" gate) | Lands ST-180 (DEAD) ("once" gate before budget check) |
+| First "once" class, first attempt, CFG-020=5 | 5 | Lands ST-150 with backoff (budget check before "once" gate) | Lands ST-150 with backoff (budget > 1, "once" gate still appends first) |
+| Second "once" class same cycle, CFG-020=1 | 1 | Lands ST-150 with backoff (budget check before "once" gate) | Lands ST-180 (DEAD) (class already listed) |
+
+**[Reader/implementer impact check:** [DOC-11 §1] is the schema an implementer builds the Metadata Store against; leaving the once-gate/budget-check precedence only in [R-232], [DOC-13 §3] and the AC-093/AC-095 acceptance criteria invites an implementation that evaluates the budget check before the "once" class gate, potentially landing first "once" outcomes in ST-150 even when `attempts ≥ [CFG-020]`. The fix aligns the authoritative DOC-13 §3 procedure with the already-normative [R-232] gate precedence, exactly as the sibling AC-093 and AC-095 tests correct the same defect on redirect and direct-fetch paths. No requirement is added or removed, and the precedence order [R-000] is untouched.
+
+**Earlier bug-hunt series gap:** The bug-hunt series that qualified AC-093 (redirect upsert) and AC-095 (direct fetch) established the "once" gate precedence but did not explicitly address the `CFG-020=1` first-attempt budget-exhaustion edge at the schema level. AC-167 closes that last gap without changing the column type, default, or any persistence rule.
+
 ## AC-166: (reserved for future bug hunt)
 
