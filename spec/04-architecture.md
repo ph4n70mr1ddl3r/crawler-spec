@@ -39,7 +39,7 @@ version: 1.33.0
                  └───────────────┬───────────┘
                                  ▼
                           back to INGESTOR path
-                                 
+
                  ┌───────────────────────────┐
                  │  OBSERVABILITY            │
                  │  metrics, logs, health    │
