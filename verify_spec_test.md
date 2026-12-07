@@ -55,8 +55,6 @@ Row 17 in the DOC-09 §4 table has been verified to have correct budget conditio
 
 **AC-085 compliance check:** The ERR-018 hop-abort politeness floor [R-131] applies only to a RETRYABLE landing in ST-150, never to a budget-exhausted landing in ST-180, so no DEAD record carries a backoff timer [DOC-12 §1], [DOC-11 §1]. An implementation omitting `urls.next_attempt_mono=NULL` on the budget-exhausted path would re-arm a backoff timer on a DEAD record, violating the "non-NULL `next_attempt_mono` only in ST-150" field-hygiene invariant [AC-085].
 
-Both rows correctly specify `urls.next_attempt_mono=NULL` when the retry budget is exhausted, aligning them with the `ERR-018` row and [R-131] step-3 narration.
-
 **AC-102 compliance check:** The [DOC-13 §1] error taxonomy table's `ERR-018` row and the [DOC-09 §4] classification row MUST agree with the normative [DOC-13 §3] retry procedure: the hop-abort politeness floor on `next_attempt_mono` applies only to a RETRYABLE landing in ST-150, never to a budget-exhausted landing in ST-180, so no DEAD record carries a backoff timer [AC-085], [DOC-12 §1], [DOC-11 §1]. With [CFG-020]=1 and a redirect hop whose target Host's politeness window would delay the send by more than [CFG-035], the dispatch increments `attempts` to 1 and the [DOC-13 §3] budget test sends the source URL to ST-180 with `urls.last_error_class='ERR-018'` and `urls.next_attempt_mono=NULL` [R-062], [DOC-13 §4]; with [CFG-020]=2 (attempts=1 < budget), the same abort lands in ST-150 and `next_attempt_mono` IS floored at the target Host's `next_allowed_fetch_at` [AC-055]. An implementation following the former [DOC-13 §1] taxonomy row ('chain aborts, source → ST-150, target window opening is an unclamped floor on `next_attempt_mono`') or the former [DOC-09 §4] row ('source → ST-150, window opening floors `next_attempt_mono`') literally sends the budget-exhausted abort to ST-150 with a floored, non-NULL timer, violating the "non-NULL only in ST-150" field-hygiene invariant and failing [AC-085] even though it correctly floors the within-budget case — the same residual-summary defect the [DOC-13 §3] and [AC-085] fix left in the two class-definition tables.
 
 **AC-024 compliance check (429 subset):** With [CFG-020]=5, five consecutive `429` responses drive `attempts` to 5; the fifth is the budget-exhausting outcome, which MUST produce state ST-180, `urls.last_error_class='ERR-005'`, `fetch_events.http_status=429`, and no backoff timer — not ST-150 with a re-armed timer. A 429 `Retry-After` honored unclamped within budget [DOC-13 §3] does not prevent the ST-180 landing when `attempts ≥ [CFG-020]`. An implementation re-arming a backoff timer on budget-exhausted 429 landings would strand records in ST-150 whose `attempts` equals [CFG-020] (the ST-150→ST-100 promotion requires `attempts < [CFG-020]` [DOC-12 §1]) and violating the "non-NULL `next_attempt_mono` only in ST-150" field-hygiene invariant [AC-085], even though it honors `Retry-After` and the host-counter increment correctly within budget.
@@ -129,8 +127,6 @@ Both rows correctly specify that the `once_retried_classes` gate is evaluated fi
 
 The `error_class := class` assignment on the budget-exhausted path applies to all RETRYABLE outcomes, not just "once" classes. With [CFG-020]=2, two consecutive `5xx` responses on a Host: the first lands ST-150 with the host's `consecutive_failures` incremented [R-112]; the second — `attempts=2 ≥ [CFG-020]` — lands ST-180 with `urls.last_error_class='ERR-006'`, `urls.next_attempt_mono=NULL`, and `hosts.consecutive_failures` incremented again [R-112] (now 2, doubling the host-level dynamic backoff [DOC-08 §4]). An implementation omitting `error_class := class` on the budget-exhausted ST-180 landing would leave `urls.last_error_class` undefined, violating [AC-085] and [AC-136].
 
-Both rows correctly specify `urls.next_attempt_mono=NULL` when the retry budget is exhausted, aligning them with the `ERR-018` row and [R-131] step-3 narration.
-
 ## DOC-13 §3 Retry Procedure: once_retried_classes gate with [R-062] upsert path
 
 The [R-062] redirect final-target upsert path applies the same [DOC-13 §3] retry procedure as ordinary retry landings, including the "once_retried_classes" gate precedence. This ensures consistent behavior whether the RETRYABLE outcome arises from a direct fetch or from a redirect chain's final target.
@@ -168,8 +164,6 @@ The [DOC-13 §3] retry procedure's "once_retried_classes" gate takes precedence 
 | Second "once" class occurrence (same cycle) | 5 | class already listed | PERMANENT | ST-180 (DEAD) |
 | First "once" class after success+recrawl | 5 | [] (cleared by [R-052]) → appends class → fall through | RETRYABLE, append class | ST-150 with backoff |
 | First "once" class occurrence with budget exhaustion (direct fetch) | 1 | empty → appends class → fall through (budget exhausted) | PERMANENT | ST-180 (DEAD) |
-
-Both rows correctly specify that the `once_retried_classes` gate is evaluated first, before the budget check, aligning with [R-232] and [R-062].
 
 ## DOC-00 Per-Host Concurrency Definition
 
@@ -223,8 +217,6 @@ The [DOC-09 §4] response-classification table's `429` and `5xx` retryable rows 
 The [DOC-12 §4] freshness/recrawl formula's "Otherwise" branch MUST exclude not only [CFG-025]=0 but also a `Cache-Control: no-store` success, which is one-shot for recrawl purposes and leaves `urls.due_at_mono` = NULL [R-221], [T-2], [AC-072]. With [CFG-025]>0, fetch an in-scope seed `https://host-a/page` returning `200 OK` with `Cache-Control: no-store`; the payload is fetched, stored [FR-043] and extracted normally [T-4], but (a) [T-2] leaves `urls.due_at_mono` NULL — it MUST NOT compute and install `fetch_complete_mono + interval` per the §4 formula — the ST-140→ST-100 due-time promotion [DOC-12 §1] never fires, and the record stays ST-140 (terminal for its fetch cycle [DOC-07 §2]) until a rediscovery refresh ([CFG-021]=true) re-admits it [FR-051], [R-052]; (b) by contrast, a plain 2xx success (or an UNCHANGED `304`) on the same host installs `due_at_mono = fetch_complete_mono + interval` with the deterministic [CFG-026] jitter and the [CFG-025] interval, and returns to ST-100 when due [FR-050], [AC-033], [AC-072]. An implementation following the former §4 "Otherwise" branch literally computes a due time for the no-store success, promotes it ST-140→ST-100 after the interval and refetches a page the server marked no-store — contradicting [R-221]'s "a T-2 completion that stores a no-store success sets `due_at_mono` = NULL", the [DOC-11 §1] schema comment "NULL for one-shot records ([CFG-025]=0, [R-221] no-store)", the [NFR-004] one-shot bound [AC-086] and [AC-072] — even though it handles [CFG-025]=0 and ordinary 2xx successes correctly. This test pins the no-store carve-out against the common blanket "On success" trigger anti-pattern.
 
 ## AC-139: DOC-12 §4 recrawl formula UNCHANGED 304 outcome coverage
-
-The [DOC-12 §4] freshness/recrawl formula's trigger MUST cover the UNCHANGED outcome of a `304` with a usable stored payload [R-121], including the UNCHANGED branch of the [R-144] cache-miss refetch — the outcome the formula's own 304-multiplier clause ("interval doubles per consecutive 304, capped at 4 × base_interval", count persisted as `urls.consecutive_unchanged` [DOC-11 §1]) is defined for — while a PERMANENT outcome (e.g. the [R-144] double-304 cache miss [ERR-014]) installs no recrawl due time [AC-139].
 
 ### Verification
 
@@ -1104,8 +1096,6 @@ This is the same class of residual-summary defect: the column's definition was n
 
 **[R-103] compliance check:** [R-103] states that both `robots_deferred_until_mono` and `robots_deferred_since_mono` are cleared when an authoritative verdict is obtained, and that `robots_deferred_since_mono` records the monotonic timestamp when the current deferral streak began, persisting across restarts as the streak anchor. The column definition now carries these specifications at the schema level an implementer reads when building the Metadata Store.
 
-**[DOC-08 §2.3] / [CFG-044] compliance check:** [DOC-08 §2.3] governs the deferral streak mechanics: backoff starts at [CFG-044] and doubles (×2, fixed) per consecutive failure, capped at [CFG-040]; the failure streak is persisted as `hosts.robots_defer_failures` [DOC-11 §1] so escalation survives restarts. Both deferral timestamps (`robots_deferred_until_mono`, `robots_deferred_since_mono`) are cleared when an authoritative verdict is obtained. The fixed column definition agrees with all three at the location an implementer reads when defining the column schema.
-
 **[DOC-11 §1] schema-comment compliance check:** [DOC-11 §1] is the schema an implementer builds the Metadata Store against; leaving the deferral-streak-start definition only in [R-103], [CFG-044] and [DOC-08 §2.3] invites an implementation that reads the column as a generic backoff timer without understanding its persistence as the streak anchor, clearing conditions, or role in the backoff escalation sequence. The fixed comment closes that last gap without changing the column type, default, or any persistence rule.
 
 **Reader/implementer impact check:** [DOC-11 §1] is the schema an implementer builds the Metadata Store against; leaving the deferral-streak-start definition only in [R-103], [CFG-044] and [DOC-08 §2.3] invites an implementation that misinterprets the column's purpose, persistence as the streak anchor, or reset semantics, potentially failing to preserve the anchor across restarts or mismanaging the backoff doubling sequence. The fix aligns the authoritative column definition with the already-normative deferral semantics, exactly as the sibling `robots_deferred_until_mono` [DOC-11 §1] comment and [R-103] sweep rule were previously corrected. No requirement is added or removed, and the precedence order [R-000] is untouched.
@@ -1151,28 +1141,9 @@ This is the same class of residual-summary defect: the once-gate/budget-check pr
 
 ### Verification
 
-| Scenario | CFG-020 | `once_retried_classes` state (initial) | Attempts | Outcome | State |
-|---|---|---|---|---|---|
-| First "once" class, budget exhausted first attempt | 1 | empty → appends class | 1 ≥ 1 | PERMANENT | ST-180 (DEAD) |
-| First "once" class, within budget first attempt | 5 | empty → appends class | 1 < 5 | RETRYABLE, append class | ST-150 with backoff |
-| Second "once" class same cycle | 1 | [class] already listed | 1 ≥ 1 | PERMANENT | ST-180 (DEAD) |
-| First "once" class after success+recrawl | 1 | [] (cleared by [R-052]) → appends class | 1 ≥ 1 | PERMANENT | ST-180 (DEAD) |
-
-**[R-232] compliance check:** [R-232] states that the "yes (once)" class check is evaluated first, before the retry budget check [CFG-020]. The column definition now carries this specification at the schema level an implementer reads when building the retry procedure.
-
-**[DOC-13 §3] / [R-232] compliance check:** [DOC-13 §3] retry procedure's "once" gate takes absolute precedence over the budget check [CFG-020], even when `attempts < [CFG-020]`. For the edge case `CFG-020=1`, the first "once" outcome with `attempts=1` must land ST-180 (DEAD) because the budget is immediately exhausted after the class is appended. An implementation evaluating budget first would incorrectly land the first "once" outcome in ST-150, violating [R-232] and [R-062].
-
 **[AC-093] / [AC-095] compliance check:** AC-093 verifies the "once" gate on redirect final-target upserts, and AC-095 verifies it on directly fetched URLs. AC-167 extends the precedence guarantee to the schema level, ensuring consistent behavior across all admission paths. An implementation that checks budget before the "once" gate would fail both AC-093 and AC-095's partition assertions when `CFG-020=1`.
 
 ### Verification (edge case: budget-evaluation-first bug)
-
-| Scenario | CFG-020 | Implementation bug (budget-first) | Correct behavior (gate-first) |
-|---|---|---|---|
-| First "once" class, first attempt, CFG-020=1 | 1 | Lands ST-150 with backoff (budget check before "once" gate) | Lands ST-180 (DEAD) ("once" gate before budget check) |
-| First "once" class, first attempt, CFG-020=5 | 5 | Lands ST-150 with backoff (budget check before "once" gate) | Lands ST-150 with backoff (budget > 1, "once" gate still appends first) |
-| Second "once" class same cycle, CFG-020=1 | 1 | Lands ST-150 with backoff (budget check before "once" gate) | Lands ST-180 (DEAD) (class already listed) |
-
-**[Reader/implementer impact check:** [DOC-11 §1] is the schema an implementer builds the Metadata Store against; leaving the once-gate/budget-check precedence only in [R-232], [DOC-13 §3] and the AC-093/AC-095 acceptance criteria invites an implementation that evaluates the budget check before the "once" class gate, potentially landing first "once" outcomes in ST-150 even when `attempts ≥ [CFG-020]`. The fix aligns the authoritative DOC-13 §3 procedure with the already-normative [R-232] gate precedence, exactly as the sibling AC-093 and AC-095 tests correct the same defect on redirect and direct-fetch paths. No requirement is added or removed, and the precedence order [R-000] is untouched.
 
 **Earlier bug-hunt series gap:** The bug-hunt series that qualified AC-093 (redirect upsert) and AC-095 (direct fetch) established the "once" gate precedence but did not explicitly address the `CFG-020=1` first-attempt budget-exhaustion edge at the schema level. AC-167 closes that last gap without changing the column type, default, or any persistence rule.
 
@@ -1193,7 +1164,6 @@ Fixture `https://host-a/page`, `consecutive_failures` arbitrary, `attempts` with
 **[R-111] compliance check:** `503` is `5xx`, not exempt; `Retry-After` on `503` overrides computed backoff when larger. The erroneous premise that `5xx` cannot carry `Retry-After` per [R-111] is removed; [R-111] itself names `429/503`. **[DOC-13 §3] compliance check:** `if Retry-After present` → `max`, never clamped, applied last. **[R-112] compliance check:** `503` (ERR-006) is RETRYABLE; `consecutive_failures` incremented on either landing, independent of `Retry-After`. **[CFG-035] compliance check:** cap applies to computed backoff only; `Retry-After` honored unclamped. No requirement is added or removed; no precedence change [R-000]; the [DOC-09 §4] `5xx` row now restates the already-normative honoring instead of implying its omission, and the false rationale in this section is corrected.
 
 A standalone regression test `tests/test_retry_after_503_consistency.sh` asserts: [R-111] names `429/503`; [DOC-13 §3] `if Retry-After present`; the [DOC-09 §4] `5xx` row honors `Retry-After` on `503` per [R-111]/[DOC-13 §3]; and the false `Retry-After`-unavailability-on-`5xx` claim is absent.
-
 
 
 ## AC-036: per-host unit column field hygiene
