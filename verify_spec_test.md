@@ -158,13 +158,6 @@ The [DOC-13 §3] retry procedure's "once_retried_classes" gate takes precedence 
 | First "once" class after success+recrawl (direct fetch) | 5 | [] (cleared by [R-052]) → appends class → fall through | RETRYABLE, append class | ST-150 with backoff |
 | First "once" class occurrence with budget exhaustion (direct fetch) | 1 | empty → appends class → fall through (budget exhausted) | PERMANENT | ST-180 (DEAD) |
 
-| Scenario | CFG-020 | `once_retried_classes` state | Outcome | State |
-|---|---|---|---|---|
-| First "once" class occurrence | 5 | empty → appends class → fall through | RETRYABLE, append class | ST-150 with backoff |
-| Second "once" class occurrence (same cycle) | 5 | class already listed | PERMANENT | ST-180 (DEAD) |
-| First "once" class after success+recrawl | 5 | [] (cleared by [R-052]) → appends class → fall through | RETRYABLE, append class | ST-150 with backoff |
-| First "once" class occurrence with budget exhaustion (direct fetch) | 1 | empty → appends class → fall through (budget exhausted) | PERMANENT | ST-180 (DEAD) |
-
 ## DOC-00 Per-Host Concurrency Definition
 
 The [DOC-00] controlled-vocabulary entry for **Per-Host Concurrency** MUST define the metered quantity as in-flight HTTP tasks (units) held against one Host — not individual HTTP requests — exactly as its sibling **Global Concurrency** entry already does. The per-Host unit is the task's single unit [R-051], transferred sequentially across redirect hops [R-131] (the source Host's unit is released when its response arrives) and plus one unit per in-flight robots.txt exchange [DOC-08 §2.2] [AC-011], [AC-035], [AC-036], [R-212].
