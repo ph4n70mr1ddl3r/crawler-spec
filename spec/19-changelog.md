@@ -973,7 +973,7 @@ version: 1.33.0
   every ingestion event exactly, each event increments exactly one bucket,
   and no event increments more than one bucket or zero buckets.
 
- ## Unreleased — 2026-11-18 (bug hunt: exclusions_total metric mapping)
+## Unreleased — 2026-11-18 (bug hunt: exclusions_total metric mapping)
 
 ### Correctness fixes
 
