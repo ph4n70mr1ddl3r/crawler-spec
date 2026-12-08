@@ -1,0 +1,19 @@
+#!/usr/bin/env python3
+"""AC-136 must name the 429 retryable row explicitly (not a malformed blank)."""
+from pathlib import Path
+import re
+import sys
+
+text = Path("spec/18-acceptance-criteria.md").read_text()
+m = re.search(r"^- AC-136:.*$", text, re.M)
+if not m:
+    print("FAIL: AC-136 entry not found")
+    sys.exit(1)
+line = m.group(0)
+if "table's  retryable row" in line:
+    print("FAIL: AC-136 is malformed (missing '429' before 'retryable row')")
+    sys.exit(1)
+if "table's `429` retryable row" not in line and "table's 429 retryable row" not in line:
+    print("FAIL: AC-136 does not explicitly name the 429 retryable row")
+    sys.exit(1)
+print("PASS: AC-136 explicitly names the 429 retryable row")
