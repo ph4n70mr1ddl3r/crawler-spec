@@ -40,7 +40,7 @@ def main():
     )
 
     for heading in (
-        "AC-163: DOC-11 §1 `urls.robots_deferred_until_mono` column must carry the deferral-expiry definition",
+        "AC-163: DOC-11 §1 `hosts.robots_deferred_until_mono` column must carry the deferral-expiry definition",
         "AC-164: DOC-11 §1 `hosts.robots_deferred_since_mono` column must carry the deferral-streak-start definition",
     ):
         block = section(text, heading)
