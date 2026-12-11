@@ -1,10 +1,28 @@
 ---
 id: DOC-18
 title: Changelog
-version: 1.40.0
+version: 1.41.0
 ---
 
 # Changelog
+
+## 1.41.0 — 2026-12-11 (review pass: consistency, unambiguity, correctness, completeness, efficiency, effectiveness)
+
+### Correctness fixes
+
+- **[R-405] ports carve-out scope ([DOC-16 §2]).** The rule read "[CFG-042]=true relaxes R-400.2 **only as follows**: loopback and RFC 1918 … Every other R-400.2 rejection **remains blocked** … It also relaxes R-401 (non-default ports permitted …)". The trailing "It also relaxes R-401" fell inside the "only as follows" enumeration, so a literal reader could take the ports permission as part of the R-400.2 list that "remains blocked" — i.e. that [CFG-042]=true permits loopback/RFC 1918 only and still blocks non-default ports, contradicting the [CFG-042] row ("and [R-401] non-default ports [R-405]"). The rule now enumerates the two relaxations explicitly — "(i) R-400.2 permits loopback and RFC 1918 …; (ii) R-401 permits non-default ports" — with every other R-400.2 rejection still blocked, matching the parameter row. The R-404 tombstone also now precedes [R-405] (numeric order, as in every other ID block).
+- **Initial-fetch SSRF flags no Host ([DOC-09 §4], [DOC-13 §1] ERR-004, [R-402]).** The §4 row "Initial fetch fails SSRF/egress policy" said "the referring Host is flagged `suspicious=true` [R-402]", but [R-402] defines the flag only for a redirect hop — the Host of the hop that supplied the offending `Location` (the referring hop). An initial fetch has no referring hop, so the row licensed flagging the blocked Host itself (or an undefined Host). The row now states that no Host is flagged on an initial fetch; [R-402] gains the same sentence, and the ERR-004 taxonomy row (which already scoped the flag to redirect hops) now says so explicitly. Hop-block flagging is unchanged [AC-069].
+- **[CFG-005] upsert exemption scope ([FR-005], [AC-076], [AC-081]).** [FR-005(1)(A)] blanket-claimed "the system-wide total of non-EXCLUDED records never exceeds [CFG-005], whose count excludes redirect final-target upserts", and [AC-076]/[AC-081] restated the exemption as permanent ("do not count toward [CFG-005] at enqueue time" / "remain exempt from the count"). That contradicted the 1.40.0 [CFG-005] row: the exemption covers only the upsert's own enqueue check, the created record thereafter counts like any other non-EXCLUDED record, and an upsert may transiently push the total above [CFG-005]. [FR-005] now states the transient-excess rule (and drops the "never exceeds" blanket); [AC-076] now asserts the 4th discovery IS capped once 3 upsert-created records bring the total to [CFG-005] (with a further upsert still creating its record transiently above the cap); [AC-081]'s closing sentence is scoped the same way. No admission behavior changed — the acceptance criteria now test the row's stated semantics.
+- **AC-161 false scope rationale ([DOC-17], `verify_spec_test.md`).** AC-161 (and its verify section) justified the [CFG-021] no-store row by claiming the refresh path "preserves scope integrity" / that never re-crawling under [CFG-021]=false would "permanently shrink[] the Crawl Scope set". That is false: the Scope set is derived from retained `is_seed=true` records [FR-006], [CFG-021] governs only the refresh re-admission, and seed records are [CFG-043]-exempt from deletion however stale [AC-043] — the record stays ST-140 in place, so scope cannot shrink. The rationale is corrected in both files (including the verify scenario row that read "scope permanently shrunk"); the pinned requirement (the row must state the no-store refresh partition [R-221]/[AC-072]) is unchanged.
+- **AC-043 blob wording ([DOC-17]).** "Retention job deletes pages older than CFG-027 **including blobs**" read as if a blob aged out with its referencing row. It now states the [DOC-11 §6]/[R-502] rule: blobs/artifacts are collected in the same sweep only once no remaining `pages` row references them and no fetch attempt is in flight — the unreferenced-only rule the criterion's second clause already asserted.
+
+### Housekeeping (efficiency/effectiveness)
+
+- **[DOC-03] component diagram.** The 1.37.0 diagram patch left a duplicated EXTRACTOR-box tail (`back to INGESTOR path` plus an orphaned box-bottom edge below the "back to INGESTOR" label, and a split `│blob │pre-`/`T-2` label straddling the box border). The diagram is repaired: one "back to INGESTOR" edge, the blob/`pre-T-2` label on a single row inside the box.
+- **[DOC-11 §1] `runs` comment.** "finalized (finished_at := crash-detection time)" named a detection event no rule defines; it now matches [DOC-03]'s Deployment model verbatim (finished_at := the finalizing process's startup wall-clock time, no heartbeat specified).
+- **`verify_spec_test.md` drift.** The AC-139 section still claimed the [R-144] cache-miss refetch has an "UNCHANGED branch" twice (the 1.39.0 pass removed that phrase from [DOC-12 §4] and DOC-17 but left these two verify occurrences); both now state successor outcomes (SUCCESS / PERMANENT-ERR-014). The AC-166 section quoted [DOC-13 §3]'s pre-1.39.0 unconditional `if Retry-After present` line as current normative text in three places; all three now state the 429/503-scoped form. The AC-166/AC-167 sections are swapped into numeric order (AC-167 preceded AC-166).
+- Seven new guards in `tests/test_consistency_guards.py` pin the fixes above ([R-405] enumeration, initial-fetch no-flag, [CFG-005] creation-only exemption, AC-161 rationale absence, AC-043 unreferenced-only collection, verify [R-144]/ordering, [DOC-03] diagram). Suite: 57 → 64 tests.
+- All twenty `version:` frontmatter fields and the KB version move from 1.40.0 to 1.41.0. No default, range, or transition changed in this pass.
 
 ## 1.40.0 — 2026-12-11 (review pass: consistency, unambiguity, correctness, completeness, efficiency, effectiveness)
 

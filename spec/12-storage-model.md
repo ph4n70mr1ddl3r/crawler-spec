@@ -1,7 +1,7 @@
 ---
 id: DOC-11
 title: Storage Model
-version: 1.40.0
+version: 1.41.0
 ---
 
 # Storage Model
@@ -114,8 +114,10 @@ runs (
 )
 -- Run lifecycle [DOC-03 Deployment model]: one Run per process start, created after
 -- config validation succeeds [DEC-011]; finished_at is set at graceful
--- shutdown; a Run whose process died is finalized (finished_at := crash-
--- detection time) by the next startup. A Crawl Session [DOC-00] spans all
+-- shutdown; a Run whose process died is finalized by the next startup
+-- (finished_at := the finalizing process's startup wall-clock time
+-- [DOC-03 Deployment model] — an honest approximation; no heartbeat
+-- mechanism is specified). A Crawl Session [DOC-00] spans all
 -- Runs of one crawl lineage.
 ```
 

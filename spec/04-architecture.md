@@ -1,7 +1,7 @@
 ---
 id: DOC-03
 title: System Architecture
-version: 1.40.0
+version: 1.41.0
 ---
 
 # Architecture
@@ -15,7 +15,7 @@ version: 1.40.0
                  └───────────────┬────────────────────────────────────┘
                                  ▼
                  ┌───────────────────────────┐
-   Metadata ◄───►│  FRONTIER (priority due-  │
+   Metadata ◄───►│  FRONTIER (priority due-   │
    Store         │  queue over URL Records)  │
                  └───────────────┬───────────┘
                                  │ next due URL(s)
@@ -35,13 +35,11 @@ version: 1.40.0
                  ┌───────────────────────────┐     ┌────────────────┐
                  │  EXTRACTOR                │     │ CONTENT STORE  │
                  │  parse, extract links &   │◄────│ SHA-256 blobs  │
-                 │  content, emit discoveries│blob │ (written by the │
-                 └───────────────┬───────────┘pre- │ fetch/completion│
-                                 ▼           T-2   │ path [T-3])    │
-                          back to INGESTOR   └─────►└────────────────┘
-                 └───────────────┬───────────┘
-                                 ▼
-                          back to INGESTOR path
+                 │  content, emit discoveries│     │ (written by the │
+                 │                           │blob │ fetch/completion│
+                 └───────────────┬───────────┘pre- │ path [T-3])     │
+                                 ▼            T-2  └────────────────┘
+                          back to INGESTOR
 
                  ┌───────────────────────────┐
                  │  OBSERVABILITY            │

@@ -1,7 +1,7 @@
 ---
 id: DOC-09
 title: Fetching Specification (HTTP Behavior)
-version: 1.40.0
+version: 1.41.0
 ---
 
 # Fetching
@@ -114,7 +114,7 @@ The rows below are evaluated top-down; the first matching row applies. Two scope
 | Transport failure before any final status (DNS timeout/failure, connect timeout/refused/unreachable, TLS handshake failure, header/total timeout) | retryable (ERR-001/002/003/012 per [§2]) | classified by the failing phase per [§2] (`ERR-001` DNS, `ERR-002` connect, `ERR-003` TLS, `ERR-012` headers/total): ST-150 with a backoff `next_attempt_mono` when `attempts < CFG-020`, or ST-180 with `urls.last_error_class` recorded and `next_attempt_mono=NULL` at budget exhaustion [DOC-13 §3]; the Host's `consecutive_failures` is incremented on either retry landing [R-112]; `http_status`/`content_type` are null on the FetchResult/fetch_events row for pre-response failures [§6] |
 | NXDOMAIN (definitive non-existent domain) | permanent | ERR-001: outcome PERMANENT, source → ST-180 with `urls.last_error_class='ERR-001'` and `next_attempt_mono=NULL`, no retry and no backoff timer [R-403]; the Host's `consecutive_failures` is NOT incremented [R-112] |
 | TLS certificate verification failure (untrusted, expired, or wrong-host certificate) | permanent (once-class excepted) | ERR-003: outcome PERMANENT, source → ST-180 with `urls.last_error_class='ERR-003'` and `next_attempt_mono=NULL`, no retry, no `once_retried_classes` append [DOC-13 §1]; the Host's `consecutive_failures` is NOT incremented [R-112] |
-| Initial fetch fails SSRF/egress policy (request never sent) | permanent | ERR-004: source → ST-180 with `urls.last_error_class='ERR-004'` and `next_attempt_mono=NULL`; the referring Host is flagged `suspicious=true` [R-402]; no request is sent |
+| Initial fetch fails SSRF/egress policy (request never sent) | permanent | ERR-004: source → ST-180 with `urls.last_error_class='ERR-004'` and `next_attempt_mono=NULL`; no Host is flagged `suspicious=true` — there is no referring hop, and the blocked Host itself is not flagged [R-402]; no request is sent |
 | 200–299, HTML type or type in the effective allowed list [R-143] | success | store payload [FR-043] → ST-130 |
 | 200–299, non-HTML type outside the effective allowed list [R-143] (e.g. any non-HTML type when [CFG-028]=false) | permanent | payload discarded [FR-041] → ST-180 with `urls.last_error_class='ERR-008'` and `urls.next_attempt_mono=NULL` [DOC-13 §1], never success/ST-130 [AC-109] |
 | 304 | success-unchanged, or permanent on double-304 cache miss | refresh freshness metadata, keep old payload hash [R-121]; if no usable stored payload exists (blob removed by retention, or none ever stored — [R-144]), treat as cache miss and refetch fully [R-144]; if that refetch also returns 304 the outcome is PERMANENT/ERR-014 → ST-180 with `urls.last_error_class='ERR-014'` and `urls.next_attempt_mono=NULL` [R-144] — so the Class is UNCHANGED in the ordinary case, but PERMANENT/ERR-014 on the [R-144] double-304 cache miss, never blanket success-unchanged [AC-108] |

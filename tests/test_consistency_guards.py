@@ -101,7 +101,8 @@ def test_r405_enumerated_relaxation():
     """R-405 must enumerate exactly which R-400.2 ranges CFG-042=true
     relaxes (loopback + RFC 1918 only); link-local/metadata stay blocked."""
     sec = _read("17-security-and-abuse-prevention.md")
-    assert "only as follows" in sec
+    assert "relaxes **only** the following:" in sec
+    assert "(ii) R-401 permits non-default ports" in sec
     assert "169.254.169.254" in sec
     assert "CGNAT" in sec
     assert "R-404 was never issued" in sec
@@ -193,6 +194,88 @@ def test_fetch_log_line_carries_final_url_identity():
         assert "`final_url_identity`" in text, f"{label} missing final_url_identity log field"
     assert "and the final URL [R-133]" not in ac17
     assert "and the final URL [R-133]" not in verify
+
+
+def test_r405_ports_carveout_scoped():
+    """[CFG-042]=true relaxes R-400.2 (loopback+RFC1918) and R-401 (ports)
+    only; the ports sentence must not read as part of the R-400.2
+    enumeration ('Every other R-400.2 rejection remains blocked' must not
+    follow a ports permission, which would license reading non-default
+    ports as blocked under [CFG-042]=true)."""
+    sec = _read("17-security-and-abuse-prevention.md")
+    assert "relaxes **only** the following: (i) R-400.2 permits loopback" in sec
+    assert "(ii) R-401 permits non-default ports" in sec
+    assert "It also relaxes R-401" not in sec
+
+
+def test_initial_ssrf_no_suspicious_flag():
+    """[DOC-09 §4]'s initial-fetch SSRF row and ERR-004 must not flag any
+    Host suspicious on an initial fetch (no referring hop exists [R-402]);
+    only redirect-hop blocks flag the referring Host."""
+    doc09 = _read("10-fetching-spec.md")
+    doc13 = _read("14-error-taxonomy-and-retry.md")
+    sec = _read("17-security-and-abuse-prevention.md")
+    row = re.search(r"^\| Initial fetch fails SSRF.*$", doc09, re.M)
+    assert row and "no Host is flagged" in row.group(0)
+    assert "on an initial fetch no Host is flagged" in doc13
+    assert "On an initial fetch (no redirecting hop)" in sec
+    # the redirect-hop flagging must remain
+    assert "on a redirect hop the referring Host is flagged" in doc13
+
+
+def test_cfg005_upsert_exemption_is_creation_only():
+    """[FR-005]/AC-076/AC-081 must state the [R-062] upsert exemption as
+    covering only the upsert's own enqueue check (record counts thereafter,
+    may transiently exceed) — not permanent exemption from the count, and
+    FR-005 must not blanket-claim the total 'never exceeds' [CFG-005]."""
+    fr = _read("05-functional-requirements.md")
+    ac = _read("18-acceptance-criteria.md")
+    assert "never exceeds [CFG-005]" not in fr.split("- FR-006:")[0]
+    m76 = re.search(r"^- AC-076:.*?(?=^- AC-|\Z)", ac, re.M | re.S)
+    assert m76 and "thereafter counts like any other non-EXCLUDED record" in m76.group(0)
+    assert "do not count toward [CFG-005] at enqueue time" not in m76.group(0)
+    m81 = re.search(r"^- AC-081:.*?(?=^- AC-|\Z)", ac, re.M | re.S)
+    assert m81 and "exempt only from the enqueue check at their own creation" in m81.group(0)
+
+
+def test_ac161_no_false_scope_rationale():
+    """AC-161/verify must not claim [CFG-021] preserves scope: scope derives
+    from retained is_seed records [FR-006], and seed records are
+    [CFG-043]-exempt [AC-043] — the flag governs only refresh re-admission."""
+    ac = _read("18-acceptance-criteria.md")
+    verify = (ROOT / "verify_spec_test.md").read_text()
+    for text, label in [(ac, "DOC-17"), (verify, "verify")]:
+        assert "scope-preservation contract" not in text, label
+        assert "so deleting or never re-crawling" not in text, label
+        assert "defeating the scope-preservation" not in text, label
+    assert "scope set unaffected" in verify
+
+
+def test_ac043_blob_collection_unreferenced_only():
+    """AC-043 must qualify blob deletion with [DOC-11 §6]/[R-502]
+    (unreferenced only, no attempt in flight), not blanket 'including blobs'."""
+    ac = _read("18-acceptance-criteria.md")
+    m43 = re.search(r"^- AC-043:.*?(?=^- AC-|\Z)", ac, re.M | re.S)
+    assert m43 and "left unreferenced by those deletions" in m43.group(0)
+    assert "including blobs," not in m43.group(0)
+
+
+def test_verify_r144_no_unchanged_branch():
+    """verify must not claim an [R-144] 'UNCHANGED branch' (the refetch
+    completes SUCCESS or PERMANENT/ERR-014 [DOC-12 §4]), and its AC-166/167
+    sections must be in numeric order."""
+    verify = (ROOT / "verify_spec_test.md").read_text()
+    assert "including the UNCHANGED branch of the [R-144] cache-miss refetch" not in verify
+    assert verify.index("## AC-166:") < verify.index("## AC-167:")
+
+
+def test_doc03_diagram_boxes_closed():
+    """[DOC-03]'s component diagram must not carry the stray duplicated
+    EXTRACTOR-box tail ('back to INGESTOR path' + orphaned box edges)
+    left by the 1.37.0 diagram patch."""
+    doc03 = _read("04-architecture.md")
+    assert "back to INGESTOR path" not in doc03
+    assert doc03.count("back to INGESTOR") == 1
 
 
 def test_cfg005_row_enumerates_upsert_exemption_scope():
