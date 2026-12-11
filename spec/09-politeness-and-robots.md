@@ -1,7 +1,7 @@
 ---
 id: DOC-08
 title: Politeness, robots.txt, and Rate Limiting
-version: 1.34.0
+version: 1.35.0
 ---
 
 # Politeness and robots.txt

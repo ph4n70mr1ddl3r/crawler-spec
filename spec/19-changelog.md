@@ -1,10 +1,28 @@
 ---
 id: DOC-18
 title: Changelog
-version: 1.34.0
+version: 1.35.0
 ---
 
 # Changelog
+
+## 1.35.0 — 2026-12-11 (review pass: consistency, correctness, completeness)
+
+### Correctness fixes
+
+- The 1.34.0 `Clarification fixes` section contained a spliced bullet: the [DOC-09 §4] response-classification entry's opening line appeared twice (lines 61–62) and its tail (the UNKNOWN/`ERR-010` subcase discussion) resumed only after three unrelated bullets ([AC-125], [AC-126], [AC-128]) inserted mid-sentence — the continuation lines (`  hop refusal, but it is false …`) appeared as a dangling indented block with no bullet head. The bullet is reconstructed as one continuous entry, the three displaced bullets are restored to their own top-level items ahead of it, and a stray tab at `ST-150\t→` in the [AC-128] bullet is replaced with a space.
+- `verify_spec_test.md` still described the [DOC-06 §2] normalization vector set as "50-case" in five places (the `## AC-096` heading, its narrative, the `AC-096` compliance check, the combined-normalization summary, and the hex-lowercase section), although the 1.34.0 entry at line 975 records that false claim as corrected to the eight-case set (a)–(h) in [DOC-06 §2] and [AC-001]. All five sites now read "eight-case", matching [DOC-06 §2], [AC-001] and [AC-146]'s own historical narration of the defect.
+- `verify_spec_test.md`'s §3 once-retried-classes section attributed the two-consecutive-`ERR-003` outcome to [AC-024] in three places ("AC-024 compliance check", "AC-024 compliance verification" and the section's bullet list). [AC-024] is the `429`/`Retry-After` budget criterion; its own body mentions the double-`ERR-003` outcome only as a trailing cross-reference. The direct-fetch scenario is [AC-095] (`DOC-13 §1` ERR-003 row) and the redirect-upsert scenario is [AC-093], so the citations now name those criteria, leaving the genuine [AC-024] `429` compliance checks untouched.
+
+### Consistency fixes
+
+- Two rows in `verify_spec_test.md`'s `AC-096` normalization tables carried a surplus fifth cell against a four-column header (the "Fragment removal with combined normalization" and "Fragment removal in combined normalization" rows), rendering the trailing note as an unnamed column. The notes are folded into the `Normalized?` cell of each row, so every row in both tables has exactly four cells.
+- The acceptance-criterion numbering gaps in [DOC-17] (AC-037, AC-038, AC-039, AC-044–AC-049) are now documented in the document header: AC-037 duplicated [AC-035], AC-038/AC-039 duplicated [AC-014]/[AC-015], and AC-044–AC-049 duplicated [AC-060] and [AC-059]–[AC-066] respectively; the surviving criteria keep their numbers so existing cross-references remain stable, and the retired numbers MUST NOT be reused.
+- `spec/README.md`'s `last-updated` (2026-10-29) lagged the 1.34.0 release date (2026-12-11); it now reads 2026-12-11. All nineteen `version:` frontmatter fields and the KB version move from 1.34.0 to 1.35.0.
+
+### Housekeeping
+
+- Added `tests/test_no_false_50case_claim.py`, `tests/test_no_spliced_changelog_bullets.py`, `tests/test_ac_numbering_gaps_documented.py` and `tests/test_table_cell_counts.py` regression tests pinning the fixes above, and a `.gitignore` for `__pycache__/` and `.pytest_cache/` (the test suite is run with `python3 -m pytest tests/` from the repo root; every test also runs standalone via `python3 tests/test_*.py`).
 
 ## 1.34.0 — 2026-12-11 (review pass: consistency, deduplication, changelog consolidation)
 
@@ -58,14 +76,13 @@ version: 1.34.0
   `hosts.inflight = 0` after recovery, politeness preserved, and fresh dispatches
   admitted immediately; a conservative non-zero rebuild fails.
 - The [DOC-11 §1] `hosts.pages_crawled` schema comment cross-reference: the column comment now explicitly reinforces [AC-116] prohibition against reading it as "lifetime successful page fetches on this host"; the comment's attribution per [R-112] to the final hop's Host for cross-chain attribution is now explicitly called out, preventing misinterpretation that could grant undeserved priority bonuses [DOC-12 §2] or perturb dispatch ordering [FR-010].
-- [DOC-09 §4]'s response-classification table evaluated top-down, first
+- New [AC-125] pins the deterministic shape-counter rebuild at startup from URL Records via `host_key` index [R-042], verifying that excluded ST-190/`TRAP_PATH_BUDGET` records are included in the counter just as ST-100 records are, and that the global cap [CFG-005] correctly excludes ST-190 from the non-EXCLUDED count.
+- New [AC-126] pins the enqueue-time global-cap vs per-domain-cap dualism with ST-100/ST-150 coexistence: the global cap [CFG-005] counts non-EXCLUDED states inclusive of ST-100 and ST-150, while the per-domain check [CFG-006] and dispatch-time gate [FR-011(e)] exclude both ST-100 and ST-150 from successes(D)+inflight(D) evaluation, making the gate authoritative only after records transition into {ST-130,ST-140}.
+- New [AC-128] pins the once_retried_classes field clearing on DEAD → ST-100 operator reset: the runtime API clears `once_retried_classes` when `attempts` resets to 0 [R-232], resetting the yes-once gate for subsequent retries; the ST-150 → ST-100 backoff-elapsed transition [AC-127] preserves the field, creating a distinct field-hygiene invariant between the two exits.
 - [DOC-09 §4]'s response-classification table evaluated top-down, first
   matching row applying, and its `3xx hop blocked by target Host robots` row
   read `permanent | chain terminates at that hop; source → ST-180, ERR-017
   [R-131]`. That is a blanket class→action mapping for *every* robots-based
-- New [AC-125] pins the deterministic shape-counter rebuild at startup from URL Records via `host_key` index [R-042], verifying that excluded ST-190/`TRAP_PATH_BUDGET` records are included in the counter just as ST-100 records are, and that the global cap [CFG-005] correctly excludes ST-190 from the non-EXCLUDED count.
-- New [AC-126] pins the enqueue-time global-cap vs per-domain-cap dualism with ST-100/ST-150 coexistence: the global cap [CFG-005] counts non-EXCLUDED states inclusive of ST-100 and ST-150, while the per-domain check [CFG-006] and dispatch-time gate [FR-011(e)] exclude both ST-100 and ST-150 from successes(D)+inflight(D) evaluation, making the gate authoritative only after records transition into {ST-130,ST-140}.
-- New [AC-128] pins the once_retried_classes field clearing on DEAD → ST-100 operator reset: the runtime API clears `once_retried_classes` when `attempts` resets to 0 [R-232], resetting the yes-once gate for subsequent retries; the ST-150	 → ST-100 backoff-elapsed transition [AC-127] preserves the field, creating a distinct field-hygiene invariant between the two exits.
   hop refusal, but it is false for the UNKNOWN/deferred subcase: [R-131]
   distinguishes a target whose robots verdict is DISALLOW (PERMANENT,
   `ERR-017`, source → ST-180, target never fetched) from a target whose verdict
