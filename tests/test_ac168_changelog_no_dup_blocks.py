@@ -17,9 +17,11 @@ import sys
 from collections import Counter
 from pathlib import Path
 
+ROOT = Path(__file__).resolve().parent.parent
+
 
 def main() -> int:
-    p = Path("spec/19-changelog.md")
+    p = Path(ROOT / "spec/19-changelog.md")
     text = p.read_text()
 
     unreleased = re.findall(r"^## Unreleased\b.*$", text, re.M)

@@ -4,8 +4,10 @@ import re
 import sys
 from pathlib import Path
 
+ROOT = Path(__file__).resolve().parent.parent
+
 def main():
-    text = Path("spec/18-acceptance-criteria.md").read_text()
+    text = Path(ROOT / "spec/18-acceptance-criteria.md").read_text()
     bad = [line for line in text.splitlines() if re.match(r'^[ \t]+#{1,6} ', line)]
     if bad:
         print("FAIL: indented headings found in acceptance criteria:")

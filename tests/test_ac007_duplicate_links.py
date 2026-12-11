@@ -2,10 +2,13 @@
 """Test that AC-007 DOC-06 per-domain budget check enqueue/exclude is present in acceptance criteria."""
 import sys
 import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
 
 def test_ac007_present():
     """Check that AC-007 is documented in the acceptance criteria file."""
-    with open('spec/18-acceptance-criteria.md', 'r') as f:
+    with open(ROOT / 'spec' / '18-acceptance-criteria.md') as f:
         content = f.read()
     
     # Check for AC-007 entry

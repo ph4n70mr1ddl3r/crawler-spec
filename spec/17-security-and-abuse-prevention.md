@@ -1,7 +1,7 @@
 ---
 id: DOC-16
 title: Security, Safety, and Abuse Prevention
-version: 1.38.0
+version: 1.39.0
 ---
 
 # Security and Abuse Prevention
@@ -30,12 +30,8 @@ Precedence: this document overrides all others [R-000]. All guards fail closed.
 - R-401: Ports restricted to the scheme defaults (80 for `http`, 443 for `https`); any other port ⇒ ERR-004.
 - R-402: A redirect hop target blocked by the egress policy terminates the chain with ERR-004. The source URL Record is marked ST-180 with error_class ERR-004; the Host of the redirecting hop that supplied the offending `Location` (the referring hop, which may be an intermediate hop) is flagged `suspicious=true` (operator-visible metric only; the flag is permanent until manually cleared by the operator — no success, reset, or retention rule clears it, so `suspicious_hosts` counts every Host ever flagged in this crawl lineage, not currently-suspect Hosts). The blocked target is never fetched. When a chain has multiple hops and the egress block occurs at hop N, the `suspicious` flag is set on the Host of hop N's `Location` provider — not on earlier hops whose responses were already received and whose units were released per [R-051]/[R-131].
 - R-403: Non-resolving hostnames ⇒ ERR-001 permanent if NXDOMAIN.
-- R-405: [CFG-042]=true relaxes R-400.2 (loopback/private ranges permitted)
-  and R-401 (non-default ports permitted — the fixture server need not
-  bind the privileged port 80/443);
-  it exists solely so the acceptance-test fixture server [DOC-17] is
-  reachable, defaults to false, MUST log a WARN at startup when enabled, and
-  MUST NOT be enabled in production deployments.
+- R-405: [CFG-042]=true relaxes R-400.2 **only as follows**: loopback and RFC 1918 private ranges are permitted (the local-fixture carve-out). Every other R-400.2 rejection **remains blocked** even under [CFG-042]=true: link-local (incl. cloud metadata `169.254.169.254`), CGNAT `100.64.0.0/10`, ULA, multicast, documentation, benchmarking, reserved ranges, and [CFG-041] deny entries. (An implementation that reads the relaxation as "all of R-400.2 is off" and connects to `169.254.169.254` in a test harness violates this rule.) It also relaxes R-401 (non-default ports permitted — the fixture server need not bind the privileged port 80/443). The escape hatch exists solely so the acceptance-test fixture server [DOC-17] is reachable; it defaults to false, MUST log a WARN at startup when enabled, and MUST NOT be enabled in production deployments.
+- R-404 was never issued (the R-40x block runs R-400, R-401, R-402, R-403, R-405, R-406); the gap is deliberate and permanent — no rule is missing.
 - R-406: [CFG-034] defaults to null (no listener). When it is set to a
   non-loopback address, the mutating operator actions of §5 (seed injection,
   DEAD reset, drain trigger) MUST be disabled — only the read-only `/healthz`
@@ -52,6 +48,9 @@ Precedence: this document overrides all others [R-000]. All guards fail closed.
 | header size | 64 KiB fixed | reject beyond, ERR-016 |
 | URLs per page | 1000 extracted + overflow flag | ingestion cap [DOC-10 §2 R-159]; recorded outlink list likewise capped [DOC-10 §3] |
 | path shapes per host | [CFG-030] | trap guard [DOC-06 §5] |
+| URL param names | [CFG-029] | trap guard [DOC-06 §5 filter 2] |
+| URL blocklist | [CFG-037] | trap guard [DOC-06 §5 filter 1]; hop carve-out ERR-019 [R-131] |
+| crawl depth | [CFG-004] | trap guard [DOC-06 §5 filter 4] |
 | total records | [CFG-005] | [FR-005] |
 | metadata row size | artifacts JSON ≤ 2 MiB | tail-truncate per the fixed order in [DOC-10 §3] (headings → main_text → outlinks → the remaining variable-length strings), flag `truncated` |
 

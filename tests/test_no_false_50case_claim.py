@@ -13,11 +13,13 @@ import re
 import sys
 from pathlib import Path
 
+ROOT = Path(__file__).resolve().parent.parent
+
 
 def main() -> int:
     bad = []
-    for path in ["verify_spec_test.md", "spec/07-url-model-and-normalization.md",
-                 "spec/18-acceptance-criteria.md"]:
+    for path in [ROOT / "verify_spec_test.md", ROOT / "spec" / "07-url-model-and-normalization.md",
+                 ROOT / "spec" / "18-acceptance-criteria.md"]:
         for i, line in enumerate(Path(path).read_text().splitlines(), 1):
             for m in re.finditer(r"50-case", line):
                 window = line[max(0, m.start() - 20):m.start()]
@@ -29,7 +31,7 @@ def main() -> int:
             print(f"  {b}")
         return 1
     # The eight-case claim must be present where the vector set is defined.
-    doc06 = Path("spec/07-url-model-and-normalization.md").read_text()
+    doc06 = Path(ROOT / "spec/07-url-model-and-normalization.md").read_text()
     doc06 = " ".join(doc06.replace("\u2011", "-").split())  # NB hyphen + line wrap
     if "eight-case vector set" not in doc06:
         print("FAIL: [DOC-06 §2] no longer names the eight-case vector set")

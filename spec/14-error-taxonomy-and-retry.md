@@ -1,7 +1,7 @@
 ---
 id: DOC-13
 title: Error Taxonomy and Retry Policy
-version: 1.38.0
+version: 1.39.0
 ---
 
 # Errors and Retry
@@ -11,23 +11,23 @@ version: 1.38.0
 | ID | Name | Retryable | Notes |
 |----|------|-----------|-------|
 | ERR-001 | DNS_FAILURE | yes, except NXDOMAIN | transient DNS resolution failures (timeouts [CFG-036], SERVFAIL, etc. — mapped from DNS timeouts [DOC-09 §2]) are RETRYABLE under the ordinary [§3] procedure: ST-150 with a backoff `next_attempt_mono` when `attempts < [CFG-020]`, or ST-180 with `next_attempt_mono=NULL` when the budget is exhausted; an NXDOMAIN (definitive non-existent domain) is PERMANENT — outcome PERMANENT, error_class ERR-001, source → ST-180 immediately with `urls.last_error_class='ERR-001'`, no retry and no backoff timer — per the security-level rule [R-403] (highest precedence [R-000]); the Host's `consecutive_failures` is incremented only for the transient retryable case, not for NXDOMAIN [R-112] |
-| ERR-002 | CONNECT_TIMEOUT / CONN_REFUSED / NET_UNREACH | yes | |
+| ERR-002 | CONNECT_TIMEOUT / CONN_REFUSED / NET_UNREACH | yes | transient transport failures are RETRYABLE under the ordinary [§3] procedure: ST-150 with a backoff `next_attempt_mono` when `attempts < [CFG-020]`, or ST-180 with `urls.last_error_class='ERR-002'` and `next_attempt_mono=NULL` when the budget is exhausted; the Host's `consecutive_failures` is incremented on either retry landing [R-112] |
 | ERR-003 | TLS_ERROR | yes (once), except cert verification failure | a transient TLS handshake failure (e.g. a handshake timeout [CFG-013], mapped from TLS timeouts [DOC-09 §2]) is RETRYABLE at most once per attempt cycle under the yes-once gate [R-232] and the ordinary [§3] procedure: the first occurrence appends ERR-003 to `urls.once_retried_classes` and lands ST-150 with a backoff `next_attempt_mono` when `attempts < [CFG-020]` (ST-180 with `next_attempt_mono=NULL` at budget exhaustion), and a second occurrence is PERMANENT/ST-180 with `urls.last_error_class='ERR-003'` even below budget [AC-095]; a certificate verification failure (untrusted, expired, or wrong-host certificate — verification is mandatory and fail-closed [DOC-09 §1], [DOC-16 §2]) is PERMANENT immediately — outcome PERMANENT, error_class ERR-003, source → ST-180 with `urls.last_error_class='ERR-003'`, no retry and no backoff timer [§4], no `once_retried_classes` append (a PERMANENT outcome never enters the [§3] RETRYABLE branch) — since a deterministically invalid certificate cannot be repaired by retrying; the Host's `consecutive_failures` is incremented only for the transient retryable case, not for a cert verification failure [R-112], [R-231] |
-| ERR-004 | SSRF_BLOCKED | no | security; log at WARN [DOC-16] |
-| ERR-005 | HTTP_429 | yes | honor Retry-After [R-111] |
-| ERR-006 | HTTP_5XX | yes | |
+| ERR-004 | SSRF_BLOCKED | no | security; log at WARN [DOC-16]; the source URL → ST-180 with `urls.last_error_class='ERR-004'` and `next_attempt_mono=NULL`, the target never fetched, and on a redirect hop the referring Host is flagged `suspicious=true` [R-402], [DOC-09 §4] |
+| ERR-005 | HTTP_429 | yes | honor Retry-After [R-111] (unclamped within budget); lands ST-150 when `attempts < [CFG-020]`, or ST-180 with `urls.last_error_class='ERR-005'` and `next_attempt_mono=NULL` when the budget is exhausted [§3]; the Host's `consecutive_failures` is incremented on either landing [R-112], [AC-136] |
+| ERR-006 | HTTP_5XX | yes | lands ST-150 when `attempts < [CFG-020]`, or ST-180 with `urls.last_error_class='ERR-006'` and `next_attempt_mono=NULL` when the budget is exhausted [§3]; the Host's `consecutive_failures` is incremented on either landing [R-112]; a `503` carrying `Retry-After` honors it per [R-111] — other `5xx` responses do not [DOC-09 §4] |
 | ERR-007 | PAYLOAD_TOO_LARGE | no | [FR-023] wire-size cap: abort and discard a body exceeding [CFG-016] mid-stream, no partial payload persisted; **also** the [R-310] decompression-bomb case — decoded size counts toward [CFG-016] and decoding streams MUST abort as soon as the running byte count exceeds it, classified identically to [FR-023] (outcome PERMANENT, error_class ERR-007, no partial payload persisted) [AC-022]; [R-310] is a DOC-16 security rule with highest precedence [R-000] |
 | ERR-008 | UNSUPPORTED_TYPE | no | content type outside the effective allowed list ([R-143]: fixed set when [CFG-028]=true, empty when false); not stored or parsed; ST-180 [FR-041] |
 | ERR-009 | PARSE_FAILED | no | recorded on the `pages` row (parse_ok=false, reason); never a FetchResult error_class — parsing is post-fetch [DOC-10 §4] |
-| ERR-010 | ROBOTS_DEFERRED | host-level: n/a; URL-level: yes | host-level for page dispatches: no URL state change, the Host defers [DOC-08 §2.3] — no URL-level retry decision applies (hence `n/a` for that case). URL-level only as the redirect-hop abort class [R-131]: the abort is a RETRYABLE outcome governed by the ordinary [§3] retry procedure — source → ST-150 with a backoff `next_attempt_mono` when `attempts < [CFG-020]`, or ST-180 with `next_attempt_mono=NULL` when the budget is exhausted; no request is sent to the target Host during deferral, and the next attempt re-runs the chain [AC-017], [AC-070] |
+| ERR-010 | ROBOTS_DEFERRED | host-level: n/a; URL-level: yes | host-level for page dispatches: no URL state change, the Host defers [DOC-08 §2.3] — no URL-level retry decision applies (hence `n/a` for that case). URL-level only as the redirect-hop abort class [R-131]: the abort is a RETRYABLE outcome governed by the ordinary [§3] retry procedure — source → ST-150 with a backoff `next_attempt_mono` when `attempts < [CFG-020]`, or ST-180 with `next_attempt_mono=NULL` when the budget is exhausted; no request is sent to the target Host during deferral, and the next attempt re-runs the chain [AC-017], [AC-070]; no Host `consecutive_failures` increment applies on either landing — neither the source Host (the exchange segment that produced the outcome) nor the target Host is incremented for a robots-deferral abort [R-112] |
 | ERR-011 | REDIRECT_LOOP / TOO_MANY_REDIRECTS | no | also covers 3xx responses with a missing or unparsable `Location`, and hop targets that are not acceptable absolute http(s) URLs after RFC 3986 §5 resolution (e.g. `ftp:`, `data:`, userinfo) [R-130], [DOC-09 §4] |
-| ERR-012 | TIMEOUT_HEADERS / TIMEOUT_TOTAL | yes | |
-| ERR-013 | DECODE_FAILED | yes (once) | [R-140] |
+| ERR-012 | TIMEOUT_HEADERS / TIMEOUT_TOTAL | yes | RETRYABLE under the ordinary [§3] procedure: ST-150 with a backoff `next_attempt_mono` when `attempts < [CFG-020]`, or ST-180 with `urls.last_error_class='ERR-012'` and `next_attempt_mono=NULL` when the budget is exhausted; the Host's `consecutive_failures` is incremented on either retry landing [R-112]; a stream that yields no final status before the header timer aborts ERR-012 [DOC-09 §4] |
+| ERR-013 | DECODE_FAILED | yes (once) | unknown `Content-Encoding`, or a known encoding whose decode fails (corrupt/truncated body) [R-140]; retryable at most once per attempt cycle under the yes-once gate [R-232]: the first occurrence appends ERR-013 to `urls.once_retried_classes` and lands ST-150 when `attempts < [CFG-020]` (ST-180 with `next_attempt_mono=NULL` at budget exhaustion); a second occurrence is PERMANENT/ST-180 with `urls.last_error_class='ERR-013'` even below budget; the Host's `consecutive_failures` is incremented on a RETRYABLE (first-occurrence) landing only, never on the once-gate PERMANENT conversion [R-112], [DOC-09 §4] |
 | ERR-014 | HTTP_PERMANENT | no | non-retryable permanent HTTP responses: 4xx client errors (401/403/404/410/418/451/other 4xx) and the double-304 case where an unconditional refetch of a 304 with no usable stored payload also returns 304 [R-144]; the specific status (including 304) is recorded in fetch_events.http_status [DOC-09 §4] |
 | ERR-015 | REDIRECT_OUT_OF_SCOPE | no | redirect target failed the Scope predicate [R-030]; source URL → ST-180, target never fetched |
 | ERR-016 | HEADER_TOO_LARGE | no | response header block exceeds 64 KiB [DOC-16 §3] |
 | ERR-017 | REDIRECT_ROBOTS_DISALLOWED | no | redirect hop target failed the target Host's robots gate [R-131]; source URL → ST-180, target never fetched |
-| ERR-018 | HOP_RATE_LIMITED | yes | redirect hop whose target Host politeness window would delay the send beyond [CFG-035] (e.g. adversarial Crawl-delay); chain aborts [R-131]; source → ST-150 with `next_attempt_mono` floored at the target Host's window opening **only when `attempts < CFG-020`** — a budget-exhausted abort lands in ST-180 with `next_attempt_mono=NULL`, since the floor never applies to a DEAD record [§3], [AC-085] |
+| ERR-018 | HOP_RATE_LIMITED | yes | redirect hop — or a [R-144] cache-miss refetch — whose target Host politeness window would delay the send beyond [CFG-035] (e.g. adversarial Crawl-delay); chain aborts [R-131]; source → ST-150 with `next_attempt_mono` floored at the target Host's window opening **only when `attempts < CFG-020`** — a budget-exhausted abort lands in ST-180 with `next_attempt_mono=NULL`, since the floor never applies to a DEAD record [§3], [AC-085] |
 | ERR-019 | REDIRECT_BLOCKLISTED | no | redirect hop target matches the [CFG-037] URL blocklist; chain terminates at that hop, source → ST-180, target never fetched, hop recorded in `redirect_chain` [R-131] — the blocklist is not bypassable by redirects |
 
 ## 2. Retry state
@@ -54,8 +54,13 @@ on RETRYABLE outcome:
     delay = delay × (1 + U(−1, +1)×CFG-024)     // full jitter band, seeded by
                                                  // hash(url_identity, attempt) [NFR-006]
     delay = min(delay, CFG-035)                 // clamp applies to the computed backoff only
-    if Retry-After present: delay = max(delay, Retry-After as a delta)  // never clamped;
-                                                 // harmonized with the host-level rule [R-111]
+    if outcome is 429, or ERR-006 with http_status 503, and a Retry-After
+    header is present on the response: delay = max(delay, Retry-After)  // [R-111]:
+                                                 // parsed as delta-seconds (×1000 to ms)
+                                                 // or HTTP-date (minus response time);
+                                                 // unparseable values ignored; only 429/503
+                                                 // responses carry the honoring — a Retry-After
+                                                 // on any other 5xx is not honored. Never clamped.
     state → ST-150, next_attempt_mono = now + delay
     if outcome is ERR-018:                  // hop-abort: the target Host's
         next_attempt_mono = max(next_attempt_mono, target_host.next_allowed_fetch_at_mono)

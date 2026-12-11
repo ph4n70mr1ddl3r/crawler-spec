@@ -15,7 +15,8 @@ import re
 import sys
 from pathlib import Path
 
-DOC_MAP = {
+ROOT = Path(__file__).resolve().parent.parent
+DOC_MAP = {k: ROOT / v for k, v in {
     'DOC-00': 'spec/01-glossary.md',
     'DOC-01': 'spec/02-scope-and-goals.md',
     'DOC-02': 'spec/03-design-decisions.md',
@@ -35,9 +36,9 @@ DOC_MAP = {
     'DOC-16': 'spec/17-security-and-abuse-prevention.md',
     'DOC-17': 'spec/18-acceptance-criteria.md',
     'DOC-18': 'spec/19-changelog.md',
-}
+}.items()}
 
-CHANGELOG = 'spec/19-changelog.md'
+CHANGELOG = ROOT / 'spec' / '19-changelog.md'
 
 
 def sections(path):

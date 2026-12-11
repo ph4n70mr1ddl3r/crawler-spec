@@ -1,7 +1,7 @@
 ---
 id: DOC-03
 title: System Architecture
-version: 1.38.0
+version: 1.39.0
 ---
 
 # Architecture
@@ -73,10 +73,13 @@ version: 1.38.0
 - Repeatedly selects due URLs from Frontier respecting Effective Delay per Host
   and concurrency limits [DOC-12 §3], [DOC-08 §4].
 - Owns HOST REGISTRY: per-host monotonic `next_allowed_fetch_at_mono`, inflight count,
-  consecutive failure count, dynamic backoff multiplier.
+  consecutive failure count (the per-host dynamic backoff is computed from
+  it on demand — `backoff_ms(h)` [DOC-08 §4]; there is no stored multiplier).
 - Emits fetch tasks to FETCHER workers; executes the dispatch transaction
-  [T-1] and the completion transaction [T-2] itself (serially, [R-212]),
-  updating URL Records and host state on classified FetchResults.
+  [T-1] itself, serially (the single scheduling loop, [R-212]); the
+  completion transaction [T-2] commits concurrently on FetchResult
+  classification (fetch workers evaluate robots/DNS gates per hop
+  [DOC-08 §2.2], [R-131]) — only [T-1] is loop-serialized.
 
 ### C4 ROBOTS MANAGER
 - Fetches/caches/parses robots.txt per Host [DOC-08 §2].
@@ -88,7 +91,15 @@ version: 1.38.0
   in-flight exchange [R-105].
 
 ### C5 FETCHER
-- Worker pool of size `global_concurrency` [CFG-010].
+- Worker pool; its size is an implementation choice decoupled from the
+  [CFG-010] global-unit counter: robots.txt exchanges hold global units
+  [DOC-08 §2.2] and run outside page fetch tasks (C4, and worker-initiated
+  acquisitions for hop gates [R-131]), and a fetch task awaiting a robots
+  verdict releases its global unit for the wait and re-acquires it before
+  the next hop send ([R-105], [R-212]) — so units held never simply equals
+  pool occupancy, and a pool sized exactly to [CFG-010] must still leave an
+  acquisition path runnable when every worker waits (the [R-105] release
+  rule is what guarantees this).
 - Performs DNS resolution + SSRF checks [DOC-16 §2], HTTP exchange with all
   timeout/retry rules [DOC-09], redirect following within caps.
 - Returns a FetchResult with exactly the fields defined in [DOC-09 §6] for every
@@ -126,13 +137,19 @@ version: 1.38.0
   authorized in-flight by [R-131] and persisted on the source record's
   attempt row (`fetch_events.redirect_chain`)
   [R-133]; the chain's final target receives its own URL Record
-  at completion per [R-062] [DOC-07 §4].
+  at completion per [R-062] **only when the chain actually sent to it** —
+  a chain aborted before sending (scope/robots/blocklist/SSRF/deferral/
+  politeness/loop/cap) creates no target record, and `final_url_identity`
+  is then the redirecting hop's URL [R-062], [R-133], [DOC-07 §4].
 - INV-2: A payload in the Content Store is written before any metadata row that
   references its hash is committed (referential safety after crash).
 - INV-3: The number of per-Host units held against a Host never exceeds
   Per-Host Concurrency [CFG-009] at any instant — a task holds at most one
-  Host unit at a time (transferred at redirect hops, released exactly once
-  on the first transition out of {ST-110, ST-120} [R-051]/[R-131]) — host
+  Host unit at a time (released per hop when the responding Host's
+  response arrives and re-acquired on the next Host before that hop is
+  sent [R-051]/[R-131] step 1/4 — so a record still in ST-120 mid-chain
+  may momentarily hold **no** Host unit between hops, and a chain aborted
+  at a hop gate holds none at [T-2]) — host
   state persisted across restarts (rebuilt exact-zero [R-060]). The metered
   quantity is units held by tasks, not HTTP requests [DOC-00], [AC-137].
 - INV-4: Successive request send-times to a Host (page requests, redirect
@@ -144,7 +161,10 @@ version: 1.38.0
   it; it updates `last_seen_at` ([FR-051] mandates the update in every
   rediscovery branch) and — only for a record in ST-140 and only if
   [CFG-021]=true — moves it to ST-100 with `attempts` reset [FR-051],
-  [R-052]; in every other state `last_seen_at` is the sole effect. A redirect final-target upsert [R-062] onto a pre-existing
+  [R-052]; in every other state `last_seen_at` is the sole rediscovery
+  effect. (Seed ingestion is the named exception: [FR-006] also sets
+  `is_seed=true` — and recomputes priority — on a pre-existing record in
+  any state.) A redirect final-target upsert [R-062] onto a pre-existing
   record is not a rediscovery: it updates `last_seen_at`, and its state and
   scheduling effects are exactly those [R-062] names. For a record in
   {ST-110, ST-120} it changes neither state, `attempts`, nor scheduling
@@ -164,7 +184,7 @@ process's startup wall-clock time — an honest approximation; no heartbeat
 mechanism is specified [DOC-11 §1]). A Crawl Session [DOC-00] spans all
 Runs against one Metadata Store without an intervening store reset.
 Persisted monotonic columns (`due_at_mono`, `next_attempt_mono`,
-`next_allowed_fetch_at_mono`, `robots_*_mono`) are rebased at startup by one
+`last_fetch_mono`, `next_allowed_fetch_at_mono`, `robots_*_mono`) are rebased at startup by one
 per-store epoch offset (a single wall-clock-anchored shift applied uniformly
 to every monotonic column, so all cross-column comparisons are preserved);
 a backward wall-clock jump between runs shifts the anchor by the same delta

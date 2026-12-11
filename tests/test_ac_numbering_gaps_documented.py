@@ -13,11 +13,13 @@ import re
 import sys
 from pathlib import Path
 
+ROOT = Path(__file__).resolve().parent.parent
+
 RETIRED = {37, 38, 39, 44, 45, 46, 47, 48, 49}
 
 
 def main() -> int:
-    text = Path("spec/18-acceptance-criteria.md").read_text()
+    text = Path(ROOT / "spec/18-acceptance-criteria.md").read_text()
     defined = {int(n) for n in re.findall(r"^- AC-(\d{3}):", text, re.M)}
     gaps = set(range(1, max(defined) + 1)) - defined
     if gaps != RETIRED:

@@ -4,8 +4,10 @@ import re
 import sys
 from pathlib import Path
 
+ROOT = Path(__file__).resolve().parent.parent
+
 def main():
-    text = Path('spec/18-acceptance-criteria.md').read_text()
+    text = Path(ROOT / 'spec/18-acceptance-criteria.md').read_text()
     entries = re.findall(r'- (AC-\d+):(.*?)(?=\n- AC-|\Z)', text, re.S)
     seen = {}
     dups = []

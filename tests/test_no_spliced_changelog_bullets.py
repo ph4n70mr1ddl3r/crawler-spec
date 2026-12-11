@@ -14,9 +14,11 @@ import re
 import sys
 from pathlib import Path
 
+ROOT = Path(__file__).resolve().parent.parent
+
 
 def main() -> int:
-    text = Path("spec/19-changelog.md").read_text()
+    text = Path(ROOT / "spec/19-changelog.md").read_text()
     opening = "- [DOC-09 §4]'s response-classification table evaluated top-down, first"
     if text.count(opening) != 1:
         print(f"FAIL: expected exactly 1 DOC-09 §4 bullet opening, found {text.count(opening)}")

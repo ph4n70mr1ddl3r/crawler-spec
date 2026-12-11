@@ -8,6 +8,9 @@ redirect chain under the [R-131] release-before-acquire protocol) with no
 additional assertion. The duplicate is removed; AC-035 and AC-036 remain.
 """
 import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
 
 
 def _body(content, ac):
@@ -16,7 +19,7 @@ def _body(content, ac):
 
 
 def test_ac037_duplicate_removed_ac035_ac036_present():
-    with open('spec/18-acceptance-criteria.md') as f:
+    with open(ROOT / 'spec' / '18-acceptance-criteria.md') as f:
         content = f.read()
     assert not re.search(r'^- AC-037:', content, re.M), \
         "AC-037 duplicate of AC-035 must not be reintroduced"

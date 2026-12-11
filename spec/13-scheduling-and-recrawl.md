@@ -1,7 +1,7 @@
 ---
 id: DOC-12
 title: Scheduling, Priority, and Recrawl
-version: 1.38.0
+version: 1.39.0
 ---
 
 # Scheduling and Recrawl
@@ -105,7 +105,8 @@ UNKNOWN timeouts).
   (next `due_at_mono` over ST-100, next `next_attempt_mono` over ST-150,
   next recrawl `due_at_mono` over ST-140 [FR-050], next politeness expiry,
   next robots-deferral expiry, next robots-unknown threshold expiry
-  (`robots_deferred_since_mono + [CFG-040]` [R-103])), and is woken
+  (`robots_deferred_since_mono + 1000 × [CFG-040]` — CFG-040 is
+  seconds-valued, the timestamp is ms [R-103])), and is woken
   immediately by any event that creates a candidate, makes a record due, or
   changes a sleep-list key or a gate verdict — discovery/ingestion
   [C1], operator
@@ -148,8 +149,10 @@ UNKNOWN timeouts).
 ## 4. Freshness & recrawl
 
 On a successful completion — outcome SUCCESS (2xx) or UNCHANGED (a `304`
-with a usable stored payload [R-121], including the UNCHANGED branch of the
-[R-144] cache-miss refetch) — a page's next recrawl time:
+with a usable stored payload [R-121]) — a page's next recrawl time: (the
+[R-144] cache-miss refetch completes as SUCCESS with a fresh payload, or as
+PERMANENT/ERR-014 on a double-304 — it has no UNCHANGED branch; the first
+case installs the due time below, the second installs none)
 
 If [CFG-025]=0 the URL is never scheduled for recrawl (one-shot fetch).
 Likewise a `Cache-Control: no-store` success installs no recrawl due time
@@ -158,15 +161,21 @@ purposes [R-221], [AC-072], [AC-135].
 Otherwise:
 
 ```
-base_interval   = CFG-025
-interval        = base_interval
-                  × (1 ± CFG-026 jitter, seeded by hash(url_identity, config_hash))
-                  // deterministic jitter: same config ⇒ same offset.
-                  // config_hash (not run_id) is the seed so restarts/replays
-                  // reproduce identical schedules [NFR-006], [AC-033]
-if validators present and server returned 304 on a refetch:
-                  interval doubles per consecutive 304, capped at
-                  4 × base_interval
+base_interval_s = CFG-025               // seconds (recrawl_interval_s)
+multiplier      = 1
+if outcome is UNCHANGED (304 with a usable stored payload [R-121]):
+                  multiplier = min(2^k, 4)   // k = urls.consecutive_unchanged
+                                             // after this completion's increment;
+                                             // the cap binds the multiplier, before jitter
+interval_s      = base_interval_s × multiplier
+                  × (1 + U(−1, +1) × CFG-026)   // jitter applied LAST, seeded by
+                  // hash(url_identity, config_hash): same config ⇒ same offset
+                  // (uniform draw U over [−1, +1], cf. DOC-13 §3's draw).
+                  // Deterministic: config_hash (not run_id) is the seed so
+                  // restarts/replays reproduce identical schedules [NFR-006], [AC-033]
+interval_ms     = 1000 × interval_s     // *_mono timestamps are in milliseconds
+                                        // (DOC-08 §2.1); CFG-025 is seconds-valued
+                                        // and MUST be converted here
                   // consecutive-304 count persists as urls.consecutive_unchanged
                   // [DOC-11 §1]; this count is what the AC-139 304-multiplier
                   // computation references — it is the authoritative source for the
@@ -176,7 +185,7 @@ if validators present and server returned 304 on a refetch:
                   // any full (non-304) 2xx success resets the consecutive_unchanged count
                   // and the multiplier to base_interval (0/1)
                   // Retry-After never affects recrawl intervals
-due_at_mono     = fetch_complete_mono + interval
+due_at_mono     = fetch_complete_mono + interval_ms
 ```
 
 - R-220: Recrawl respects caps [FR-005] and robots at dispatch time [DOC-08 §3].

@@ -1,7 +1,7 @@
 ---
 id: DOC-08
 title: Politeness, robots.txt, and Rate Limiting
-version: 1.38.0
+version: 1.39.0
 ---
 
 # Politeness and robots.txt
@@ -16,7 +16,7 @@ version: 1.38.0
 Per Host `(scheme, host, port)`:
 
 ### 2.1 Cache lookup
-Monotonic unit: every `*_mono` timestamp and duration in this specification is in **milliseconds** on the single monotonic counter [DEC-012] — `now`, `due_at_mono`, `next_attempt_mono`, `next_allowed_fetch_at_mono`, `robots_*_mono`, and timeout/backoff durations expressed in ms ([CFG-007], [CFG-012]–[CFG-015], [CFG-022], [CFG-035]). Seconds-valued configuration ([CFG-008], [CFG-040], [CFG-044]) and HTTP `Retry-After` delta-seconds are converted (×1000) at each use site below; comparing raw seconds against a ms timestamp would under-wait by 1000×.
+Monotonic unit: every `*_mono` timestamp and duration in this specification is in **milliseconds** on the single monotonic counter [DEC-012] — `now`, `due_at_mono`, `next_attempt_mono`, `next_allowed_fetch_at_mono`, `robots_*_mono`, and timeout/backoff durations expressed in ms ([CFG-007], [CFG-012]–[CFG-015], [CFG-022], [CFG-035]). Seconds-valued configuration ([CFG-008], [CFG-025], [CFG-040], [CFG-044]) and HTTP `Retry-After` delta-seconds are converted (×1000) at each use site below; comparing raw seconds against a ms timestamp would under-wait by 1000×.
 
 Cache lookup: valid cached entry within TTL [CFG-008] — elapsed
 monotonic time since `robots_fetched_at_mono` [DOC-11 §1], so TTL expiry
@@ -26,9 +26,16 @@ is replay-deterministic like every other scheduler-consumed expiry
 ### 2.2 Fetch
 
 Else fetch `scheme://host:port/robots.txt` with UA Token, using the same
-fetch/timeout machinery as pages. Acquisition is single-flight per Host
-[R-105]: while an exchange is in flight, concurrent gate queries await
-its verdict instead of initiating another. The robots fetch is exempt only from
+fetch/timeout machinery as pages, with one exception (below): a robots body
+exceeding [CFG-016] does **not** abort the exchange as ERR-007 — only the
+first 500 KiB is processed (§2.3), so the size cap is satisfied by
+truncation, and no page outcome exists to classify (a robots exchange is
+not a page fetch and never yields a FetchResult [DOC-09 §6]). Acquisition is
+single-flight per Host [R-105]: while an exchange is in flight, concurrent
+gate queries never initiate another; they **await** the in-flight verdict
+only when the Host has no usable cached entry (INITIAL/DEFERRED) — during
+TTL revalidation an expired-but-present entry keeps gating from its stale
+rules without awaiting ([R-104]). The robots fetch is exempt only from
 page-success caps [CFG-006] and from Content Store storage; every transport
 safety cap [DOC-16 §3] still applies (security precedence [R-000]). It obeys
 the host politeness window, advances `next_allowed_fetch_at_mono` identically to
@@ -78,6 +85,15 @@ Interpret the HTTP status of the robots request per RFC 9309:
      decode [AC-110]. Group selection per [R-100]. Only the first 500 KiB of
      the body is processed (RFC 9309 size cap), excess bytes are ignored.
    - `4xx` (incl. 404) → treat as "allow everything" for this Host.
+   - **Catch-all for non-status outcomes:** every other terminal outcome of
+     the exchange machinery (§2.2) — initial-hop SSRF block [ERR-004], header
+     block > 64 KiB [ERR-016], unsupported content type [ERR-008], certificate
+     verification failure [ERR-003 permanent], premature EOF/short body — is
+     a network-class failure ⇒ UNKNOWN/deferral exactly like the `5xx` bullet
+     below. (Security rules keep precedence [R-000]: an SSRF-blocked robots
+     target is still never connected to; the catch-all governs only the
+     verdict, which is UNKNOWN.) Only a decoded final `2xx`/`4xx` response
+     yields an authoritative verdict.
    - `5xx` / network error / body that fails to decode (e.g. `Content-Encoding`
      failure) / a final status in none of the categories above and not a
      followable redirect (`1xx`, or a `3xx` outside the [R-130] follow set —
@@ -98,16 +114,30 @@ Interpret the HTTP status of the robots request per RFC 9309:
 
 Cache stores: verdict function inputs + crawl_delay (seconds, from the applicable group) + fetched_at — the monotonic TTL basis `robots_fetched_at_mono` plus the wall-clock audit timestamp `robots_fetched_at`; persisted on the Host row (`robots_rules`) [DOC-11 §1].
 
-- R-100: Group selection (RFC 9309): a group matches the crawler when its
-  `User-agent` value is a case-insensitive substring of the UA Token's
-  product name (the part before `/`). If more than one non-`*` group matches,
-  only the most specific one (longest `User-agent` value) applies; in
-  particular, the `*` group MUST be ignored entirely whenever any matching
-  specific group exists. If no group matches and no `*` group exists, the
-  rule set is empty ⇒ ALLOW everything.
+- R-100: Group selection (a deliberate deviation from RFC 9309 §2.2.1, which
+  *combines* rules from all matching groups — see [NFR-014]): a group matches
+  the crawler when its `User-agent` value is a case-insensitive substring of
+  the UA Token's product name (the part before `/`). If more than one non-`*`
+  group matches, only the most specific one (longest `User-agent` value)
+  applies; equal-length distinct matching groups (e.g. two different 4-char
+  substrings of the product name) resolve to the **first such group in file
+  order** — a total, deterministic tie-break. In particular, the `*` group
+  MUST be ignored entirely whenever any matching specific group exists. If
+  no group matches and no `*` group exists, the rule set is empty ⇒ ALLOW
+  everything.
 - R-101: Rule matching is byte-wise and case-sensitive against the URL's
   path concatenated, when a query is present, with `?` followed by the query
-  string (so `Disallow: /*?` can match query-bearing URLs). Exactly two
+  string (so `Disallow: /*?` can match query-bearing URLs). **Percent rule
+  (a documented deviation from RFC 9309 §2.2.2, which requires
+  percent-encoded octets to be unencoded before comparison):** matching runs
+  against the URL Identity's path/query *as normalized* ([DOC-06 §2] decodes
+  unreserved octets and `%2F` to `/`, and lowercases surviving hex digits).
+  Rule values are matched literally against that form and are NOT
+  percent-decoded: a rule `Disallow: /a%2fb` consequently never matches (the
+  identity carries `/a/b`), and a rule `Disallow: /a%41` never matches an
+  identity carrying `/aA` — site owners author rules against the decoded
+  identity form. (This keeps matching a pure function of the identity, which
+  is what the gate consults.) Exactly two
   special characters are recognized in rule values: `*` (matches any
   sequence of characters, including the empty sequence) and a terminal `$`
   (anchors the end of the match target; no other `$` position is special);
@@ -142,10 +172,14 @@ Cache stores: verdict function inputs + crawl_delay (seconds, from the applicabl
   are retained for the next successful parse but do not gate during
   deferral).
 - R-105: Robots acquisition is single-flight per Host and lazily initiated:
-  at most one robots.txt exchange per Host is in flight at any time — any
-  gate query arriving while an acquisition is in flight awaits that
-  exchange's verdict (committed atomically per [R-104]) instead of starting
-  another. The exchange is initiated by the first event needing a verdict:
+  at most one robots.txt exchange per Host is in flight at any time. A gate
+  query arriving while an acquisition is in flight **awaits** that exchange's
+  verdict (committed atomically per [R-104]) instead of starting another —
+  **except** during TTL revalidation, where an expired-but-present cached
+  entry remains authoritative and gate queries are answered from its stale
+  rules without awaiting ([R-104]). The await therefore applies exactly when
+  the Host is INITIAL or DEFERRED (no usable cached entry); under OK with an
+  expired entry the stale-while-revalidate path governs. The exchange is initiated by the first event needing a verdict:
   a gate query against a Host with `robots_state` = INITIAL [FR-030], the
   first gate query after cache TTL expiry ([R-104] revalidation), or the
   first gate query after a deferral expires (the §2.3 deferral-expiry
@@ -169,7 +203,11 @@ Cache stores: verdict function inputs + crawl_delay (seconds, from the applicabl
 
 The robots verdict gates:
 (a) every initial fetch of a URL identity — evaluated during dispatch
-    selection, while the record is ST-100 [FR-011(d)];
+    selection, while the record is ST-100 [FR-011(d)] — **except** a fetch of
+    the `/robots.txt` URI itself, which RFC 9309 §2.2.2 declares implicitly
+    allowed: a discovered link to a Host's `/robots.txt` is fetched without a
+    robots verdict (it is ordinary page content if the server serves it as
+    data; fetching it cannot bootstrap its own rules);
 (b) every redirect hop target [FR-021];
 (c) recrawl eligibility re-check at dispatch time (verdicts can change between runs).
 A verdict that changes after [T-1] but before the request is sent is handled
@@ -201,10 +239,11 @@ backoff_ms(h)     = consecutive_failures(h) = 0
 
 Dispatch of a task for h atomically: verify `now ≥ next_allowed_fetch_at_mono(h)`
 and inflight < CFG-009, then set
-`next_allowed_fetch_at_mono(h) = max(next_allowed_fetch_at_mono(h), now) + EffectiveDelay(h)`.
+`next_allowed_fetch_at_mono(h) = max(next_allowed_fetch_at_mono(h), now) + ceil(EffectiveDelay(h))`.
+(EffectiveDelay can be fractional — `1000 × crawl_delay_s` is REAL [DOC-11 §1] — while `next_allowed_fetch_at_mono` is an INT millisecond timestamp; the advance is rounded **up** to the next whole millisecond, never down, so two conformant implementations cannot differ by 1 ms per dispatch.)
 
 - R-110: Start-to-start spacing between two requests to one Host ≥ EffectiveDelay — guaranteed by construction above. The request for a dispatched URL MUST be sent immediately after [T-1] commits; the only permitted pre-send step is the [R-054] re-check (which, when it fires, sends nothing), so dispatch-to-send latency cannot erode the guarantee.
-- R-111: HTTP `Retry-After` on 429/503 responses overrides computed backoff when larger: `next_allowed_fetch_at_mono = max(computed, now + 1000 × Retry-After)` (delta-seconds converted ×1000 to the monotonic ms unit). `Retry-After` is parsed as delta-seconds or HTTP-date (RFC 9110); unparseable values are ignored (computed backoff applies).
+- R-111: HTTP `Retry-After` on 429/503 responses overrides computed backoff when larger: `next_allowed_fetch_at_mono = max(computed, now + 1000 × Retry-After)` (delta-seconds converted ×1000 to the monotonic ms unit). Here *computed* is defined: it is the value the dispatch-time advance would have produced for that Host — the `max(next_allowed_fetch_at_mono, now) + EffectiveDelay` advance of [FR-012] recomputed at completion time with the post-increment `consecutive_failures` (so a just-incremented host's dynamic backoff is already in the operand). `Retry-After` is parsed as delta-seconds or HTTP-date (RFC 9110); an HTTP-date converts to a delta against the response's own `Date` header when present, else the local receive wall-clock, then ×1000; unparseable values are ignored (computed backoff applies).
 - R-112: `consecutive_failures(h)` is incremented exactly by retryable page-fetch failures completed against Host h — outcome RETRYABLE with error_class ∈ {ERR-001 (transient resolution failure; permanent NXDOMAIN excluded), ERR-002, ERR-003, ERR-005, ERR-006, ERR-012, ERR-013}. ERR-010 (deferral), ERR-018 (hop politeness abort — the wait reflects the target Host's own Crawl-delay, and the last exchange ran against the redirecting Host, whose behavior caused no failure; penalizing either Host's failure history would be wrong), and every PERMANENT outcome leave it unchanged; any SUCCESS/UNCHANGED page fetch resets it to 0 [R-231]. robots.txt exchanges never modify it (their failure semantics are the deferral streak, §2.3). For redirect chains crossing Hosts, all host-counter effects (`consecutive_failures`, `pages_crawled`) attribute to the Host of the final hop — the exchange that produced the outcome; the source Host's counters are unaffected ([T-2]).
 
 ## 5. Honesty

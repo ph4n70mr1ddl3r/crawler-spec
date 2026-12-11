@@ -1,7 +1,7 @@
 ---
 id: DOC-14
 title: Configuration Reference
-version: 1.38.0
+version: 1.39.0
 ---
 
 # Configuration
@@ -13,13 +13,13 @@ Every parameter is referenced elsewhere only by its CFG id.
 
 | ID | Name | Type | Default | Range / notes |
 |----|------|------|---------|---------------|
-| CFG-001 | seeds | URL list | — required, ≥1 | normalized+filtered at load |
-| CFG-002 | scope_mode | enum | `SEED_DOMAINS` | `SEED_DOMAINS \| SEED_HOSTS \| PREFIX_LIST` |
+| CFG-001 | seeds | URL list | — required, ≥1 | normalized per [DOC-06 §2] and filtered at load: ingestion trap filters and caps apply ([CFG-004] depth, [CFG-037] blocklist, [CFG-030] path-shape guard, [CFG-005]/[CFG-006] caps ⇒ ST-190 reasons per [FR-004]/[FR-005] when recorded); out-of-scope seeds abort startup under [V-4] for [CFG-002]=`PREFIX_LIST`, and under the other modes a seed is always IN_SCOPE [R-032]; re-ingested idempotently on every start ([FR-006], [NFR-012]) |
+| CFG-002 | scope_mode | enum | `SEED_DOMAINS` | `SEED_DOMAINS \| SEED_HOSTS \| PREFIX_LIST` [DOC-06 §4]; referenced by ID ([CFG-002]) at every use site |
 | CFG-003 | allowed_schemes | list | `[https, http]` | non-empty subset of {http, https} [V-6] |
-| CFG-039 | scope_prefix_list | list | `[]` | required iff scope_mode=PREFIX_LIST; entries are absolute http(s) URLs used verbatim (not normalized) — only scheme, host, and path participate in matching (query/fragment ignored); scheme/host compare case-insensitively, path verbatim and case-sensitively; a candidate path matches an entry iff it equals the entry path or begins with it followed by `/` (segment-boundary prefix — `/foo` does not match `/foobar`); an empty entry path matches every path on its host, an entry path of `/` matches only the root [DOC-06 §4] |
+| CFG-039 | scope_prefix_list | list | `[]` | required iff [CFG-002]=PREFIX_LIST; entries are absolute http(s) URLs used verbatim (not normalized) — only scheme, host, and path participate in matching (query/fragment ignored); scheme/host compare case-insensitively, path verbatim and case-sensitively; a candidate path matches an entry iff it equals the entry path or begins with it followed by `/` (segment-boundary prefix — `/foo` does not match `/foobar`); an empty entry path matches every path on its host, an entry path of `/` matches only the root [DOC-06 §4] |
 | CFG-004 | max_depth | int | 5 | 0–50 |
-| CFG-005 | max_urls_total | int | 100000 | >0 |
-| CFG-006 | max_pages_per_registrable_domain | int | 10000 | >0; per Registrable Domain [FR-005] |
+| CFG-005 | max_urls_total | int | 100000 | >0; system-wide cap on all non-EXCLUDED URL Records (any state except ST-190 — ST-100/ST-110/ST-120/ST-130/ST-140/ST-150/ST-180 all count) [FR-005(1)] |
+| CFG-006 | max_pages_per_registrable_domain | int | 10000 | >0; per Registrable Domain [FR-005]: counts only successes(D){ST-130, ST-140} + inflight(D){ST-110, ST-120} on that domain (ST-100/ST-150 do not count), enforced at enqueue and at the dispatch gate [FR-011(e)]; a redirect final-target upsert [R-062] is exempt and may transiently exceed the cap by chains already in flight [FR-005] — the name's "pages" misleads: in-flight records count before any page exists |
 
 ## Politeness & concurrency
 
@@ -29,7 +29,7 @@ Every parameter is referenced elsewhere only by its CFG id.
 | CFG-008 | robots_cache_ttl_s | int | 3600 | 60–86400 |
 | CFG-009 | per_host_concurrency | int | 2 | 1–16 |
 | CFG-010 | global_concurrency | int | 64 | 1–1024 |
-| CFG-011 | dynamic_backoff_enabled | bool | true | |
+| CFG-011 | dynamic_backoff_enabled | bool | true | gates the host-level dynamic-backoff term of Effective Delay ([DOC-08 §4]): when true, a Host's `consecutive_failures` adds `backoff_ms(h)` = min([CFG-022] × [CFG-023]^(cf−1), [CFG-035]) (no jitter) to the spacing; when false, the term is 0 |
 | CFG-040 | robots_defer_max_s | int | 86400 (24 h) | 60–604800; cap for robots-deferral exponential backoff [DOC-08 §2], and the continuous-deferral duration after which gated URLs go ST-190/`ROBOTS_UNKNOWN_TIMEOUT` [R-103]; [V-7] requires [CFG-044] ≤ this value |
 | CFG-044 | robots_defer_backoff_start_s | int | 60 | 1–3600; initial robots-deferral backoff [DOC-08 §2] (the ×2 doubling factor is fixed) |
 
@@ -52,8 +52,8 @@ Every parameter is referenced elsewhere only by its CFG id.
 | ID | Name | Type | Default | Range |
 |----|------|------|---------|-------|
 | CFG-020 | retry_budget | int | 3 | 1–10 (total attempts) |
-| CFG-022 | retry_backoff_base_ms | int | 2000 | 100–60000 |
-| CFG-023 | retry_backoff_factor | float | 2.0 | 1.0–10.0 |
+| CFG-022 | retry_backoff_base_ms | int | 2000 | 100–60000; per-URL retry backoff base ([DOC-13 §3]: `delay = [CFG-022] × [CFG-023]^(attempts−1)`, jittered by [CFG-024], clamped by [CFG-035]); the same base also seeds per-host dynamic backoff ([CFG-011]) |
+| CFG-023 | retry_backoff_factor | float | 2.0 | 1.0–10.0; exponential factor for [CFG-022] in both per-URL retry backoff ([DOC-13 §3]) and per-host dynamic backoff ([CFG-011]) |
 | CFG-024 | retry_backoff_jitter | float | 0.25 | 0–0.5 (fraction) |
 | CFG-035 | max_backoff_delay_ms | int | 3600000 (1 h) | 1000–86400000; cap for the computed per-URL retry backoff [DOC-13 §3] and per-host dynamic backoff [DOC-08 §4], and the redirect-hop politeness-wait threshold ([ERR-018] [R-131]); the cap applies to the computed backoff only — an HTTP `Retry-After` larger than [CFG-035] is honored unclamped, applied last as a never-clamped floor [R-111], [AC-024], [DOC-13 §3] |
 
@@ -69,8 +69,8 @@ Every parameter is referenced elsewhere only by its CFG id.
 
 | ID | Name | Type | Default | Range |
 |----|------|------|---------|-------|
-| CFG-027 | retention_days | int | 90 | ≥0; 0 = keep forever |
-| CFG-028 | store_non_html | bool | true | allowed types [R-143] |
+| CFG-027 | retention_days | int | 90 | ≥0; 0 = keep forever; age limit on **pages rows** only ([DOC-11 §6]): the oldest pages rows are deleted first — referenced content blobs are retained, URL Records are governed by [CFG-043] and fetch_events by [CFG-033] |
+| CFG-028 | store_non_html | bool | true | allowed types [R-143]; when false the effective allowed list is empty and every non-HTML 2xx classifies PERMANENT/ERR-008 with the payload discarded → ST-180 [FR-041]; when true, the fixed set's types are stored (never parsed) [DEC-006] |
 | CFG-029 | url_param_blocklist | list | `["sid","sessionid","phpsessid","jsessionid"]` | glob patterns on param names, matched per [R-043] (names extracted per [DOC-06 §5] filter 2) |
 | CFG-030 | max_similar_paths_per_host | int | 500 | >0; trap guard [DOC-06 §5] — at most [CFG-030] non-excluded URLs per Host may be admitted with a given path shape; the excluded ST-190/`TRAP_PATH_BUDGET` records sharing that shape also count toward the counter [R-042] |
 | CFG-031 | manual_boosts | list | `[]` | `{prefix, boost}` pairs, boost 0–300; a prefix matches as a case-sensitive string prefix of the URL identity; multiple matches ⇒ largest single boost [DOC-12 §2] |
@@ -93,14 +93,14 @@ Every parameter is referenced elsewhere only by its CFG id.
 | ID | Name | Type | Default | Range / notes |
 |----|------|------|---------|---------------|
 | CFG-041 | egress_deny_ips | list | `[]` | IPs/CIDRs appended to the SSRF block set [R-400] |
-| CFG-042 | egress_allow_private_ranges | bool | false | test-harness escape hatch from [R-400] and [R-401] [R-405]; MUST NOT be enabled in production; startup logs WARN when true |
+| CFG-042 | egress_allow_private_ranges | bool | false | test-harness escape hatch: relaxes [R-400].2 **only** for loopback + RFC 1918 private ranges, and [R-401] non-default ports [R-405] — link-local/metadata, CGNAT, ULA, multicast, documentation, benchmarking, reserved ranges and [CFG-041] entries remain blocked even when true; MUST NOT be enabled in production; startup logs WARN when true |
 
 ## Validation rules
 
 - V-1: All ranges above are inclusive; violation ⇒ abort before any I/O except reading the config file itself.
 - V-2: `total_transfer_timeout_ms ≥ response_header_timeout_ms` required.
 - V-3: Config hash (SHA-256 of canonical serialization) recorded in every `runs` row. Canonical serialization: the validated configuration object serialized as UTF-8 JSON with object keys sorted lexicographically at every level, no insignificant whitespace (separators `,` and `:`), list order preserved as configured, numbers in shortest round-trip decimal form (integers without a decimal point), `null` for absent optionals; the SHA-256 is taken over those bytes. This fixed form is what makes `config_hash` — and every hash-seeded deterministic choice keyed on it ([DOC-12 §4] recrawl jitter) — reproducible across implementations and restarts [NFR-006].
-- V-4: If scope_mode=PREFIX_LIST, every seed MUST match ≥1 entry of [CFG-039]; violation aborts startup [DEC-011] (a seed that is out of scope would otherwise silently crawl nothing).
+- V-4: If [CFG-002]=`PREFIX_LIST`, every seed MUST match ≥1 entry of [CFG-039]; violation aborts startup [DEC-011] (a seed that is out of scope would otherwise silently crawl nothing).
 - V-5: [CFG-018] MUST match the UA Token pattern `name/version (+url)` [R-120], and [CFG-019], when set, MUST be a valid email address; violation ⇒ abort per [V-1].
 - V-6: [CFG-003] MUST be a non-empty subset of {http, https} (an empty set would make every URL unacceptable and the crawl a no-op); violation ⇒ abort per [V-1].
 - V-7: [CFG-044] MUST be ≤ [CFG-040] (the initial robots-deferral backoff must not exceed its cap); violation ⇒ abort per [V-1].

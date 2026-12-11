@@ -4,6 +4,8 @@ import re
 import sys
 from pathlib import Path
 
+ROOT = Path(__file__).resolve().parent.parent
+
 
 def section(text, heading):
     m = re.search(rf'^## {re.escape(heading)}\n(.*?)(?=^## |\Z)', text, re.M | re.S)
@@ -29,7 +31,7 @@ def assert_no_dup_lines(block, label, predicate):
 
 
 def main():
-    text = Path('verify_spec_test.md').read_text()
+    text = Path(ROOT / 'verify_spec_test.md').read_text()
     ok = True
 
     ac095 = section(text, 'AC-095: once_retried_classes gate on directly fetched URLs')

@@ -4,8 +4,10 @@ import re
 import sys
 from pathlib import Path
 
+ROOT = Path(__file__).resolve().parent.parent
+
 def main():
-    p = Path('verify_spec_test.md')
+    p = Path(ROOT / 'verify_spec_test.md')
     if not p.exists():
         print('verify_spec_test.md not found')
         return 1

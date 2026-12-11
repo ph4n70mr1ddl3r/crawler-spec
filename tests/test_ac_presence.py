@@ -16,7 +16,8 @@ test_ac007_duplicate_links.py).
 import re
 from pathlib import Path
 
-CONTENT = Path('spec/18-acceptance-criteria.md').read_text()
+ROOT = Path(__file__).resolve().parent.parent
+CONTENT = (ROOT / 'spec' / '18-acceptance-criteria.md').read_text()
 
 # Criteria whose presence+completeness these files pinned (AC-036 is
 # pinned, with its hosts.inflight invariants, in

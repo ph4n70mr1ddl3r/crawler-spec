@@ -34,11 +34,13 @@ else
   fail=1
 fi
 
-# 2. normative anchor: DOC-13 §3 applies Retry-After when present
-if grep -Fq 'if Retry-After present' "$DOC13"; then
-  note "PASS  DOC-13 §3 applies Retry-After when present"
+# 2. normative anchor: DOC-13 §3 scopes Retry-After honoring to 429/503
+#    (the 1.39.0 restriction; the former blanket 'if Retry-After present'
+#    clause honored it on every RETRYABLE outcome with no unit conversion)
+if grep -Fq 'if outcome is 429, or ERR-006 with http_status 503' "$DOC13"; then
+  note "PASS  DOC-13 §3 scopes Retry-After to 429/503 per R-111"
 else
-  note "FAIL  DOC-13 §3 'if Retry-After present' clause missing"
+  note "FAIL  DOC-13 §3 Retry-After 429/503 scoping missing"
   fail=1
 fi
 

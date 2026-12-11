@@ -4,8 +4,10 @@ import re
 import sys
 from pathlib import Path
 
+ROOT = Path(__file__).resolve().parent.parent
+
 def main():
-    text = Path('verify_spec_test.md').read_text()
+    text = Path(ROOT / 'verify_spec_test.md').read_text()
     # extract AC-130 section
     m = re.search(r'^## AC-130:.*?(?=^## |\Z)', text, re.M | re.S)
     assert m, "AC-130 section not found"

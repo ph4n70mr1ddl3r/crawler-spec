@@ -1,7 +1,7 @@
 ---
 id: DOC-10
 title: Parsing and Extraction
-version: 1.38.0
+version: 1.39.0
 ---
 
 # Parsing and Extraction
@@ -22,10 +22,10 @@ Candidate sources, in order of processing:
 |---|---|---|
 | anchors | `href` of `<a>` | primary discovery |
 | area | `href` of `<area>` | image-map links; discovered like anchors |
-| images | `src`, `srcset` entries | discovered like anchors (same filters; typically stored-not-parsed under [R-143]) |
+| images | `src`, `srcset` entries | discovered like anchors (same filters; typically stored-not-parsed under [R-143]); `srcset` is parsed per the WHATWG HTML "parse a srcset attribute" algorithm — comma-separated candidates with width/density descriptors, `data:` URLs kept intact (commas inside data URLs are not separators), invalid candidates skipped (one bad candidate never aborts the attribute) — so extraction is deterministic for every grammar input |
 | iframes | `src` | treated as pages |
 | link elements | `href` where rel ∈ {canonical, alternate} | canonical → metadata; alternate → discovery |
-| meta refresh | `content="N; url=..."` | treat as redirect hint (discovery + metadata) |
+| meta refresh | `content="N; url=..."` | treat as redirect hint (discovery + metadata). The delay `N` is **metadata only**: it is recorded in the `meta_refresh` artifact and plays no role in scheduling (the target is ingested immediately like any discovered link); a missing/unparseable `url=` part yields no candidate |
 
 Rules:
 
@@ -59,7 +59,7 @@ blob [FR-043] but hold distinct artifacts when their resolved outlinks differ:
 | lang | `lang` attribute of `<html>`, lowercased |
 | meta_robots | union of directives from all `meta[name=robots]` content values — tokens are split on commas and whitespace; `none` ≡ `noindex,nofollow`; unknown tokens are ignored (only `noindex` and `nofollow` are recognized, and they drive [FR-045]) |
 | headings | ordered list of `{level, text}` for h1–h3 (capped at 1000 entries; overflow sets `truncated`) |
-| main_text | text content of `<body>` after removing script/style/nav/footer/aside/template/noscript, whitespace-normalized, capped at 1 MiB characters |
+| main_text | text content of `<body>` after removing script/style/nav/footer/aside/template/noscript, whitespace-normalized, capped at 1 MiB of UTF-8 bytes (the cap is measured in bytes of the stored UTF-8 encoding, not code points — non-ASCII text caps earlier) |
 | word_count | count of whitespace-separated tokens in `main_text` |
 | outlinks | ordered list of `{url_identity, anchor_text, nofollow}` for anchor-derived candidates surviving resolution, normalization, and within-page deduplication ([R-154]), in document order — including `nofollow` candidates and candidates later excluded by scope/trap filters or ingestion [R-155] (capped 1000/page; overflow sets `truncated`). `anchor_text` is the [R-156] value, empty for candidates without anchor text |
 | truncated | `true` iff any per-page cap (extracted-candidate overflow [R-159], headings, outlinks, main_text, artifacts JSON size [DOC-16 §3]) was applied |

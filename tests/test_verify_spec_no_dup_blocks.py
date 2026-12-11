@@ -4,9 +4,11 @@ import re
 import sys
 from pathlib import Path
 
+ROOT = Path(__file__).resolve().parent.parent
+
 
 def main():
-    text = Path('verify_spec_test.md').read_text()
+    text = Path(ROOT / 'verify_spec_test.md').read_text()
     # Split into non-empty paragraphs; ignore very short ones.
     paras = [p.strip() for p in re.split(r'\n\s*\n', text) if len(p.strip()) > 60]
     seen = {}

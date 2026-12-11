@@ -4,8 +4,10 @@ import re
 import sys
 from pathlib import Path
 
+ROOT = Path(__file__).resolve().parent.parent
+
 def main():
-    text = Path("spec/19-changelog.md").read_text()
+    text = Path(ROOT / "spec/19-changelog.md").read_text()
     bad = [line for line in text.splitlines() if re.match(r'^[ \t]+## Unreleased', line)]
     if bad:
         print("FAIL: indented '## Unreleased' headings found:")

@@ -7,12 +7,14 @@ carries a backoff timer. AC-136 restates the 429 row contract but must not omit
 that field-hygiene requirement.
 """
 from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
 import re
 import sys
 
 
 def main() -> int:
-    text = Path("spec/18-acceptance-criteria.md").read_text()
+    text = Path(ROOT / "spec/18-acceptance-criteria.md").read_text()
     m = re.search(r"^- AC-136:.*$", text, re.M)
     if not m:
         print("FAIL: AC-136 entry not found")

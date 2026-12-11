@@ -1,7 +1,7 @@
 ---
 id: DOC-01
 title: Scope, Goals, Non-Goals
-version: 1.38.0
+version: 1.39.0
 ---
 
 # Scope and Goals
@@ -42,7 +42,7 @@ A general-purpose, polite, resumable web crawler that:
 
 ## In scope (v1)
 
-- HTTP/1.1 and HTTP/2 over TLS; `http` and `https` schemes only.
+- HTTP/1.1 mandatory; HTTP/2 optional via ALPN where offered [DOC-09 §1]; `http` and `https` schemes only.
 - HTML/XHTML parsing, link extraction, basic content extraction [DOC-10].
 - robots.txt (RFC 9309) fetching, caching, enforcement [DOC-08].
 - URL normalization, scope filtering, trap mitigation [DOC-06], [DOC-16].
@@ -65,4 +65,4 @@ A general-purpose, polite, resumable web crawler that:
 
 ## Success criteria
 
-The crawler v1 is complete when every AC-### criterion in [DOC-17] passes.
+The crawler v1 is complete when every non-retired AC-### criterion in [DOC-17] passes (retired criteria are retained as tombstones and cannot pass or fail).

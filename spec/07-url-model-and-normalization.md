@@ -1,16 +1,16 @@
 ---
 id: DOC-06
 title: URL Model, Normalization, Identity, Filtering
-version: 1.38.0
+version: 1.39.0
 ---
 
 # URL Model and Normalization
 
 ## 1. Acceptance
 
-- R-001: Only absolute URLs with scheme ∈ {`http`, `https`} [CFG-003] are acceptable. All others (relative without base, `ftp:`, `javascript:`, `data:`, `mailto:`) MUST be discarded at discovery time with no record.
+- R-001: Only absolute URLs with scheme ∈ {`http`, `https`} [CFG-003] **and a non-empty host** are acceptable. All others (relative without base, `ftp:`, `javascript:`, `data:`, `mailto:`, `https:///path`, `https://:443/path`) MUST be discarded at discovery time with no record — an empty host has no `host_key`/Registrable Domain [DOC-11 §1], so it is discarded identically to a scheme failure.
 - R-002: URLs containing userinfo (`user:pass@host`) MUST be rejected entirely [NFR-016]: at discovery time they are discarded with no record, identically to [R-001]; credentials MUST never be logged or stored [R-320].
-- R-003: IDN hostnames MUST be converted to punycode (IDNA2008/UTS-46) before any use; the original unicode form MAY be kept as display metadata only. IP-literal hostnames are lowercased, and IPv6 literals are canonicalized to their RFC 5952 compressed form by step 3 of the normative normalization algorithm [§2] — which lowercases hex digits, suppresses leading zeros within each 16-bit field, and compresses the longest zero run — so `[2001:0DB8::1]`, `[2001:db8::1]`, and `[2001:0db8:0000:0000:0000:0000:0000:0001]` share one URL Identity. The Registrable Domain of an IP-literal Host is the canonical literal string itself [DOC-00].
+- R-003: IDN hostnames MUST be converted to punycode (IDNA2008/UTS-46, **non-transitional** processing — U+00DF ß maps to `ss`, never to `xn--zca`; a name that fails IDNA conversion is discarded as unparseable [R-001]) before any use; the original unicode form MAY be kept as display metadata only. IP-literal hostnames are lowercased, and IPv6 literals are canonicalized to their RFC 5952 compressed form by step 3 of the normative normalization algorithm [§2] — which lowercases hex digits, suppresses leading zeros within each 16-bit field, and compresses the longest zero run — so `[2001:0DB8::1]`, `[2001:db8::1]`, and `[2001:0db8:0000:0000:0000:0000:0000:0001]` share one URL Identity. IPv4 literals are canonicalized to dotted-quad decimal by step 3 as well (`0177.0.0.1`, `2130706433`, and `127.1` all become `127.0.0.1`), so one address cannot split into several identities/Hosts; IPvFuture literals and IPv6 zone identifiers (`[fe80::1%25eth0]`) are NOT acceptable — discarded identically to [R-001]. The Registrable Domain of an IP-literal Host is the canonical literal string itself [DOC-00].
 
 ## 2. Normalization algorithm (normative)
 
@@ -22,13 +22,28 @@ Given an accepted URL, produce the **Normalized URL** by applying, in order:
    (b) decode `%XX` only when it encodes a character in the unreserved set
    ALPHA / DIGIT / `-._~`, or when `%XX` is `%2F` (decodes to `/`);
    (c) leave percent-encoded reserved octets (`%3F`, `%26`) encoded and leave
-   literal reserved delimiters (`/`, `=`, `&`, …) as they appear. URLs that
+   literal reserved delimiters (`/`, `=`, `&`, …) as they appear. The `%2F`→`/`
+   decode of (b) applies to the **path and the query alike** (`?q=a%2Fb` and
+   `?q=a/b` share one identity — step 1 runs before query preservation [step 8],
+   which preserves the *order* of the resulting parameters, not their encoding).
+   Raw non-ASCII path/query bytes (valid IRIs, invalid URIs — `/café`, `/日本`)
+   are **not** a parse failure: they are UTF-8 percent-encoded (uppercase hex,
+   then step 1(a) lowercases) and accepted, so `/café` normalizes to
+   `/caf%C3%A9`→`/caf%c3%a9`; C0 controls and raw whitespace are a parse
+   failure. URLs that
    fail to parse (e.g. a stray `%`) are discarded at discovery time identically
    to [R-001]; as seeds they abort startup [FR-002]. Per the normalization vector
    set [§2‑50], `%2F` decodes to `/`, and step 9 preserves that decoded slash
    alongside any adjacent literal slash — no collapsing.
 2. Lowercase scheme.
-3. Lowercase hostname (after punycode conversion). For a bracketed IPv6
+3. Lowercase hostname (after punycode conversion). Reg-name host rules: a
+   trailing root dot is stripped (`example.com.` ⇒ `example.com` — one root,
+   one identity); a host containing an empty label (`example..com`), an
+   underscore, or a literal `%` (percent-encoded hosts are NOT decoded —
+   `%65xample.com` is a parse failure, discarded per [R-001]) is a parse
+   failure, discarded identically. An IPv4 literal in any spelling
+   (dotted decimal, octal/hex-looking labels, single-integer or short form)
+   is canonicalized to dotted-quad decimal. For a bracketed IPv6
    literal (RFC 3986 §3.2.2), additionally canonicalize the address to its
    RFC 5952 compressed lowercase form: lowercase every hex digit, suppress
    leading zeros within each 16-bit field (so `0DB8` becomes `db8` and
@@ -41,6 +56,12 @@ Given an accepted URL, produce the **Normalized URL** by applying, in order:
    Identity and of the Host key, and is the Registrable Domain of an
    IP-literal Host [DOC-00].
 4. Remove port if it equals the scheme default (80 for http, 443 for https).
+   The comparison is **numeric**: `:0443` equals 443 and is removed for
+   `https`. An empty port (`https://h:/`) is a parse failure (discarded per
+   [R-001]); a numeric port > 65535 is a parse failure likewise. A retained
+   non-default port stays in the identity; the [R-401] egress rejection
+   happens at fetch time (ERR-004, §4 of [DOC-09]) — the record is created
+   and classified, not discarded at ingestion.
 5. Remove fragment (`#...`) — fragments never participate in URL Identity.
 6. Resolve path dot-segments per RFC 3986 §5.2.4.
 7. Empty path ⇒ `/`.
@@ -88,7 +109,7 @@ An implementation missing any of these normalizations produces URL Identities
 that diverge from the canonical form, violating [R-003] and failing [AC-001]'s
 normalization-vector check.
 
-- R-010: Normalization MUST be a pure function: same input string ⇒ same identity, always.
+- R-010: Normalization MUST be a pure function: same **resolved absolute** input string ⇒ same identity, always. (For discovered references the identity additionally depends on the resolution base [R-020]/[R-021]; R-010 purity is a claim about the §2 algorithm applied to an absolute input, not about a raw candidate string.)
 - R-011: Two raw URLs normalize equal ⇒ same resource for all crawl purposes.
 
 ## 3. Cross-host resolution
@@ -102,14 +123,14 @@ Evaluated after normalization, before enqueueing. Exactly one of:
 
 | Verdict | Condition |
 |---|---|
-| IN_SCOPE | scope_mode=SEED_DOMAINS: URL's Registrable Domain ∈ seed Registrable Domains set |
-| IN_SCOPE | scope_mode=SEED_HOSTS: URL's Host ∈ seed Hosts set |
-| IN_SCOPE | scope_mode=PREFIX_LIST: URL's (scheme, host, path) matches ≥1 entry of [CFG-039]: identical scheme+host — both compared case-insensitively (candidate identities are lowercase after §2; entry scheme/host are lowercased before comparison) — and a path equal to the entry's path or beginning with it followed by `/` (segment-boundary prefix; the path itself compares verbatim, case-sensitively; query string ignored). Entry paths are used verbatim: an entry with an empty path matches every path on its host, while an entry whose path is `/` matches only the root path |
+| IN_SCOPE | [CFG-002]=SEED_DOMAINS: URL's Registrable Domain ∈ seed Registrable Domains set |
+| IN_SCOPE | [CFG-002]=SEED_HOSTS: URL's Host ∈ seed Hosts set |
+| IN_SCOPE | [CFG-002]=PREFIX_LIST: URL's (scheme, host, path) matches ≥1 entry of [CFG-039]: identical scheme+host — both compared case-insensitively (candidate identities are lowercase after §2; entry scheme/host are lowercased before comparison) — and a path equal to the entry's path or beginning with it followed by `/` (segment-boundary prefix; the path itself compares verbatim, case-sensitively; query string ignored). Entry paths are used verbatim: an entry with an empty path matches every path on its host, while an entry whose path is `/` matches only the root path |
 | OUT_OF_SCOPE | otherwise |
 
 - R-030: Redirect targets are subject to the identical predicate. A redirect leaving scope terminates the chain at that hop with outcome PERMANENT and error_class ERR-015; no fetch of the target occurs.
-- R-031: The Scope predicate is evaluated exactly once per new identity, at ingestion; the verdict is reflected in the record's state (ST-190/`OUT_OF_SCOPE` vs. queued) and is never re-evaluated for that **same raw URL identity**. Redirect targets are evaluated per hop [R-030] as new identities (each hop's `Location` resolution yields a new URL identity to which the predicate is applied independently). Consequently, a URL already recorded with a scope verdict retains that verdict; only newly-discovered or redirect-hop-target identities are subject to fresh scope evaluation.
-- R-032: A seed is evaluated against a scope set that already contains the seed itself. In SEED_DOMAINS, the seed's Registrable Domain is added to the seed Registrable Domains set before the predicate runs; in SEED_HOSTS, its Host is added to the seed Hosts set. Consequently a seed is always IN_SCOPE in those modes, whether supplied at startup [CFG-001] or injected at runtime [FR-006], and a seed can introduce a new domain or Host. PREFIX_LIST is fixed by [CFG-039]: a seed that matches no entry is OUT_OF_SCOPE and is rejected/recorded per [V-4] and [FR-006].
+- R-031: The Scope predicate is evaluated exactly once per new identity, at ingestion; the verdict is reflected in the record's state (ST-190/`OUT_OF_SCOPE` vs. queued) and is never re-evaluated for that **same raw URL identity**. Redirect targets are evaluated per hop [R-030] as new identities (each hop's `Location` resolution yields a new URL identity to which the predicate is applied independently). Consequently, a URL already recorded with a scope verdict retains that verdict; only newly-discovered or redirect-hop-target identities are subject to fresh scope evaluation. **One exception:** the redirect final-target completion upsert [R-062] overwrites a pre-existing ST-190/`OUT_OF_SCOPE` record with the fetch-outcome state once the chain reached that target and all hop gates (scope included) were re-checked per hop [R-131] — that is a gate-verified fetch of the identity, not a scope re-evaluation, and it is the only path by which a recorded OUT_OF_SCOPE verdict leaves ST-190 [DOC-07 §4], [DOC-13 §4].
+- R-032: A seed is evaluated against a scope set that already contains the seed itself. In SEED_DOMAINS, the seed's Registrable Domain is added to the seed Registrable Domains set before the predicate runs; in SEED_HOSTS, its Host is added to the seed Hosts set. Consequently a seed is always IN_SCOPE in those modes, whether supplied at startup [CFG-001] or injected at runtime [FR-006], and a seed can introduce a new domain or Host. PREFIX_LIST is fixed by [CFG-039]: a seed that matches no entry is OUT_OF_SCOPE and is rejected/recorded per [V-4] and [FR-006]. **Pre-existing-record carve-out:** injecting a seed whose identity already has a record sets `is_seed=true` and recomputes priority but does NOT re-evaluate scope or re-activate the record [FR-006] — a pre-existing ST-190/`OUT_OF_SCOPE` record keeps its verdict and state (its `is_seed` flag joins the scope set for *other* URLs); "always IN_SCOPE" governs the seed's own admission verdict at creation, not retention of a prior exclusion.
 
 **Scope is evaluated before trap filters:** URLs failing the scope predicate ([DOC-06 §4]) are handled per [FR-004] and are not subject to trap filter (R-040) evaluation. Only IN_SCOPE URLs have trap filters applied per section 5.
 

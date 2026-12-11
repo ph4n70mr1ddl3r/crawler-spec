@@ -4,9 +4,11 @@ import re
 import sys
 from pathlib import Path
 
+ROOT = Path(__file__).resolve().parent.parent
+
 
 def hosts_columns():
-    schema = Path('spec/12-storage-model.md').read_text()
+    schema = Path(ROOT / 'spec/12-storage-model.md').read_text()
     block = re.search(r'^hosts \((.*?)^\)', schema, re.M | re.S)
     assert block, 'hosts table not found in spec/12-storage-model.md'
     cols = set()
@@ -21,7 +23,7 @@ def main():
     cols = hosts_columns()
     assert 'robots_deferred_until_mono' in cols
 
-    verify = Path('verify_spec_test.md').read_text()
+    verify = Path(ROOT / 'verify_spec_test.md').read_text()
     headings = [l for l in verify.splitlines() if l.startswith('## AC-163:')]
     if not headings:
         print('FAIL: no AC-163 heading in verify_spec_test.md')

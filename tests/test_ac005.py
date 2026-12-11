@@ -2,10 +2,13 @@
 """Test that AC-005 PREFIX_LIST scope mode is documented in the acceptance criteria."""
 import sys
 import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
 
 def test_ac005_present():
     """Check that AC-005 is documented in the acceptance criteria file."""
-    with open('spec/18-acceptance-criteria.md', 'r') as f:
+    with open(ROOT / 'spec' / '18-acceptance-criteria.md') as f:
         content = f.read()
     
     # Check for AC-005 entry
@@ -18,7 +21,7 @@ def test_ac005_present():
     
     # Verify key elements of AC-005
     ac_text = ac_section.group(0)
-    assert 'scope_mode=PREFIX_LIST' in ac_text, "AC-005 must mention scope_mode=PREFIX_LIST"
+    assert '[CFG-002]=PREFIX_LIST' in ac_text, "AC-005 must mention [CFG-002]=PREFIX_LIST"
     assert 'exit code' in ac_text.lower() or 'exit_code' in ac_text.lower(), "AC-005 must mention exit code"
     assert '[V-4]' in ac_text, "AC-005 must mention V-4 validation rule"
     

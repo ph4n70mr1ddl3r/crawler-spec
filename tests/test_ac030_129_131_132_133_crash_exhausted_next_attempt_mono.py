@@ -8,10 +8,12 @@ and next_attempt_mono=NULL (no timer was ever installed). AC-030/131/132/133
 describe this landing but must not omit next_attempt_mono=NULL.
 """
 from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
 import re
 import sys
 
-text = Path("spec/18-acceptance-criteria.md").read_text()
+text = Path(ROOT / "spec/18-acceptance-criteria.md").read_text()
 
 
 def get_block(ac_num: str) -> str:

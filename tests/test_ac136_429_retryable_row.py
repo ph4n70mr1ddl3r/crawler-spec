@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """AC-136 must name the 429 retryable row explicitly (not a malformed blank)."""
 from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
 import re
 import sys
 
 
 def main() -> int:
-    text = Path("spec/18-acceptance-criteria.md").read_text()
+    text = Path(ROOT / "spec/18-acceptance-criteria.md").read_text()
     m = re.search(r"^- AC-136:.*$", text, re.M)
     if not m:
         print("FAIL: AC-136 entry not found")

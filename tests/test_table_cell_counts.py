@@ -15,6 +15,8 @@ import re
 import sys
 from pathlib import Path
 
+ROOT = Path(__file__).resolve().parent.parent
+
 
 def _check(path: str) -> list[str]:
     lines = Path(path).read_text().splitlines()
@@ -32,7 +34,7 @@ def _check(path: str) -> list[str]:
 
 
 def main() -> int:
-    bad = _check("verify_spec_test.md") + _check("spec/18-acceptance-criteria.md")
+    bad = _check(str(ROOT / "verify_spec_test.md")) + _check(str(ROOT / "spec" / "18-acceptance-criteria.md"))
     if bad:
         print("FAIL: table rows with wrong cell counts:")
         for b in bad:

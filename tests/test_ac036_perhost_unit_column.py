@@ -8,11 +8,13 @@ The criterion formerly named the phantom column as "non-NULL only in
 """
 import sys
 import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
 
 def test_ac036_present():
     """Check that AC-036 is documented in the acceptance criteria file."""
-    with open('spec/18-acceptance-criteria.md', 'r') as f:
-        content = f.read()
+    content = (ROOT / 'spec' / '18-acceptance-criteria.md').read_text()
     
     # Check for AC-036 entry
     assert re.search(r'AC-036:', content), "AC-036 not found in acceptance criteria"
@@ -30,8 +32,9 @@ def test_ac036_present():
         "AC-036 must state the invariant over hosts.inflight, not the phantom column"
     assert "`hosts.inflight`" in ac_section.group(0), \
         "AC-036 must state the unit invariant over the hosts.inflight counter"
-    assert "contract: recoveredBy" in open('spec/12-storage-model.md').read() or \
-        "inflight" in open('spec/12-storage-model.md').read()
+    schema = (ROOT / 'spec' / '12-storage-model.md').read_text()
+    assert re.search(r'^\s+inflight\s+INT', schema, re.M), \
+        "DOC-11 §1 must define the hosts.inflight INT counter the unit is accounted over"
 
     print("PASS: AC-036 present and complete in acceptance criteria")
 
