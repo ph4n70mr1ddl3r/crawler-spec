@@ -22,12 +22,23 @@ CONTENT = (ROOT / 'spec' / '18-acceptance-criteria.md').read_text()
 # Criteria whose presence+completeness these files pinned (AC-036 is
 # pinned, with its hosts.inflight invariants, in
 # test_ac036_perhost_unit_column.py).
-CRITERIA = [
-    'AC-001', 'AC-002', 'AC-003',
-    'AC-140', 'AC-141',
-    'AC-151', 'AC-152', 'AC-153', 'AC-154', 'AC-156', 'AC-158',
-    'AC-167', 'AC-168', 'AC-169', 'AC-170', 'AC-171',
-]
+#
+# The set is COMPUTED from DOC-17 (1.43.0): every `- AC-nnn:` entry except
+# the documented retirements — the criterion numbers the DOC-17 header
+# names as retired (AC-037/038/039, AC-044–AC-049, AC-165 tombstone).
+# The former hardcoded list silently stopped growing at AC-171: AC-172
+# was defined in DOC-17 yet never required by this suite, so a dropped
+# entry would have passed unnoticed. Deriving the set mechanically makes
+# a missing criterion unrepresentable.
+RETIRED = {'AC-037', 'AC-038', 'AC-039', 'AC-165'} | {f'AC-{n:03d}' for n in range(44, 50)}
+
+
+def _all_ids():
+    return [f'AC-{n}' for n in
+            (_m.group(1) for _m in re.finditer(r'^- AC-(\d+):', CONTENT, re.M))]
+
+
+CRITERIA = [ac for ac in _all_ids() if ac not in RETIRED]
 
 
 def _body(ac):

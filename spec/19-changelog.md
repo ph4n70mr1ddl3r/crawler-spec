@@ -1,10 +1,27 @@
 ---
 id: DOC-18
 title: Changelog
-version: 1.42.0
+version: 1.43.0
 ---
 
 # Changelog
+
+## 1.43.0 — 2026-12-11 (review pass: consistency, unambiguity, correctness, completeness, efficiency, effectiveness)
+
+### Correctness / unambiguity fixes
+
+- **[DOC-07 §1] ST-150 gloss ([AC-172]).** The state table's ST-150 meaning read "Retryable failure; backoff timer running" unconditionally. [DOC-13 §3] conditions every RETRYABLE landing on the budget — ST-150 only when `attempts < [CFG-020]`, otherwise ST-180 with `urls.next_attempt_mono=NULL` — so the gloss licensed landing a budget-exhausted record in ST-150 with a timer, exactly the defect [AC-085] pins. The gloss now conditions ST-150 on `attempts < [CFG-020]` and names the timer hygiene (`next_attempt_mono` non-NULL only in ST-150 [DOC-12 §1]).
+- **[DOC-13 §1] PERMANENT-class rows ([AC-172]).** ERR-007/011/014/016 named no landing at all, and ERR-008/015/017/019 named ST-180 without the field-level landing (`urls.last_error_class` set, `urls.next_attempt_mono=NULL`) their RETRYABLE siblings (ERR-001/002/003/005/006/010/012/013/018) and every [DOC-09 §4] row state. Each PERMANENT row now states the field-level landing (with `redirect_chain` recording and no-target-record for the hop classes [R-133], [R-062]). No landing changed — the taxonomy summaries now match the classification table they are a summary of.
+- **[R-232] [CFG-033] claim ([DOC-13 §3]).** "cannot be affected by [CFG-033] retention" overstated: [CFG-033] deletes `fetch_events` rows only ([DOC-11 §6]), so the gate (which reads `urls.once_retried_classes`, never event history) is indeed unaffected by event retention — but a [CFG-043] URL-record deletion ends the cycle with the record. The sentence now scopes both halves.
+- **[DOC-11] monotonic unit.** The schema intro defined all monotonic values merely as "integers"; it now states the millisecond unit on the single counter [DEC-012] [DOC-08 §2.1] and the seconds-valued conversion rule, matching [DOC-08 §2.1]'s definition the storage columns rely on.
+- **Grammar.** "a gate-verified fetch record that progress ST-180→…" (AC-122, duplicated into the 1.34.0 changelog entry) reads "that progresses ST-180→ST-130"; the historical changelog occurrence is preserved.
+
+### Completeness / housekeeping
+
+- **[DOC-14] thin rows.** CFG-020 (budget evaluation point, [R-232] precedence, defensive-edge liveness), CFG-024 (jitter band seeded by `hash(url_identity, attempt)`, applied before the [CFG-035] clamp), and CFG-007 (millisecond base term of Effective Delay [DOC-08 §4]) carried bare ranges while every sibling row states its normative rule; each now states it.
+- **AC-172** pins the [DOC-07 §1] gloss and [DOC-13 §1] PERMANENT-row landings [AC-085], [AC-106]. [AC-144]'s count moves 161 → 162 defined criteria (001–172 minus the ten retired numbers); `spec/README.md`'s Operations band moves AC-050–AC-171 → AC-050–AC-172; `verify_spec_test.md` gains the missing AC-146 section (defined since 1.35.0 with no mirror) and the AC-172 section, and states the 162 count.
+- `tests/test_ac_presence.py` now COMPUTES its criterion set from DOC-17 (every `- AC-nnn:` entry minus the documented retirements) instead of a hardcoded list that silently stopped growing at AC-171 — AC-172 was defined yet never required by the suite. Seven new guards in `tests/test_consistency_guards.py` pin the taxonomy landings, the ST-150 gloss, the CFG-020/024/007 rows, the [DOC-11] ms unit, the [R-232] scoping, consecutive AC numbering, and verify coverage. Suite: 69 → 76 tests.
+- All twenty `version:` frontmatter fields and the KB version move from 1.42.0 to 1.43.0. No default, range, transition, or landing changed in this pass.
 
 ## 1.42.0 — 2026-12-11 (review pass: consistency, unambiguity, correctness, completeness, efficiency, effectiveness)
 

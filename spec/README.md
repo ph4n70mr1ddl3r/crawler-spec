@@ -1,6 +1,6 @@
 ---
 kb: web-crawler-spec
-version: 1.42.0
+version: 1.43.0
 status: APPROVED-DRAFT
 last-updated: 2026-12-11
 purpose: Complete, implementation-ready specification of a web crawler. No code. For human review and AI-assisted implementation.
@@ -47,7 +47,7 @@ expressed as a numbered, testable requirement or rule.
   `AC-nnn` acceptance criterion (numbered in allocation order and grouped
   in [DOC-17] under the section headings Ingestion & normalization (AC-001–AC-008), Politeness, robots & scheduling (AC-009–AC-019 plus AC-034–AC-036), Fetching & errors (AC-020–AC-029), State machine &
   durability (AC-030–AC-033), Extraction & storage (AC-040–AC-043,
-  AC-062), and Operations (AC-050–AC-171, the cross-cutting conformance
+  AC-062), and Operations (AC-050–AC-172, the cross-cutting conformance
   block — configuration, resource caps, trap filters, redirects, and
   security — whose numbers were allocated after the categorical bands
   above filled),

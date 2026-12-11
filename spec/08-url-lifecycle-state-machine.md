@@ -1,7 +1,7 @@
 ---
 id: DOC-07
 title: URL Lifecycle State Machine
-version: 1.42.0
+version: 1.43.0
 ---
 
 # URL Lifecycle State Machine
@@ -15,7 +15,7 @@ version: 1.42.0
 | ST-120 | FETCHING | HTTP request in flight. |
 | ST-130 | FETCHED | Payload stored; extraction pending. |
 | ST-140 | DONE | Parsed, extracted, artifacts stored. Fetch cycle complete; may re-enter ST-100 via recrawl [FR-050] or rediscovery refresh [FR-051], or be overwritten by [R-062] upsert. |
-| ST-150 | RETRY_WAIT | Retryable failure; backoff timer running. |
+| ST-150 | RETRY_WAIT | Retryable failure within budget (`attempts < [CFG-020]` [DOC-13 §3]); backoff timer running (`next_attempt_mono` non-NULL only here [DOC-12 §1]). A RETRYABLE outcome at or beyond budget lands ST-180 directly — never ST-150 with a timer [AC-085]. |
 | ST-180 | DEAD | Retries exhausted or permanent error. |
 | ST-190 | EXCLUDED | Not eligible for crawling; reason code required. Not a statement about fetch history: creation-time exclusions have never been fetched, but gate-time exclusions fire after dispatch selection and [R-103] sweeps already-fetched ST-150 records (with a counted attempt [R-053]) here, and a terminal ST-190 record may later be overwritten by the redirect final-target upsert [R-062]. |
 

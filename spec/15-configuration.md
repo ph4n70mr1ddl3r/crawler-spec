@@ -1,7 +1,7 @@
 ---
 id: DOC-14
 title: Configuration Reference
-version: 1.42.0
+version: 1.43.0
 ---
 
 # Configuration
@@ -25,7 +25,7 @@ Every parameter is referenced elsewhere only by its CFG id.
 
 | ID | Name | Type | Default | Range |
 |----|------|------|---------|-------|
-| CFG-007 | politeness_delay_ms | int | 5000 | 0–600000 |
+| CFG-007 | politeness_delay_ms | int | 5000 | 0–600000; millisecond-valued base start-to-start spacing term [DOC-00]; Effective Delay = max([CFG-007], 1000×`crawl_delay_s`, dynamic backoff if [CFG-011]=true) [DOC-08 §4] — a sub-1000 value under-waits 1000× against seconds-valued terms [DOC-08 §2.1] |
 | CFG-008 | robots_cache_ttl_s | int | 3600 | 60–86400 |
 | CFG-009 | per_host_concurrency | int | 2 | 1–16 |
 | CFG-010 | global_concurrency | int | 64 | 1–1024 |
@@ -51,10 +51,10 @@ Every parameter is referenced elsewhere only by its CFG id.
 
 | ID | Name | Type | Default | Range |
 |----|------|------|---------|-------|
-| CFG-020 | retry_budget | int | 3 | 1–10 (total attempts) |
+| CFG-020 | retry_budget | int | 3 | 1–10 (total attempts); evaluated at failure time [DOC-13 §3]: a RETRYABLE outcome with `attempts ≥ [CFG-020]` lands ST-180 (`urls.last_error_class` recorded, `urls.next_attempt_mono`=NULL), otherwise ST-150 with backoff; a repeat yes-once class (ERR-003/ERR-013) lands ST-180 below budget per the [R-232] gate, which is evaluated first. Lowering [CFG-020] between Runs makes the defensive ST-150→ST-180 edge live [DOC-07 §2] |
 | CFG-022 | retry_backoff_base_ms | int | 2000 | 100–60000; per-URL retry backoff base ([DOC-13 §3]: `delay = [CFG-022] × [CFG-023]^(attempts−1)`, jittered by [CFG-024], clamped by [CFG-035]); the same base also seeds per-host dynamic backoff ([CFG-011]) |
 | CFG-023 | retry_backoff_factor | float | 2.0 | 1.0–10.0; exponential factor for [CFG-022] in both per-URL retry backoff ([DOC-13 §3]) and per-host dynamic backoff ([CFG-011]) |
-| CFG-024 | retry_backoff_jitter | float | 0.25 | 0–0.5 (fraction) |
+| CFG-024 | retry_backoff_jitter | float | 0.25 | 0–0.5 (fraction); multiplies the computed per-URL retry backoff by `(1 + U(−1,+1)×[CFG-024])` [DOC-13 §3] (full band ±fraction, seeded by `hash(url_identity, attempt)` for replay determinism [NFR-006]); applied before the [CFG-035] clamp, which caps the *computed* (jittered) backoff — a `Retry-After` floor on 429/503 is applied after the clamp and is never clamped [R-111] |
 | CFG-035 | max_backoff_delay_ms | int | 3600000 (1 h) | 1000–86400000; cap for the computed per-URL retry backoff [DOC-13 §3] and per-host dynamic backoff [DOC-08 §4], and the redirect-hop politeness-wait threshold ([ERR-018] [R-131]); the cap applies to the computed backoff only — an HTTP `Retry-After` larger than [CFG-035] is honored unclamped, applied last as a never-clamped floor [R-111], [AC-024], [DOC-13 §3] |
 
 ## Recrawl & refresh

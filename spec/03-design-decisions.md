@@ -1,7 +1,7 @@
 ---
 id: DOC-02
 title: Binding Design Decisions
-version: 1.42.0
+version: 1.43.0
 ---
 
 # Design Decisions

@@ -1,7 +1,7 @@
 ---
 id: DOC-04
 title: Functional Requirements
-version: 1.42.0
+version: 1.43.0
 ---
 
 # Functional Requirements

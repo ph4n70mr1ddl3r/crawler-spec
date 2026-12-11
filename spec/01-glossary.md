@@ -1,7 +1,7 @@
 ---
 id: DOC-00
 title: Glossary and Controlled Vocabulary
-version: 1.42.0
+version: 1.43.0
 ---
 
 # Glossary

@@ -1,13 +1,17 @@
 ---
 id: DOC-11
 title: Storage Model
-version: 1.42.0
+version: 1.43.0
 ---
 
 # Storage Model
 
 Two stores only [DEC-003]. All timestamps UTC RFC 3339. All monotonic values
-are integers (implementation may map to wall-clock offsets at rest).
+are **milliseconds** on the single counter [DEC-012], [DOC-08 §2.1] (stored as
+integers; an implementation may map to wall-clock offsets at rest). Seconds-
+valued configuration ([CFG-008], [CFG-025], [CFG-027], [CFG-033], [CFG-040],
+[CFG-043], [CFG-044], [CFG-046]) and `Retry-After` delta-seconds are converted
+×1000 at each use site — never compared raw against a `*_mono` column.
 
 ## 1. Metadata Store schema (logical)
 

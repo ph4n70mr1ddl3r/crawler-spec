@@ -1,7 +1,7 @@
 ---
 id: DOC-09
 title: Fetching Specification (HTTP Behavior)
-version: 1.42.0
+version: 1.43.0
 ---
 
 # Fetching

@@ -61,7 +61,9 @@ def test_hop_carveouts_err015_017_019():
     for code in ("ERR-015", "ERR-017", "ERR-019"):
         assert code in doc09 and code in doc13, f"{code} missing from DOC-09/DOC-13"
         assert "source → ST-180" in doc09 or "source URL → ST-180" in doc09
-    assert "source URL → ST-180, target never fetched" in doc13
+    assert "source URL → ST-180 with `urls.last_error_class='ERR-015'`" in doc13
+    assert "source URL → ST-180 with `urls.last_error_class='ERR-017'`" in doc13
+    assert "source URL → ST-180 with `urls.last_error_class='ERR-019'`" in doc13
     assert "unfetched hop URL receives no URL Record" in doc07
 
 
@@ -137,7 +139,7 @@ def test_r051_robots_follower_exception():
 
 def test_verify_no_false_5xx_claim_and_ac_sections():
     """verify_spec_test.md must not claim 5xx cannot carry Retry-After,
-    must carry AC-168/169/170/171 sections, and must state the 161 count."""
+    must carry AC-168/169/170/171 sections, and must state the 162 count."""
     verify = (ROOT / "verify_spec_test.md").read_text()
     # The false claim may appear only inside the AC-166 refutation
     # section (quoted to be refuted), never asserted elsewhere:
@@ -148,7 +150,7 @@ def test_verify_no_false_5xx_claim_and_ac_sections():
     assert "That rationale is false" in tail
     for ac in ("## AC-168:", "## AC-169:", "## AC-170:", "## AC-171:"):
         assert ac in verify, f"{ac} section missing from verify_spec_test.md"
-    assert "161 defined criteria" in verify
+    assert "162 defined criteria" in verify
 
 
 def test_glossary_store_reset_and_fetch_cycle_defined():
@@ -336,8 +338,92 @@ def test_doc09_header_row_receipt_qualifier():
 
 def test_ac144_count_matches_defined_set():
     """[AC-144]'s stated count must match the mechanical extraction:
-    161 live criteria (001–171 minus retired gaps and the AC-165
+    162 live criteria (001–172 minus retired gaps and the AC-165
     tombstone), with no line beginning '+'."""
     ac = _read("18-acceptance-criteria.md")
-    assert "all 161 defined criteria (001–171 minus" in ac
-    assert "all 161 criteria parse" in ac
+    assert "all 162 defined criteria (001–172 minus" in ac
+    assert "all 162 criteria parse" in ac
+
+
+def test_taxonomy_permanent_rows_carry_landings():
+    """DOC-13 §1 PERMANENT rows (ERR-007/008/011/014/015/016/017/019) must
+    state the field-level landing like the RETRYABLE siblings and [DOC-09 §4]:
+    ST-180 with last_error_class set and next_attempt_mono=NULL (AC-172)."""
+    doc13 = _read("14-error-taxonomy-and-retry.md")
+    for code in ("ERR-007", "ERR-008", "ERR-011", "ERR-014",
+                 "ERR-015", "ERR-016", "ERR-017", "ERR-019"):
+        row = next(ln for ln in doc13.splitlines() if ln.startswith(f"| {code}"))
+        assert "ST-180" in row, f"{code} row names no landing"
+        assert f"urls.last_error_class='{code}'" in row, f"{code} row omits class"
+        assert "next_attempt_mono=NULL" in row, f"{code} row omits timer clear"
+
+
+def test_doc07_st150_gloss_budget_conditioned():
+    """DOC-07 §1 ST-150 gloss must condition on attempts < [CFG-020] and
+    name the timer hygiene — not the unconditional former gloss (AC-172)."""
+    doc07 = _read("08-url-lifecycle-state-machine.md")
+    row = next(ln for ln in doc07.splitlines() if ln.startswith("| ST-150"))
+    assert "within budget" in row and "attempts < [CFG-020]" in row
+    assert "non-NULL only here" in row
+    assert "Retryable failure; backoff timer running." not in doc07
+
+
+def test_cfg020_024_007_rows_carry_rules():
+    """DOC-14 CFG-020/024/007 rows must carry their normative rules
+    (budget evaluation, jitter-before-clamp, ms unit), not bare ranges."""
+    doc14 = _read("15-configuration.md")
+    assert "evaluated at failure time [DOC-13 §3]" in doc14
+    assert "applied before the [CFG-035] clamp" in doc14
+    assert "1000×`crawl_delay_s`" in doc14
+
+
+def test_doc11_monos_are_milliseconds():
+    """DOC-11 must state the monotonic unit is milliseconds on the single
+    counter, with seconds-valued config converted — not a bare 'integers'."""
+    doc11 = _read("12-storage-model.md")
+    assert "are **milliseconds** on the single counter" in doc11
+    assert "All monotonic values\nare integers" not in doc11
+
+
+def test_r232_cfg033_claim_qualified():
+    """[R-232] must not claim the once-gate 'cannot be affected by [CFG-033]
+    retention' without scoping: [CFG-033] deletes fetch_events only."""
+    doc13 = _read("14-error-taxonomy-and-retry.md")
+    assert "cannot be affected" not in doc13
+    assert "unaffected by [CFG-033] fetch-event retention" in doc13
+
+
+def test_ac_ids_consecutive_except_documented_retirements():
+    """DOC-17 AC numbers must be consecutive 1..max except the documented
+    retirements (037/038/039/044–049/165) — no silent gap or duplicate."""
+    ac = _read("18-acceptance-criteria.md")
+    ids = [int(m.group(1)) for m in re.finditer(r"^- AC-(\d+):", ac, re.M)]
+    assert len(ids) == len(set(ids)), "duplicate AC definition"
+    retired = {37, 38, 39, 165} | set(range(44, 50))
+    assert set(range(1, max(ids) + 1)) - set(ids) == retired - {165} or \
+        set(range(1, max(ids) + 1)) - set(ids) == retired, \
+        f"undocumented AC gap: {sorted(set(range(1, max(ids)+1)) - set(ids))}"
+
+
+def test_verify_missing_section_detector():
+    """verify_spec_test.md mirrors the defect-family ACs (spec-text pins,
+    AC-094+). Its coverage is historical — 46 of the 79 defect-family ACs
+    carry a heading — so this pins the exact current set: every listed AC
+    must keep its section, and any NEW defect-family AC (numbered above
+    172) must add one. The detector that would have caught the missing
+    AC-146 section (1.43.0): AC-146, the scheme-default-port pin, had been
+    defined in DOC-17 with no verify mirror since 1.35.0."""
+    ac = _read("18-acceptance-criteria.md")
+    verify = (ROOT / "verify_spec_test.md").read_text()
+    heads = set()
+    for m in re.finditer(r"^## (.+)$", verify, re.M):
+        heads |= {f"AC-{n}" for n in re.findall(r"AC-(\d+)", m.group(1))}
+    covered = {f"AC-{n:03d}" for n in (
+        94, 95, 96, 97, 109, 110, 124, 130, 131, 133, 134, 135, 138, 139,
+        140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152,
+        153, 154, 155, 156, 157, 158, 159, 160, 161, 162, 163, 164, 166,
+        167, 168, 169, 170, 171, 172)}
+    assert covered <= heads, f"verify sections lost: {sorted(covered - heads)}"
+    defined_max = max(int(m.group(1)) for m in re.finditer(r"^- AC-(\d+):", ac, re.M))
+    assert defined_max == 172 or {f"AC-{defined_max:03d}"} <= heads, \
+        "newest defect-family AC lacks a verify section"
