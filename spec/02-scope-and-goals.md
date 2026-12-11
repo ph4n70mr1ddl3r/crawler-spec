@@ -1,7 +1,7 @@
 ---
 id: DOC-01
 title: Scope, Goals, Non-Goals
-version: 1.36.0
+version: 1.37.0
 ---
 
 # Scope and Goals
@@ -29,13 +29,16 @@ A general-purpose, polite, resumable web crawler that:
 
 - G-1: Correctness over speed; every rule below is verifiable.
 - G-2: Crash-safe and resumable: killing the process at any instant never loses
-  discovered URLs nor causes policy violations on restart (see NFR-010..NFR-012).
+  *committed* discoveries (in-flight extraction work is redone idempotently
+  [R-061]) nor causes policy violations on restart (see NFR-010..NFR-012).
 - G-3: Politeness is guaranteed, not best-effort: hard caps enforced in code paths,
   not advisory ([DOC-08]).
 - G-4: Bounded resource use under all inputs, including adversarial ones
   (traps, huge files, infinite redirects) [DOC-16].
-- G-5: Deterministic re-runs: identical config + identical web content ⇒ identical
-  stored state modulo timestamps.
+- G-5: Deterministic re-runs: identical config + captured network fixture ⇒
+  identical fetch-decision sequences [NFR-006] (live-web determinism is not
+  claimed: timeouts and wall-clock-dependent headers make outcomes
+  clock-dependent).
 
 ## In scope (v1)
 

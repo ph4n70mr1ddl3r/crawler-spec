@@ -1,7 +1,7 @@
 ---
 id: DOC-14
 title: Configuration Reference
-version: 1.36.0
+version: 1.37.0
 ---
 
 # Configuration

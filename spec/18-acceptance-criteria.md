@@ -1,7 +1,7 @@
 ---
 id: DOC-17
 title: Acceptance Criteria
-version: 1.36.0
+version: 1.37.0
 ---
 
 # Acceptance Criteria

@@ -1,7 +1,7 @@
 ---
 id: DOC-00
 title: Glossary and Controlled Vocabulary
-version: 1.36.0
+version: 1.37.0
 ---
 
 # Glossary
@@ -14,17 +14,18 @@ qualified term (e.g., "fetch-timeout" vs "total-timeout").
 
 | Term | Definition |
 |------|------------|
-| **Crawler** | The overall system specified by this KB. Also: the running process instance. |
+| **Crawler** | The overall system specified by this KB. |
+| **Crawler Instance** | One running process instance of the Crawler (one Run). Where a rule says "the process", it means the Crawler Instance. |
 | **URL** | An absolute URI with scheme `http` or `https` ([RFC 3986]). |
 | **Seed URL** | A URL injected at start or runtime as a crawl origin. |
 | **URL Record** | The persistent database row representing one unique URL identity and its crawl state. See [DOC-07]. |
 | **URL Identity** | The normalized form of a URL used as its primary key. Defined in [DOC-06]. |
 | **Frontier** | The ordered collection of discovered URLs pending fetch. |
-| **Host** | A `(scheme, hostname, port)` triple. The port component is the *effective* port: the URL's explicit port if present, else the scheme default (80 for `http`, 443 for `https`) — so two spellings of one Host (`http://h/` and `http://h:80/`) share a single Host key ([DOC-06 §2] strips only default ports from identities). |
+| **Host** | A `(scheme, hostname, port)` triple. The port component is the *effective* port: the URL's explicit port if present, else the scheme default (80 for `http`, 443 for `https`) — so two spellings of one Host (`http://h/` and `http://h:80/`) share a single Host key ([DOC-06 §2] strips only default ports from identities). `host_key` is formed from a normalized identity by re-inserting the scheme default port when the identity carries none. |
 | **Registrable Domain** | The effective top-level domain plus one label (eTLD+1), computed with the Public Suffix List. For a Host that is an IP literal, the Registrable Domain is the canonical literal string itself [R-003]. |
 | **Page** | One successfully transferred response body of a URL, persisted per Run in the `pages` table; payloads are content-deduplicated by SHA-256 [DOC-11]. |
 | **Fetch** | One attempt to retrieve the representation of a URL over HTTP(S). |
-| **Crawl Session** | A period during which the crawler runs continuously; may span process restarts. Concretely: the sequence of Runs over one Metadata Store lineage — every process start appends a Run to the current Session, and the first Run against a fresh (empty) store begins a new Session [DOC-03 Deployment model]. |
+| **Crawl Session** | A period during which the crawler runs continuously; may span process restarts. Concretely: the maximal sequence of Runs against one Metadata Store without an intervening store reset — every process start appends a Run to the current Session, and the first Run against a store with no `runs` rows begins a new Session [DOC-03 Deployment model]. A store whose URL Records were all retention-deleted is *not* fresh (its `runs` rows remain) and continues the Session. |
 
 ## Processing stages
 
@@ -67,6 +68,9 @@ qualified term (e.g., "fetch-timeout" vs "total-timeout").
 | **UA Token** | The crawler's product token sent in `User-Agent`, e.g. `SpecBot/1.0 (+https://example.com/bot)`. |
 | **Robots Group** | A `User-agent:` group in robots.txt applicable to UA Token, per [RFC 9309]. |
 | **Run** | One execution of the crawl job, identified by monotonic `run_id`. Survives restart as a record. |
+| **Downstream Consumer** | The external reader of the crawl output: read-only SQL over the Metadata Store plus file reads over the Content Store [DOC-11 §4]. |
+| **Operator** | The human who configures, starts/stops, and administers the Crawler Instance (seed injection, DEAD reset, drain) [DOC-01]. |
+| **Ingestion** | Accepting candidate URLs (seeds and discoveries) into URL Records: normalization, scope/trap filtering, and record creation (ST-100/ST-190) at the ingest boundary [DOC-03 C1]. Distinct from *Discovery* (producing candidates): ingestion also creates the ST-190 audit records. |
 
 [RFC 3986]: https://www.rfc-editor.org/rfc/rfc3986
 [RFC 9309]: https://www.rfc-editor.org/rfc/rfc9309

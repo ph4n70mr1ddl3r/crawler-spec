@@ -1,7 +1,7 @@
 ---
 id: DOC-03
 title: System Architecture
-version: 1.36.0
+version: 1.37.0
 ---
 
 # Architecture
@@ -30,12 +30,15 @@ version: 1.36.0
                  │  FETCHER (worker pool)    │◄────│ ROBOTS MANAGER │
                  │  HTTP client, redirects,  │     │ cache per Host │
                  │  timeouts, SSRF guard     │     └────────────────┘
-                 └───────────────┬───────────┘
-                                 ▼
+                 └───────┬───────────────┬───┘
+                         ▼               ▼
                  ┌───────────────────────────┐     ┌────────────────┐
-                 │  EXTRACTOR                │────►│ CONTENT STORE  │
-                 │  parse, extract links &   │     │ SHA-256 blobs  │
-                 │  content, emit discoveries│     └────────────────┘
+                 │  EXTRACTOR                │     │ CONTENT STORE  │
+                 │  parse, extract links &   │◄────│ SHA-256 blobs  │
+                 │  content, emit discoveries│blob │ (written by the │
+                 └───────────────┬───────────┘pre- │ fetch/completion│
+                                 ▼           T-2   │ path [T-3])    │
+                          back to INGESTOR   └─────►└────────────────┘
                  └───────────────┬───────────┘
                                  ▼
                           back to INGESTOR path
@@ -51,8 +54,13 @@ version: 1.36.0
 ### C1 INGESTOR
 - Input: Seed URLs (config + runtime API) and discovered URLs from EXTRACTOR.
 - Responsibilities: normalization ([DOC-06 §2]), scope filtering ([DOC-06 §4]),
-  URL Record creation/upsert in Metadata Store, enqueue into Frontier.
-- MUST be the only component that writes new URL Records with state ST-100.
+  URL Record creation at ingestion in Metadata Store, enqueue into Frontier.
+- MUST be the only component that creates URL Records at ingestion: ST-100
+  when the filters pass [FR-003], ST-190 on scope-filter/trap/enqueue-cap
+  failure [FR-004], [DOC-06 §5], [FR-005]. Records created by redirect
+  final-target upserts [R-062] are *not* ingestion creations: the completion
+  path writes them directly in their fetch-outcome state (ST-130/ST-150/ST-180)
+  via [T-2] [DOC-07 §2].
 
 ### C2 FRONTIER
 - A persistent, ordered collection of URL Records awaiting scheduling.
@@ -66,13 +74,18 @@ version: 1.36.0
   and concurrency limits [DOC-12 §3], [DOC-08 §4].
 - Owns HOST REGISTRY: per-host monotonic `next_allowed_fetch_at_mono`, inflight count,
   consecutive failure count, dynamic backoff multiplier.
-- Emits fetch tasks to FETCHER workers; handles their results by updating URL
-  Records and host state.
+- Emits fetch tasks to FETCHER workers; executes the dispatch transaction
+  [T-1] and the completion transaction [T-2] itself (serially, [R-212]),
+  updating URL Records and host state on classified FetchResults.
 
 ### C4 ROBOTS MANAGER
 - Fetches/caches/parses robots.txt per Host [DOC-08 §2].
-- Answers exactly one query: `allowed(url, ua_token) -> {ALLOW, DISALLOW, UNKNOWN}`
-  plus the group's crawl-delay if present.
+- Answers `allowed(url, ua_token) -> {ALLOW, DISALLOW, UNKNOWN}` (+ group
+  crawl-delay) as a function of the Host's `robots_state` [R-106] — UNKNOWN
+  whenever the state is INITIAL/DEFERRED, regardless of URL. During TTL
+  revalidation the stale verdict remains authoritative and is replaced
+  atomically on success [R-104]; concurrent queries single-flight on the
+  in-flight exchange [R-105].
 
 ### C5 FETCHER
 - Worker pool of size `global_concurrency` [CFG-010].
@@ -82,12 +95,17 @@ version: 1.36.0
   attempt that reaches a classified outcome [FR-025]; a crash mid-fetch or a
   send-time robots abort [R-054], [T-5] produces no FetchResult (and no
   `fetch_events` row), and startup recovery [R-060] MUST NOT synthesize one
-  [AC-132]. Never parses bodies beyond content-type sniffing for caps.
+  [AC-132]. Never parses bodies as HTML; performs only transport duties: Content-Encoding
+  decode with the decoded-size cap [R-310], payload hashing, and
+  Content-Type/charset detection for caps and classification [DOC-09 §5].
 
 ### C6 EXTRACTOR
 - For each successful fetch of a parseable type: decode charset, parse HTML,
   extract outbound links and content artifacts [DOC-10].
-- Emits discovered URLs into INGESTOR and artifacts into stores.
+- Emits discovered URLs into INGESTOR; commits extraction via [T-4]
+  (`page_artifacts` upsert, `pages` extraction-owned columns, ST-130→ST-140).
+  Never writes blobs: the blob write precedes [T-2] on the fetch/completion
+  path [T-3], [R-501].
 
 ### C7 METADATA STORE
 - Relational store holding tables: `urls`, `pages`, `page_artifacts`, `hosts`,
@@ -111,14 +129,22 @@ version: 1.36.0
   at completion per [R-062] [DOC-07 §4].
 - INV-2: A payload in the Content Store is written before any metadata row that
   references its hash is committed (referential safety after crash).
-- INV-3: The number of in-flight fetches to a Host NEVER exceeds
-  Per-Host Concurrency, even across restarts (host state persisted).
-- INV-4: Two fetches to the same Host are separated by ≥ Effective Delay,
-  measured start-to-start, enforced via HOST REGISTRY.
+- INV-3: The number of per-Host units held against a Host never exceeds
+  Per-Host Concurrency [CFG-009] at any instant — a task holds at most one
+  Host unit at a time (transferred at redirect hops, released exactly once
+  on the first transition out of {ST-110, ST-120} [R-051]/[R-131]) — host
+  state persisted across restarts (rebuilt exact-zero [R-060]). The metered
+  quantity is units held by tasks, not HTTP requests [DOC-00], [AC-137].
+- INV-4: Successive request send-times to a Host (page requests, redirect
+  hops, [R-144] refetches, and robots.txt exchanges alike) are separated
+  start-to-start by ≥ Effective Delay, measured via HOST REGISTRY
+  (`next_allowed_fetch_at_mono` [DOC-11 §1]) — further delayed where a
+  `Retry-After` floor applies [R-111] [DOC-08 §4].
 - INV-5: Discovery of a URL already present as a URL Record never duplicates
   it; it updates `last_seen_at` ([FR-051] mandates the update in every
-  rediscovery branch) and refreshes scheduling only if configured
-  [CFG-021]. A redirect final-target upsert [R-062] onto a pre-existing
+  rediscovery branch) and — only for a record in ST-140 and only if
+  [CFG-021]=true — moves it to ST-100 with `attempts` reset [FR-051],
+  [R-052]; in every other state `last_seen_at` is the sole effect. A redirect final-target upsert [R-062] onto a pre-existing
   record is not a rediscovery: it updates `last_seen_at`, and its state and
   scheduling effects are exactly those [R-062] names. For a record in
   {ST-110, ST-120} it changes neither state, `attempts`, nor scheduling
@@ -133,10 +159,18 @@ finish in-flight fetch tasks within their bounded timers — per-hop
 state, exit code 0 [AC-050]).
 Each process start opens a new Run record (after config validation succeeds
 [DEC-011]); graceful shutdown closes it (`finished_at`); a Run whose process
-died is finalized by the next startup. A Crawl Session [DOC-00] spans all
-Runs of one crawl lineage — restarts open new Runs within the same session.
-Crash recovery on startup: rebuild HOST REGISTRY and in-memory indexes from
-Metadata Store; any URL Record left in {ST-110 (SCHEDULED), ST-120 (FETCHING)}
-is reclassified per the crash rule [DOC-13 §5] — ST-150 (RETRY_WAIT) with
+died is finalized by the next startup (`finished_at` := the finalizing
+process's startup wall-clock time — an honest approximation; no heartbeat
+mechanism is specified [DOC-11 §1]). A Crawl Session [DOC-00] spans all
+Runs against one Metadata Store without an intervening store reset.
+Persisted monotonic columns (`due_at_mono`, `next_attempt_mono`,
+`next_allowed_fetch_at_mono`, `robots_*_mono`) are rebased at startup by one
+per-store epoch offset (a single wall-clock-anchored shift applied uniformly
+to every monotonic column, so all cross-column comparisons are preserved);
+a backward wall-clock jump between runs shifts the anchor by the same delta
+for every column [DEC-008], [DEC-012], [DOC-11 §1]. Crash recovery on
+startup: rebuild HOST REGISTRY and in-memory indexes from Metadata Store;
+any URL Record left in {ST-110 (SCHEDULED), ST-120 (FETCHING)} is
+reclassified per the crash rule [DOC-13 §5] — ST-150 (RETRY_WAIT) with
 backoff, or ST-180 (DEAD) when the retry budget was exhausted [R-060] —
 keeping its attempt count [DOC-07 §4].

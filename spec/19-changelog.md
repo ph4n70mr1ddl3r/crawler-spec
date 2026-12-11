@@ -1,10 +1,23 @@
 ---
 id: DOC-18
 title: Changelog
-version: 1.36.0
+version: 1.37.0
 ---
 
 # Changelog
+
+## 1.37.0 — 2026-12-11 (review pass: architecture/glossary drift, DOC-00–03)
+
+### Correctness fixes
+
+- [DOC-03]'s INV-3 counted "in-flight fetches to a Host NEVER exceed[ing] Per-Host Concurrency" — false for every redirect chain: Per-Host Concurrency meters units held by tasks [DOC-00], [R-051], and one task makes several sequential requests to one Host while holding one unit (transferred at hops [R-131]). INV-3 is restated over units held, released exactly once. INV-4 ("Two fetches ... separated by ≥ Effective Delay") governed the wrong subject: the spacing rule applies to successive *requests* (page requests, hops, [R-144] refetches, robots.txt exchanges [R-110], [DOC-08 §2.2]) and is further delayed by `Retry-After` [R-111]; restated accordingly. INV-5's "refreshes scheduling only if configured" dropped [FR-051]'s ST-140 qualifier, licensing refresh of DEAD/EXCLUDED records; scoped to ST-140 + [CFG-021]=true.
+- [DOC-03]'s C1 contract ("only component that writes new URL Records with state ST-100") left the other two creation edges unowned: ST-190 audit records (ingestion) and ST-130/ST-150/ST-180 final-target records ([R-062]/[T-2]). C1 now owns both ingestion edges, C3 owns [T-1]/[T-2] execution, C6 owns [T-4]; the component diagram no longer routes blobs through EXTRACTOR (blob writes precede [T-2] on the fetch/completion path [T-3]/[R-501] — an extract-then-store reading violates INV-2). C4's contract now states the verdict is a function of `robots_state` [R-106] with atomic stale-while-revalidate replacement [R-104] and single-flight awaits [R-105]. C5's "never parses bodies beyond content-type sniffing" understated the mandatory transport decode duties [FR-024], [R-310]; restated.
+- DEC-006's first clause still read "parsed only for metadata headers" — a parsing step [FR-041]/[T-4] explicitly deny (the residual AC-117 was written against) — and led with "(if under caps)", re-dropping the [CFG-028]+fixed-set gate. Restated: stored only when [CFG-028]=true and in the [R-143] set and under [CFG-016]; **not parsed**, Content-Type/length only, no `page_artifacts` row. DEC-011's "versioned" promised a config version [DOC-14] never defines (and unknown-keys-errors would reject one); restated as a single validated document whose parameter set is the version. DEC-008's "per-host virtual clocks" contradicted [DOC-12 §1]'s single monotonic counter; restated, with the startup epoch rebase (one per-store offset applied uniformly to every persisted monotonic column) added to [DOC-03]'s Deployment model. A crashed Run's `finished_at` ("crash-detection time") is now defined as the finalizing process's startup time (no heartbeat is specified).
+- [DOC-00] violated its own controlled-vocabulary rule: **Crawler** carried two referents (system; also process instance) with no qualification — split into **Crawler** / **Crawler Instance**. **Downstream Consumer**, **Operator**, and **Ingestion** were used normatively with no glossary entries ([DOC-11 §4], [FR-045], [DOC-03 C1]) — added. **Crawl Session**'s "fresh (empty) store" test was unsupported (no `session_id` column; a fully retention-pruned store is "empty" in `urls` but not a new Session): "fresh" is now defined as "no `runs` rows". **Host** now states the `host_key` derivation (re-insert scheme default when the identity carries none). G-2's "never loses discovered URLs" scoped to *committed* discoveries; G-5's determinism scoped to captured fixtures [NFR-006] (live-web timeouts/`Retry-After` HTTP-dates are clock-dependent).
+
+### Housekeeping (efficiency)
+
+- Added `tests/test_inv345_units.py` pinning the INV-3/4/5 unit basis, DEC-006's not-parsed clause, and the monotonic-ms definition. All nineteen `version:` fields and the KB version move from 1.36.0 to 1.37.0.
 
 ## 1.36.0 — 2026-12-11 (review pass: consistency, unambiguity, correctness, completeness, efficiency)
 
