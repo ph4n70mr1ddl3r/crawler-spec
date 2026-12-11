@@ -1,7 +1,7 @@
 ---
 id: DOC-06
 title: URL Model, Normalization, Identity, Filtering
-version: 1.33.0
+version: 1.34.0
 ---
 
 # URL Model and Normalization
@@ -24,8 +24,8 @@ Given an accepted URL, produce the **Normalized URL** by applying, in order:
    (c) leave percent-encoded reserved octets (`%3F`, `%26`) encoded and leave
    literal reserved delimiters (`/`, `=`, `&`, …) as they appear. URLs that
    fail to parse (e.g. a stray `%`) are discarded at discovery time identically
-   to [R-001]; as seeds they abort startup [FR-002]. Per the 50-case vector set
-   [§2‑50], `%2F` decodes to `/`, and step 9 preserves that decoded slash
+   to [R-001]; as seeds they abort startup [FR-002]. Per the normalization vector
+   set [§2‑50], `%2F` decodes to `/`, and step 9 preserves that decoded slash
    alongside any adjacent literal slash — no collapsing.
 2. Lowercase scheme.
 3. Lowercase hostname (after punycode conversion). For a bracketed IPv6
@@ -52,10 +52,10 @@ Given an accepted URL, produce the **Normalized URL** by applying, in order:
 
 The output string is the **URL Identity** (primary key, DEC-004).
 
-### 50-case vector set (normative)
+### Normalization vector set (normative) [§2‑50]
 
-The URL normalization function operates through the following 50-case vector set,
-ensuring the output identity exactly matches the expected canonical form. The
+The URL normalization function operates through the following eight-case vector
+set, ensuring the output identity exactly matches the expected canonical form. The
 function is pure: repeated calls with the same input always produce the same
 output. Each vector case must produce the exact expected output:
 

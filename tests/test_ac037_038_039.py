@@ -1,25 +1,30 @@
 #!/usr/bin/env python3
-"""Test that AC-037, AC-038, AC-039 are documented in the acceptance criteria."""
-import sys
+"""Regression: AC-037 was a duplicate of AC-035 and has been removed.
+
+Historical note: this file once asserted AC-037/AC-038/AC-039 were present.
+AC-038/AC-039 never existed as numbered criteria, and AC-037 duplicated
+AC-035's normative claim (per-host inflight <= 1 across a 3-hop same-Host
+redirect chain under the [R-131] release-before-acquire protocol) with no
+additional assertion. The duplicate is removed; AC-035 and AC-036 remain.
+"""
 import re
 
-def test_ac037_present():
-    """Check that AC-037 is documented in the acceptance criteria file."""
-    with open('spec/18-acceptance-criteria.md', 'r') as f:
-        content = f.read()
-    
-    # Check for AC-037 entry
-    assert re.search(r'AC-037:', content), "AC-037 not found in acceptance criteria"
-    
-    # Verify it has a proper description (not just a heading)
-    ac_section = re.search(r'- AC-037:.*?(?=\n- AC-|\n--|$)', content, re.DOTALL)
-    assert ac_section is not None, "AC-037 section is incomplete"
-    assert len(ac_section.group(0)) > 50, "AC-037 description too short"
-    
-    print("PASS: AC-037 present and complete in acceptance criteria")
 
+def _body(content, ac):
+    m = re.search(rf'^- {ac}:.*?(?=^- AC-\d+:|\Z)', content, re.M | re.S)
+    return m.group(0) if m else None
+
+
+def test_ac037_duplicate_removed_ac035_ac036_present():
+    with open('spec/18-acceptance-criteria.md') as f:
+        content = f.read()
+    assert not re.search(r'^- AC-037:', content, re.M), \
+        "AC-037 duplicate of AC-035 must not be reintroduced"
+    for ac in ('AC-035', 'AC-036'):
+        body = _body(content, ac)
+        assert body is not None and len(body) > 50, f"{ac} missing or too short"
 
 
 if __name__ == '__main__':
-    test_ac037_present()
-    print("All checks passed!")
+    test_ac037_duplicate_removed_ac035_ac036_present()
+    print("PASS: AC-037 duplicate removed; AC-035/AC-036 present")
