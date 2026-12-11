@@ -1,7 +1,7 @@
 ---
 id: DOC-07
 title: URL Lifecycle State Machine
-version: 1.35.0
+version: 1.36.0
 ---
 
 # URL Lifecycle State Machine
@@ -42,7 +42,10 @@ State-dependent rules reference specific states by ID; their authoritative defin
 
 ```
 (creation)          ─► ST-100   filters passed [FR-003]
-(creation)          ─► ST-190   scope/trap/blocklist filter failed [FR-004],
+(creation)          ─► ST-190   scope/trap/blocklist filter failed [FR-004]
+                                (OUT_OF_SCOPE only when [CFG-038]=true; with
+                                [CFG-038]=false an out-of-scope candidate is
+                                dropped with no record [FR-004], [R-040]),
                                 [DOC-06 §5], or enqueue-time cap reached [FR-005]
 (creation)          ─► ST-130/ST-150/ST-180
                                 redirect final-target upsert [R-062]: the target
@@ -233,7 +236,7 @@ holds no units and releases none [R-051].
   ST-100 would (a) exceed the Retry Budget — a record whose final allowed
   attempt was in flight at crash time would be re-dispatched — and (b)
   retry immediately with no per-URL backoff, contradicting [DOC-13 §5].
-  Because dispatch advanced `next_allowed_fetch_at` transactionally
+  Because dispatch advanced `next_allowed_fetch_at_mono` transactionally
   [FR-012], politeness cannot be violated by this reclassification.
   The `once_retried_classes` field is preserved across crash recovery since
   `attempts` is preserved [R-053]; the "yes (once)" gate of [R-232] and
@@ -321,14 +324,20 @@ holds no units and releases none [R-051].
   class. A RETRYABLE-outcome upsert
   lands in ST-150 — with `next_attempt_mono` mirroring the source's (one
   chain, one retry schedule: the source's next attempt re-runs the chain
-  [R-131] and re-upserts) — only when the record's `attempts` <
-  [CFG-020]; a record whose own budget is already exhausted (e.g. a
-  budget-exhausted DEAD record overwritten by the chain) takes ST-180
-  instead. Without this guard the upsert could strand a record in ST-150
-  forever: the ST-150→ST-100 promotion requires `attempts` < [CFG-020]
-  [DOC-12 §1], and the defensive ST-150→ST-180 edge is otherwise
-  unreachable [§2] — so no ST-150 record ever holds `attempts` ≥
-  [CFG-020], preserving the invariant asserted by [DOC-12 §1].
+  [R-131] and re-upserts) — only when **both** the record's `attempts` <
+  [CFG-020] **and** the source itself landed ST-150 with a non-NULL
+  `next_attempt_mono` to mirror. When the source's own budget is exhausted
+  by this attempt (source → ST-180, source timer NULL [DOC-13 §3]) there is
+  no next source attempt to re-run the chain and no timer to mirror, so the
+  target takes ST-180 as well (with `last_error_class` set per above),
+  whatever the target's own `attempts`; a record whose own budget is already
+  exhausted (e.g. a budget-exhausted DEAD record overwritten by the chain)
+  likewise takes ST-180 instead of ST-150. Without both guards the upsert
+  could strand a record in ST-150 with no (or a NULL) timer forever: the
+  ST-150→ST-100 promotion requires `attempts` < [CFG-020] and a non-NULL
+  `next_attempt_mono` [DOC-12 §1], and the defensive ST-150→ST-180 edge is
+  otherwise unreachable [§2] — so no ST-150 record ever holds `attempts` ≥
+  [CFG-020] or a NULL timer, preserving the invariant asserted by [DOC-12 §1].
 
   Yes-once classes ([R-232]) are accounted on the target exactly as on the
   source — one chain, one schedule: a RETRYABLE outcome whose class is

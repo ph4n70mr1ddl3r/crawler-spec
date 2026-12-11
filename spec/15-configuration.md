@@ -1,7 +1,7 @@
 ---
 id: DOC-14
 title: Configuration Reference
-version: 1.35.0
+version: 1.36.0
 ---
 
 # Configuration
@@ -16,7 +16,7 @@ Every parameter is referenced elsewhere only by its CFG id.
 | CFG-001 | seeds | URL list | — required, ≥1 | normalized+filtered at load |
 | CFG-002 | scope_mode | enum | `SEED_DOMAINS` | `SEED_DOMAINS \| SEED_HOSTS \| PREFIX_LIST` |
 | CFG-003 | allowed_schemes | list | `[https, http]` | non-empty subset of {http, https} [V-6] |
-| CFG-039 | scope_prefix_list | list | `[]` | required iff scope_mode=PREFIX_LIST; entries are absolute http(s) URLs used verbatim (not normalized) — only scheme, host, and path participate in matching (query/fragment ignored); scheme/host compare case-insensitively, path verbatim; an empty entry path matches every path on its host, an entry path of `/` matches only the root [DOC-06 §4] |
+| CFG-039 | scope_prefix_list | list | `[]` | required iff scope_mode=PREFIX_LIST; entries are absolute http(s) URLs used verbatim (not normalized) — only scheme, host, and path participate in matching (query/fragment ignored); scheme/host compare case-insensitively, path verbatim and case-sensitively; a candidate path matches an entry iff it equals the entry path or begins with it followed by `/` (segment-boundary prefix — `/foo` does not match `/foobar`); an empty entry path matches every path on its host, an entry path of `/` matches only the root [DOC-06 §4] |
 | CFG-004 | max_depth | int | 5 | 0–50 |
 | CFG-005 | max_urls_total | int | 100000 | >0 |
 | CFG-006 | max_pages_per_registrable_domain | int | 10000 | >0; per Registrable Domain [FR-005] |
@@ -99,7 +99,7 @@ Every parameter is referenced elsewhere only by its CFG id.
 
 - V-1: All ranges above are inclusive; violation ⇒ abort before any I/O except reading the config file itself.
 - V-2: `total_transfer_timeout_ms ≥ response_header_timeout_ms` required.
-- V-3: Config hash (SHA-256 of canonical serialization) recorded in every `runs` row.
+- V-3: Config hash (SHA-256 of canonical serialization) recorded in every `runs` row. Canonical serialization: the validated configuration object serialized as UTF-8 JSON with object keys sorted lexicographically at every level, no insignificant whitespace (separators `,` and `:`), list order preserved as configured, numbers in shortest round-trip decimal form (integers without a decimal point), `null` for absent optionals; the SHA-256 is taken over those bytes. This fixed form is what makes `config_hash` — and every hash-seeded deterministic choice keyed on it ([DOC-12 §4] recrawl jitter) — reproducible across implementations and restarts [NFR-006].
 - V-4: If scope_mode=PREFIX_LIST, every seed MUST match ≥1 entry of [CFG-039]; violation aborts startup [DEC-011] (a seed that is out of scope would otherwise silently crawl nothing).
 - V-5: [CFG-018] MUST match the UA Token pattern `name/version (+url)` [R-120], and [CFG-019], when set, MUST be a valid email address; violation ⇒ abort per [V-1].
 - V-6: [CFG-003] MUST be a non-empty subset of {http, https} (an empty set would make every URL unacceptable and the crawl a no-op); violation ⇒ abort per [V-1].

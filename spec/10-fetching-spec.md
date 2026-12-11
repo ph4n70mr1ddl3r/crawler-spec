@@ -1,7 +1,7 @@
 ---
 id: DOC-09
 title: Fetching Specification (HTTP Behavior)
-version: 1.35.0
+version: 1.36.0
 ---
 
 # Fetching
@@ -68,7 +68,7 @@ Timeout violations classify ERR-001 (DNS), ERR-002 (connect), ERR-003 (TLS), ERR
      Host unit, so nothing remains to release at completion beyond the
      global unit. A robots verdict of UNKNOWN merely because an
      acquisition is in flight on the target Host is awaited here per
-     [R-105] (no Host unit held).
+     [R-105] (no Host unit held, and the task's global unit is released for the wait and re-acquired atomically before the next hop request is sent — an unstarted acquisition must never wait on a unit its awaiter holds [DOC-08 §2.2]).
   3. Before the next hop request is sent, the target Host's politeness
      window and per-Host concurrency cap [CFG-009] MUST be respected. Waits
      hold no Host unit. If respecting the politeness window would delay the
@@ -90,7 +90,7 @@ Timeout violations classify ERR-001 (DNS), ERR-002 (connect), ERR-003 (TLS), ERR
      (Host deferred) aborts it RETRYABLE/ERR-010. No request is sent in
      either case. Otherwise one unit is acquired on the target Host and the
      window is advanced identically to [FR-012]
-     (`next_allowed_fetch_at = max(next_allowed_fetch_at, now) +
+     (`next_allowed_fetch_at_mono = max(next_allowed_fetch_at_mono, now) +
      EffectiveDelay`), atomically with the capacity check; while the request
      is in flight the task holds that one unit and no other Host unit
      [R-051].
@@ -99,7 +99,7 @@ Timeout violations classify ERR-001 (DNS), ERR-002 (connect), ERR-003 (TLS), ERR
   chain ⇒ stop, ERR-011 (the check fires at the first such repetition —
   A→B→A is caught when the second hop target `A` is seen, not only on a
   later B).
-- R-133: The chain's outcome URL is recorded as final_url_identity; the original identity keeps its record, linked via `redirect_chain` (ordered list of identities), persisted as JSON on the attempt's `fetch_events` row [DOC-11 §1]. `redirect_chain` lists, in order, every hop target the chain acted on — each `Location` target it followed, and each it refused at a gate or limit (loop [R-132]; redirect-cap exhaustion, an unfollowable final 3xx status, or an unacceptable resolved target — non-http(s) scheme or userinfo [ERR-011] — each recorded when its parsable `Location` yields an identity; a `Location` missing or too broken to yield an identity leaves nothing to record; scope [ERR-015]; robots [ERR-017]; blocklist [ERR-019]; SSRF [ERR-004]; robots deferral [ERR-010]; rate-limit abort [ERR-018]) — and never contains the requested identity as such (the list holds hop targets only; a loop-refused hop target that happens to equal the original identity is still recorded — it is a refused hop target, not the requested URL [R-132]); on any chain that followed a final target, that target is its last element (a chain terminated at a refusal ends with the refused hop target). It is empty for a no-redirect fetch. `final_url_identity` is the URL of the last response received in the attempt: the identity itself for a no-redirect fetch, the redirecting hop's URL for a pre-send abort, and the final target's URL when a final response arrived.
+- R-133: The chain's outcome URL is recorded as final_url_identity; the original identity keeps its record, linked via `redirect_chain` (ordered list of identities), persisted as JSON on the attempt's `fetch_events` row [DOC-11 §1]. `redirect_chain` lists, in order, every hop target the chain acted on — each `Location` target it followed, and each it refused at a gate or limit (loop [R-132]; redirect-cap exhaustion, an unfollowable final 3xx status, or an unacceptable resolved target — non-http(s) scheme or userinfo [ERR-011] — each recorded when its parsable `Location` yields an identity (a non-http(s) or userinfo target has no URL Identity [R-001], [R-002], so for those the resolved absolute URL *string* is recorded in its place [AC-056(b)]); a `Location` missing or too broken to resolve to an absolute URL leaves nothing to record; scope [ERR-015]; robots [ERR-017]; blocklist [ERR-019]; SSRF [ERR-004]; robots deferral [ERR-010]; rate-limit abort [ERR-018]) — and never contains the requested identity as such (the list holds hop targets only; a loop-refused hop target that happens to equal the original identity is still recorded — it is a refused hop target, not the requested URL [R-132]); on any chain that followed a final target, that target is its last element (a chain terminated at a refusal ends with the refused hop target). It is empty for a no-redirect fetch. `final_url_identity` is the URL of the last response received in the attempt: the identity itself for a no-redirect fetch, the redirecting hop's URL for a pre-send abort, the final target's identity when the final request was sent but no response arrived (the failure is classified against that target [R-062]), and the final target's URL when a final response arrived.
 
 ## 4. Response classification
 
@@ -108,24 +108,26 @@ The rows below are evaluated top-down; the first matching row applies.
 | Status | Class | Action |
 |---|---|---|
 | 1xx (interim) | — (never an outcome) | interim responses are consumed by the transport (RFC 9110 §15.2); the attempt continues and the [CFG-014] header timer keeps running until the final status line's header block arrives — a stream yielding no final status before the timer aborts ERR-012 [§2] |
-| Header block > 64 KiB | permanent | reject beyond the fixed 64 KiB cap, ST-180, ERR-016; no payload is persisted; no fetch worker is held [DOC-16 §3] |
+| Header block > 64 KiB | permanent | reject beyond the fixed 64 KiB cap, ST-180 with `urls.last_error_class='ERR-016'` and `urls.next_attempt_mono=NULL`; no payload is persisted; no fetch worker is held [DOC-16 §3] |
+| Body exceeds [CFG-016] (wire or decoded) mid-stream | permanent | abort and discard mid-stream, ST-180 with `urls.last_error_class='ERR-007'` and `urls.next_attempt_mono=NULL`; nothing persisted [FR-023], [R-310] — evaluated during the transfer/decode, **before** the 200–299 success rows below |
+| Body decode failure (undecodable Content-Encoding) | retryable (once) | PERMANENT/ERR-013 on the second occurrence per [R-232]; first occurrence → ST-150 when `attempts < CFG-020`, or ST-180 with `urls.last_error_class='ERR-013'` and `urls.next_attempt_mono=NULL` at budget exhaustion; no payload persisted [R-140] — evaluated during decode, **before** the 200–299 success rows below |
 | 200–299, HTML type or type in the effective allowed list [R-143] | success | store payload [FR-043] → ST-130 |
-| 200–299, non-HTML type outside the effective allowed list [R-143] (e.g. any non-HTML type when [CFG-028]=false) | permanent | payload discarded [FR-041] → ST-180 with ERR-008 [DOC-13 §1], never success/ST-130 [AC-109] |
-| 304 | success-unchanged, or permanent on double-304 cache miss | refresh freshness metadata, keep old payload hash [R-121]; if no usable stored payload exists (blob removed by retention, or none ever stored — [R-144]), treat as cache miss and refetch fully [R-144]; if that refetch also returns 304 the outcome is PERMANENT/ERR-014 [R-144] — so the Class is UNCHANGED in the ordinary case, but PERMANENT/ERR-014 on the [R-144] double-304 cache miss, never blanket success-unchanged [AC-108] |
-| 401, 403 | permanent | ST-180, ERR-014 (status recorded in fetch_events.http_status); do NOT retry |
-| 404, 410 | permanent | ST-180, ERR-014 |
-| 418, 451 | permanent | ST-180, ERR-014 |
+| 200–299, non-HTML type outside the effective allowed list [R-143] (e.g. any non-HTML type when [CFG-028]=false) | permanent | payload discarded [FR-041] → ST-180 with `urls.last_error_class='ERR-008'` and `urls.next_attempt_mono=NULL` [DOC-13 §1], never success/ST-130 [AC-109] |
+| 304 | success-unchanged, or permanent on double-304 cache miss | refresh freshness metadata, keep old payload hash [R-121]; if no usable stored payload exists (blob removed by retention, or none ever stored — [R-144]), treat as cache miss and refetch fully [R-144]; if that refetch also returns 304 the outcome is PERMANENT/ERR-014 → ST-180 with `urls.last_error_class='ERR-014'` and `urls.next_attempt_mono=NULL` [R-144] — so the Class is UNCHANGED in the ordinary case, but PERMANENT/ERR-014 on the [R-144] double-304 cache miss, never blanket success-unchanged [AC-108] |
+| 401, 403 | permanent | ST-180 with `urls.last_error_class='ERR-014'` and `urls.next_attempt_mono=NULL` (status recorded in fetch_events.http_status); do NOT retry |
+| 404, 410 | permanent | ST-180 with `urls.last_error_class='ERR-014'` and `urls.next_attempt_mono=NULL` |
+| 418, 451 | permanent | ST-180 with `urls.last_error_class='ERR-014'` and `urls.next_attempt_mono=NULL` |
 | 429 | retryable | honor Retry-After [R-111] → ST-150 when `attempts < CFG-020`, or ST-180 with `urls.last_error_class` recorded and `urls.next_attempt_mono=NULL` when the retry budget is exhausted [DOC-13 §3], [AC-024]; increments host `consecutive_failures` [R-112] on either landing |
-| other 4xx | permanent | ST-180, ERR-014 |
+| other 4xx | permanent | ST-180 with `urls.last_error_class='ERR-014'` and `urls.next_attempt_mono=NULL` |
 | 5xx | retryable | → ST-150 when `attempts < CFG-020`, or ST-180 with `urls.last_error_class` recorded and `urls.next_attempt_mono=NULL` when the retry budget is exhausted [DOC-13 §3]; increments host `consecutive_failures` [R-112] on either landing; a `503` response carrying `Retry-After` honors it per [R-111]/[DOC-13 §3] (overrides computed backoff when larger, never clamped [CFG-035]; `Retry-After` on `503`, like on `429`, is not excluded — only `429`/`503`, not every `5xx`, carry the [R-111] honoring); the budget conditioning and counter increment are unchanged |
-| 3xx non-followable (loop/cap/out-of-scope) | per cause | ERR-011, or ERR-015 for out-of-scope targets [R-030] |
-| 3xx hop blocked by target Host robots (verdict DISALLOW) | permanent | chain terminates at that hop; source → ST-180, ERR-017 [R-131]; do NOT apply this row to an UNKNOWN verdict — the next row governs it [AC-123] |
+| 3xx non-followable (loop/cap/out-of-scope) | per cause | ERR-011, or ERR-015 for out-of-scope targets [R-030]; source → ST-180 with `urls.last_error_class` set to the cause's class and `urls.next_attempt_mono=NULL` |
+| 3xx hop blocked by target Host robots (verdict DISALLOW) | permanent | chain terminates at that hop; source → ST-180 with `urls.last_error_class='ERR-017'` and `urls.next_attempt_mono=NULL` [R-131]; do NOT apply this row to an UNKNOWN verdict — the next row governs it [AC-123] |
 | 3xx hop whose target Host robots verdict is UNKNOWN (Host deferred [DOC-08 §2.3]) | retryable | chain aborts with ERR-010 [R-131]; source → ST-150 with a backoff `next_attempt_mono` when `attempts < [CFG-020]`, or ST-180 with `urls.last_error_class='ERR-010'` and `next_attempt_mono=NULL` when the retry budget is exhausted [DOC-13 §3], [AC-112], [AC-115], [AC-118]; no request is sent to the target Host during deferral, no `Retry-After` and no [ERR-018] target-Host-window floor, the next attempt re-runs the chain from the source, and the target Host's `consecutive_failures` is unchanged [R-112] |
-| 3xx hop target matches the [CFG-037] blocklist | permanent | chain terminates at that hop; source → ST-180, ERR-019 [R-131] |
+| 3xx hop target matches the [CFG-037] blocklist | permanent | chain terminates at that hop; source → ST-180 with `urls.last_error_class='ERR-019'` and `urls.next_attempt_mono=NULL` [R-131] |
 | 3xx hop target fails SSRF/egress policy | permanent | chain terminates at that hop; source → ST-180, ERR-004, referring Host flagged `suspicious=true`; target never fetched [R-400], [R-402] |
 | 3xx hop delayed > [CFG-035] by target Host politeness | retryable | chain aborts, ERR-018 [R-131]; source → ST-150 with `next_attempt_mono` floored at the target Host's window opening when `attempts < CFG-020`, or ST-180 with `next_attempt_mono=NULL` when the retry budget is exhausted (the floor never lands on a DEAD record) [DOC-13 §3], [AC-085]; no fetch worker is held for the over-threshold wait [AC-055] |
-| 3xx without parsable `Location` | permanent | ST-180, ERR-011 (missing, unparsable, or non-http(s) target [R-130]) |
-| 3xx outside the followable set (e.g. 300) | permanent | ST-180, ERR-011, with or without a `Location` [R-130]; a `304` is not this case — the 304 row above applies (success-unchanged when a usable stored payload exists, PERMANENT/ERR-014 on the [R-144] double-304 cache miss) [AC-108] |
+| 3xx without parsable `Location` | permanent | ST-180 with `urls.last_error_class='ERR-011'` and `urls.next_attempt_mono=NULL` (missing, unparsable, or non-http(s) target [R-130]) |
+| 3xx outside the followable set (e.g. 300) | permanent | ST-180 with `urls.last_error_class='ERR-011'` and `urls.next_attempt_mono=NULL`, with or without a `Location` [R-130]; a `304` is not this case — the 304 row above applies (success-unchanged when a usable stored payload exists, PERMANENT/ERR-014 on the [R-144] double-304 cache miss) [AC-108] |
 
 ## 5. Payload handling
 

@@ -1,7 +1,7 @@
 ---
 id: DOC-08
 title: Politeness, robots.txt, and Rate Limiting
-version: 1.35.0
+version: 1.36.0
 ---
 
 # Politeness and robots.txt
@@ -16,6 +16,7 @@ version: 1.35.0
 Per Host `(scheme, host, port)`:
 
 ### 2.1 Cache lookup
+Monotonic unit: every `*_mono` timestamp and duration in this specification is in **milliseconds** on the single monotonic counter [DEC-012] — `now`, `due_at_mono`, `next_attempt_mono`, `next_allowed_fetch_at_mono`, `robots_*_mono`, and timeout/backoff durations expressed in ms ([CFG-007], [CFG-012]–[CFG-015], [CFG-022], [CFG-035]). Seconds-valued configuration ([CFG-008], [CFG-040], [CFG-044]) and HTTP `Retry-After` delta-seconds are converted (×1000) at each use site below; comparing raw seconds against a ms timestamp would under-wait by 1000×.
 
 Cache lookup: valid cached entry within TTL [CFG-008] — elapsed
 monotonic time since `robots_fetched_at_mono` [DOC-11 §1], so TTL expiry
@@ -30,7 +31,7 @@ fetch/timeout machinery as pages. Acquisition is single-flight per Host
 its verdict instead of initiating another. The robots fetch is exempt only from
 page-success caps [CFG-006] and from Content Store storage; every transport
 safety cap [DOC-16 §3] still applies (security precedence [R-000]). It obeys
-the host politeness window, advances `next_allowed_fetch_at` identically to
+the host politeness window, advances `next_allowed_fetch_at_mono` identically to
 a page dispatch [FR-012], and holds one per-Host and one global unit
 while in flight. Redirect responses for the robots request itself are
 followed per [DOC-09 §3] hop rules — SSRF [R-400], the [CFG-037] URL
@@ -59,9 +60,10 @@ verdict/cache update commits — but no URL Record participates: robots
 exchanges commit neither [T-1] nor [T-2]. The one global and one
 per-Host unit are acquired atomically before the robots request is sent
 (mirroring [T-1]'s single-commit acquisition): while waiting for
-capacity the exchange holds no units, so a saturated global pool cannot
-deadlock against robots acquisition — in-flight tasks release their
-units within their timeouts.
+capacity the exchange holds no units. A fetch task awaiting an in-flight
+acquisition ([R-105] follower) likewise holds no units of its own while it
+waits — a hop task that awaited a target-Host verdict while holding its
+[T-1] global unit [R-131] would deadlock against an unstarted acquisition when the pool is saturated (its own unit is the one the exchange needs, and no exchange timeout ever runs): the await therefore releases the task's global unit for the wait and re-acquires it atomically before the next hop request is sent, exactly as the exchange itself acquires before sending. With both waits unit-free, a saturated pool cannot deadlock against robots acquisition — in-flight tasks release their units within their timeouts, and bounded awaits expire with the exchange's own timeouts.
 
 ### 2.3 Status interpretation
 
@@ -82,8 +84,8 @@ Interpret the HTTP status of the robots request per RFC 9309:
      e.g. a spurious `304`: the robots request carries no validators, and
      servers MUST NOT send `304` to an unconditional request, but MUST NOT
      is not a guarantee [R-144]) → **UNKNOWN**: mark Host
-     `robots_deferred_until_mono = now + backoff` (backoff starts at [CFG-044]
-     and doubles (×2, fixed) per consecutive failure, capped at [CFG-040]; the
+     `robots_deferred_until_mono = now + 1000 × backoff_s` (backoff_s starts at [CFG-044]
+     and doubles (×2, fixed) per consecutive failure, capped at [CFG-040]; seconds-valued configuration converted ×1000 to the monotonic ms unit, above; the
      failure streak is persisted as `hosts.robots_defer_failures` [DOC-11 §1]
      so escalation survives restarts and is cleared when an authoritative
      verdict is obtained); `robots_deferred_since_mono` is set on the first
@@ -123,7 +125,7 @@ Cache stores: verdict function inputs + crawl_delay (seconds, from the applicabl
   threshold is reached, gated URLs stay in
   their current state and are reconsidered after each deferral expiry. In-flight
   records (ST-110/ST-120) are never affected; ST-130 records complete normally.
-  The threshold expiry (`robots_deferred_since_mono + [CFG-040]`) is a
+  The threshold expiry (`robots_deferred_since_mono + 1000 × [CFG-040]`, seconds-valued configuration converted ×1000 to the monotonic ms unit, above) is a
   scheduler wake source [R-211], and the scheduling loop performs the sweep.
   The sweep condition is re-evaluated on every scheduler iteration (its wake
   sources — discovery, deferral-expiry retries, due-time promotions — recur
@@ -177,7 +179,7 @@ expiry.
 
 ## 4. Rate limiting math
 
-For each Host h, HOST REGISTRY maintains monotonic `next_allowed_fetch_at(h)`.
+For each Host h, HOST REGISTRY maintains monotonic `next_allowed_fetch_at_mono(h)`.
 
 ```
 EffectiveDelay(h) = max( CFG-007,                  // ms [CFG-007]
@@ -197,12 +199,12 @@ backoff_ms(h)     = consecutive_failures(h) = 0
                     // per-URL retry formula [DOC-13 §3]
 ```
 
-Dispatch of a task for h atomically: verify `now ≥ next_allowed_fetch_at(h)`
+Dispatch of a task for h atomically: verify `now ≥ next_allowed_fetch_at_mono(h)`
 and inflight < CFG-009, then set
-`next_allowed_fetch_at(h) = max(next_allowed_fetch_at(h), now) + EffectiveDelay(h)`.
+`next_allowed_fetch_at_mono(h) = max(next_allowed_fetch_at_mono(h), now) + EffectiveDelay(h)`.
 
 - R-110: Start-to-start spacing between two requests to one Host ≥ EffectiveDelay — guaranteed by construction above. The request for a dispatched URL MUST be sent immediately after [T-1] commits; the only permitted pre-send step is the [R-054] re-check (which, when it fires, sends nothing), so dispatch-to-send latency cannot erode the guarantee.
-- R-111: HTTP `Retry-After` on 429/503 responses overrides computed backoff when larger: `next_allowed_fetch_at = max(computed, now + Retry-After)`. `Retry-After` is parsed as delta-seconds or HTTP-date (RFC 9110); unparseable values are ignored (computed backoff applies).
+- R-111: HTTP `Retry-After` on 429/503 responses overrides computed backoff when larger: `next_allowed_fetch_at_mono = max(computed, now + 1000 × Retry-After)` (delta-seconds converted ×1000 to the monotonic ms unit). `Retry-After` is parsed as delta-seconds or HTTP-date (RFC 9110); unparseable values are ignored (computed backoff applies).
 - R-112: `consecutive_failures(h)` is incremented exactly by retryable page-fetch failures completed against Host h — outcome RETRYABLE with error_class ∈ {ERR-001 (transient resolution failure; permanent NXDOMAIN excluded), ERR-002, ERR-003, ERR-005, ERR-006, ERR-012, ERR-013}. ERR-010 (deferral), ERR-018 (hop politeness abort — the wait reflects the target Host's own Crawl-delay, and the last exchange ran against the redirecting Host, whose behavior caused no failure; penalizing either Host's failure history would be wrong), and every PERMANENT outcome leave it unchanged; any SUCCESS/UNCHANGED page fetch resets it to 0 [R-231]. robots.txt exchanges never modify it (their failure semantics are the deferral streak, §2.3). For redirect chains crossing Hosts, all host-counter effects (`consecutive_failures`, `pages_crawled`) attribute to the Host of the final hop — the exchange that produced the outcome; the source Host's counters are unaffected ([T-2]).
 
 ## 5. Honesty

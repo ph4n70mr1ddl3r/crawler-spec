@@ -1,7 +1,7 @@
 ---
 id: DOC-16
 title: Security, Safety, and Abuse Prevention
-version: 1.35.0
+version: 1.36.0
 ---
 
 # Security and Abuse Prevention
@@ -21,17 +21,14 @@ Precedence: this document overrides all others [R-000]. All guards fail closed.
 
 - R-400: Before every TCP connection (initial AND each redirect hop):
   1. Resolve all A/AAAA records.
-  2. Every resolved address MUST be global-unicast; reject if any address is:
-     loopback, RFC1918, CGNAT 100.64/10, link-local (v4/v6), ULA fc00::/7,
-     multicast, 0.0.0.0/8, ::1, ::, documentation ranges, or any entry of
-     [CFG-041].
+  2. Every resolved address MUST be global-unicast in the sense of the IANA special-purpose address registries (IPv4: RFC 6890 as updated; IPv6: RFC 6890/9204): an address is global-unicast iff it is allocated for global unicast routing and appears in no special-purpose range. Unwrap address encodings before checking — an IPv4-mapped IPv6 address (`::ffff:0:0/96`, e.g. `::ffff:127.0.0.1`, `::ffff:a9fe:a9fe`) is checked as its embedded IPv4 address; a 6to4 address (`2002::/16`) or NAT64 well-known-prefix address (`64:ff9b::/96`) embedding a non-global IPv4 address is checked as that embedded address — so every embedding of a non-global address is rejected exactly as the plain address would be. Reject if any address (after unwrapping) is: loopback, RFC1918, CGNAT 100.64/10, link-local (v4/v6), ULA fc00::/7, multicast, 0.0.0.0/8, ::1, ::, documentation ranges, 198.18.0.0/15 (benchmarking), 240.0.0.0/4 (reserved, incl. 255.255.255.255), 192.0.0.0/24 (IETF protocol assignments), or any entry of [CFG-041].
   3. Pin the validated IP for the connection (defeats TOCTOU rebinding between
      check and connect); TLS SNI/cert still checked against hostname. If
      several validated addresses remain, the selection is deterministic and
      uses a fixed total order — sorted ascending, IPv4 before IPv6, numeric
      order within each family — preserving replay determinism [NFR-006].
 - R-401: Ports restricted to the scheme defaults (80 for `http`, 443 for `https`); any other port ⇒ ERR-004.
-- R-402: A redirect hop target blocked by the egress policy terminates the chain with ERR-004. The source URL Record is marked ST-180 with error_class ERR-004; the Host of the redirecting hop that supplied the offending `Location` (the referring hop, which may be an intermediate hop) is flagged `suspicious=true` (operator-visible metric only). The blocked target is never fetched. When a chain has multiple hops and the egress block occurs at hop N, the `suspicious` flag is set on the Host of hop N's `Location` provider — not on earlier hops whose responses were already received and whose units were released per [R-051]/[R-131].
+- R-402: A redirect hop target blocked by the egress policy terminates the chain with ERR-004. The source URL Record is marked ST-180 with error_class ERR-004; the Host of the redirecting hop that supplied the offending `Location` (the referring hop, which may be an intermediate hop) is flagged `suspicious=true` (operator-visible metric only; the flag is permanent until manually cleared by the operator — no success, reset, or retention rule clears it, so `suspicious_hosts` counts every Host ever flagged in this crawl lineage, not currently-suspect Hosts). The blocked target is never fetched. When a chain has multiple hops and the egress block occurs at hop N, the `suspicious` flag is set on the Host of hop N's `Location` provider — not on earlier hops whose responses were already received and whose units were released per [R-051]/[R-131].
 - R-403: Non-resolving hostnames ⇒ ERR-001 permanent if NXDOMAIN.
 - R-405: [CFG-042]=true relaxes R-400.2 (loopback/private ranges permitted)
   and R-401 (non-default ports permitted — the fixture server need not

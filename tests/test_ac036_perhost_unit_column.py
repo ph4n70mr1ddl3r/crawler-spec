@@ -1,5 +1,11 @@
 #!/usr/bin/env python3
-"""Test that AC-036 DOC-07 §1 per-host unit column field hygiene is present in acceptance criteria."""
+"""Regression: AC-036 must state the per-Host unit invariant over
+`hosts.inflight`, not over a `hosts.per_host_unit` column — the [DOC-11 §1]
+schema defines no such column (the unit is an accounting concept over the
+`hosts.inflight` INT counter, acquired/released by [T-1]/[T-2]/[T-5]).
+The criterion formerly named the phantom column as "non-NULL only in
+{ST-110, ST-120}", which no schema row can satisfy.
+"""
 import sys
 import re
 
@@ -16,6 +22,17 @@ def test_ac036_present():
     assert ac_section is not None, "AC-036 section is incomplete"
     assert len(ac_section.group(0)) > 50, "AC-036 description too short"
     
+    # Phantom-column regression: the invariant must be stated over
+    # hosts.inflight; `per_host_unit` may appear only in the tombstone
+    # explanation, never as "[DOC-07 §1] `hosts.per_host_unit` column".
+    assert "§1] `hosts.per_host_unit` column" not in content and \
+        '"non-NULL only in {ST-110, ST-120}" — a per-Host unit must not survive' not in content, \
+        "AC-036 must state the invariant over hosts.inflight, not the phantom column"
+    assert "`hosts.inflight`" in ac_section.group(0), \
+        "AC-036 must state the unit invariant over the hosts.inflight counter"
+    assert "contract: recoveredBy" in open('spec/12-storage-model.md').read() or \
+        "inflight" in open('spec/12-storage-model.md').read()
+
     print("PASS: AC-036 present and complete in acceptance criteria")
 
 if __name__ == '__main__':

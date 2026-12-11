@@ -1,7 +1,7 @@
 ---
 id: DOC-15
 title: Observability
-version: 1.35.0
+version: 1.36.0
 ---
 
 # Observability
@@ -68,6 +68,4 @@ frontier_size, inflight_global, version, config_hash}`.
 On graceful shutdown or every [CFG-045] completions, emit a `run_summary` event:
 counts by final state, by error class, elapsed time, bytes total. This event is
 the operator's primary progress signal. Process-level counters are
-monotonic within a Run and reset on restart; `run_summary` events and the
-`runs` table [DOC-11 §1] are the durable aggregate record referenced by
-retention [DOC-11 §6].
+monotonic within a Run and reset on restart. `run_summary` events are emitted to the log stream only — no counts are persisted: the `runs` table [DOC-11 §1] stores `run_id`, timestamps, `config_hash`, and `config_json` only, and carries no aggregate columns, so the durable per-Run record is the configuration and lifecycle timestamps, not the summary counts.

@@ -36,7 +36,7 @@ def test_ac_descriptions_match_spec():
             print(f"  {ac_id}: not found in acceptance criteria")
     
     print(f"\nChecked {len(ac_entries[:20])} AC entries: {passed} passed, {failed} failed")
-    return failed == 0
+    assert failed == 0, f"{failed} AC descriptions too short or missing"
 
 def test_schema_field_hygiene():
     """Verify that DOC-11 §1 schema comments contain proper field hygiene invariants."""
@@ -61,15 +61,14 @@ def test_schema_field_hygiene():
             print(f"  FAIL: {desc}")
     
     print(f"Schema field hygiene checks: {passed} passed, {failed} failed")
-    return failed == 0
+    assert failed == 0, f"{failed} schema field hygiene checks failed"
 
 if __name__ == '__main__':
-    result1 = test_ac_descriptions_match_spec()
-    result2 = test_schema_field_hygiene()
-    
-    if result1 and result2:
-        print("\nAll verification checks passed!")
-        sys.exit(0)
-    else:
-        print("\nSome checks failed!")
+    try:
+        test_ac_descriptions_match_spec()
+        test_schema_field_hygiene()
+    except AssertionError as e:
+        print(f"\nSome checks failed! {e}")
         sys.exit(1)
+    print("\nAll verification checks passed!")
+    sys.exit(0)

@@ -1,10 +1,42 @@
 ---
 id: DOC-18
 title: Changelog
-version: 1.35.0
+version: 1.36.0
 ---
 
 # Changelog
+
+## 1.36.0 — 2026-12-11 (review pass: consistency, unambiguity, correctness, completeness, efficiency)
+
+### Correctness fixes
+
+- [DOC-09 §4]'s response-classification table had no rows for a body exceeding [CFG-016] mid-stream (`ERR-007`, PERMANENT [FR-023]/[R-310]) or a body-decode failure (`ERR-013`, retryable-once [R-232]): both matched the `200–299` success row first under the table's top-down evaluation and would have been stored as successes. Two pre-success rows now state their landings (`ERR-007` → ST-180 with `urls.last_error_class='ERR-007'`, `urls.next_attempt_mono=NULL`; `ERR-013` first occurrence → ST-150 or ST-180 at budget exhaustion, second → PERMANENT/ST-180), and every permanent row now carries its field-level landing (`urls.last_error_class` recorded, `urls.next_attempt_mono=NULL`) exactly as the retryable rows already did [AC-022], [AC-101], [AC-109].
+- [R-062]'s RETRYABLE-upsert ST-150 landing was guarded only on the target's own `attempts` < [CFG-020], but the installed timer is the source's mirrored `next_attempt_mono`: when the source's budget was exhausted by the same attempt (source → ST-180, timer NULL) the target landed ST-150 with a NULL timer and no next source attempt to re-run the chain — stranded forever, the exact failure the guard claimed to prevent. The landing is now conditioned on both the target's budget headroom and the source having landed ST-150 with a non-NULL timer; otherwise the target takes ST-180.
+- [AC-126]'s fixture excluded the remaining ST-150 record at the 2nd dispatch with successes=1 < [CFG-006]=2, contradicting the [FR-011(e)] gate (exclusion only at successes+inflight ≥ [CFG-006]) and [AC-007]/[AC-008]/[AC-100]'s live-sum sequence. The fixture now admits dispatch 2 (successes→2) and excludes dispatch 3.
+- [AC-144] narrated a defect that does not exist in the committed file (five entries with stray `+` diff markers, "5 of the 139 defined ACs"): zero lines begin with `+`, all criteria parse under `^- AC-nnn:`, and the defined count was 158, not 139. The criterion is restated as the positive invariant with the correct count (160 defined of 001–170, ten retired).
+- [AC-060] swept every validation rule [V-1]–[V-7] into "aborts startup", including [V-3], which requires the config hash to be recorded in every `runs` row — a row created only after validation succeeds, so a V-3 violation cannot abort startup. The criterion is restricted to the abort-capable rules ([V-1], [V-2], [V-4]–[V-7]) with [V-3]'s exclusion stated.
+- [AC-036] (and `verify_spec_test.md`'s copy) named a `hosts.per_host_unit` column as "non-NULL only in {ST-110, ST-120}": the [DOC-11 §1] schema defines no such column. The unit is an accounting concept over the `hosts.inflight` INT counter; the criterion is restated over that counter.
+- [AC-165] duplicated [AC-167] in substance and falsely linked the [R-062] upsert landing to [AC-052]'s `urls_discovered_total` partition (which upsert landings never move [AC-098]); it is retired to a tombstone line. The same false linkage is removed from [AC-093] and [AC-167]. [AC-166] narrated a stale changelog defect with no fixture; it is restated as the executable pin (`503` + oversized `Retry-After` honored unclamped into ST-150 [R-111], [AC-024], [AC-156]).
+- A fetch task awaiting an in-flight target-Host robots acquisition ([R-105] follower) held its [T-1] global unit while waiting, but the acquisition needs a global unit acquired before sending ([DOC-08 §2.2]): with the pool saturated the awaiter blocks the very unit the exchange needs — deadlock, contradicting §2.2's no-deadlock claim. The await is now unit-free (global unit released for the wait, re-acquired atomically before the next hop send).
+
+### Consistency fixes
+
+- The schema column is `hosts.next_allowed_fetch_at_mono` [DOC-11 §1] but 23 normative references in 10 documents spelled it `next_allowed_fetch_at` (dropping `_mono`, unlike sibling `due_at_mono`/`next_attempt_mono`). All 28 sites now use the schema spelling.
+- The monotonic unit was never fixed anywhere: [DOC-13 §3] adds ms delays to `now` while [DOC-08 §2.3]/[R-103]/[R-111] added seconds-valued [CFG-040]/[CFG-044]/`Retry-After` raw to `*_mono` timestamps (a literal reading under-waits 1000×). [DOC-08 §2.1] now defines the monotonic unit as milliseconds once, and the three use sites carry their ×1000 conversions.
+- [DOC-14]'s [CFG-039] row omitted the segment-boundary matching rule ("an entry path of `/foo` matches every path beneath it" would have admitted `/foobar`); the row now states the [DOC-06 §4] predicate (equal, or prefix followed by `/`).
+- [DOC-07 §2]'s authoritative creation→ST-190 edge omitted the [CFG-038] condition: with [CFG-038]=false an out-of-scope candidate is dropped with no record. The edge now carries the qualifier.
+- The `runs` table claim in [DOC-15 §4] ("durable aggregate record" with counts by state/error class) described columns the [DOC-11 §1] `runs` schema does not store; §4 now states `run_summary` events are log-only and `runs` carries configuration/lifecycle only. [R-402]'s `suspicious=true` lifetime (permanent until operator-cleared; no rule clears it) is now stated, so `suspicious_hosts` counts ever-flagged Hosts by definition.
+- [R-400]'s operative predicate "global-unicast" was undefined and its enumeration missed IPv4-mapped IPv6 forms (`::ffff:127.0.0.1`, `::ffff:a9fe:a9fe`): mapped/6to4/NAT64 embeddings are now unwrapped and checked as the embedded IPv4 address, the predicate is anchored to the IANA special-purpose registries, and 198.18.0.0/15, 240.0.0.0/4, 192.0.0.0/24 are enumerated.
+- [V-3]'s "canonical serialization" was defined nowhere (sole KB occurrence), leaving `config_hash` and every hash-seeded deterministic choice ([DOC-12 §4] jitter) irreproducible across implementations: [DOC-14] now fixes the canonical form (sorted keys, compact separators, list order preserved, shortest round-trip numbers).
+- [DOC-17]'s Politeness section listed AC-034/AC-035/AC-036 interrupting numeric order (AC-034 before AC-010); the section is now numerically ordered. [README]'s AC category ranges (001–006, 050–059, …) no longer matched the section layout (AC-007/008 in Ingestion, AC-034–036 in Politeness, AC-062 in Extraction & storage, AC-063+ under Operations); the conventions text now describes the actual grouping. `verify_spec_test.md`'s three identically-titled `## AC-001/AC-096:` sections (three distinct normalization defects) are retitled distinctly, and its trailing AC-036 section moved into numeric position. [R-133] now records unacceptable hop targets (non-http(s)/userinfo) as resolved absolute strings, since they have no URL Identity to record [AC-056(b)].
+
+### Completeness additions
+
+- New [AC-168] pins the post-fetch parse-failure landing (`pages.parse_ok=false`, `parse_reason`=ERR-009 detail, no artifacts row, outcome still SUCCESS [T-4]) — the one error class with no landing criterion. New [AC-169] pins [FR-020] request headers (exact `User-Agent`=[CFG-018], `Accept-Encoding`, `From`, no cookies). New [AC-170] pins [R-400] rejection of IPv4-mapped non-global addresses and [CFG-041] deny entries (`ERR-004`, never connected).
+
+### Housekeeping (efficiency)
+
+- Consolidated twelve one-file-per-criterion presence tests (`test_ac001…`–`test_ac167…`, each asserting the identical exists-and-length template) into `tests/test_ac_presence.py`, preserving every assertion and adding AC-168/169/170. Substantive per-criterion tests (AC-004/005/006/007 key elements, AC-036 invariants, AC-037 retirement, AC-085/095/130/136/161/163–170 regressions) are unchanged. `tests/test_ac_verification.py` now asserts instead of returning booleans (pytest `PytestReturnNotNoneWarning` eliminated). All nineteen `version:` frontmatter fields and the KB version move from 1.35.0 to 1.36.0.
 
 ## 1.35.0 — 2026-12-11 (review pass: consistency, correctness, completeness)
 

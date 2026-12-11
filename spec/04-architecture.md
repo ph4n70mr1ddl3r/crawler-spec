@@ -1,7 +1,7 @@
 ---
 id: DOC-03
 title: System Architecture
-version: 1.35.0
+version: 1.36.0
 ---
 
 # Architecture
@@ -64,7 +64,7 @@ version: 1.35.0
 ### C3 SCHEDULER
 - Repeatedly selects due URLs from Frontier respecting Effective Delay per Host
   and concurrency limits [DOC-12 §3], [DOC-08 §4].
-- Owns HOST REGISTRY: per-host monotonic `next_allowed_fetch_at`, inflight count,
+- Owns HOST REGISTRY: per-host monotonic `next_allowed_fetch_at_mono`, inflight count,
   consecutive failure count, dynamic backoff multiplier.
 - Emits fetch tasks to FETCHER workers; handles their results by updating URL
   Records and host state.

@@ -1,7 +1,7 @@
 ---
 id: DOC-13
 title: Error Taxonomy and Retry Policy
-version: 1.35.0
+version: 1.36.0
 ---
 
 # Errors and Retry
@@ -58,7 +58,7 @@ on RETRYABLE outcome:
                                                  // harmonized with the host-level rule [R-111]
     state → ST-150, next_attempt_mono = now + delay
     if outcome is ERR-018:                  // hop-abort: the target Host's
-        next_attempt_mono = max(next_attempt_mono, target_host.next_allowed_fetch_at)
+        next_attempt_mono = max(next_attempt_mono, target_host.next_allowed_fetch_at_mono)
                                                   // monotonic instant floor; the
                                                   // politeness window opening acts as
                                                   // an absolute floor on the ST-150

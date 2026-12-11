@@ -1,7 +1,7 @@
 ---
 id: DOC-11
 title: Storage Model
-version: 1.35.0
+version: 1.36.0
 ---
 
 # Storage Model
@@ -103,7 +103,7 @@ fetch_events (                       -- time-bounded per §6
   http_status       INT NULL,
   final_url_identity TEXT NULL,
   payload_sha256    TEXT NULL,
-  redirect_chain    TEXT NULL,        -- JSON array of hop identities [R-133]
+  redirect_chain    TEXT NULL,        -- JSON array of hop identities (resolved absolute strings for unacceptable targets [R-133])
   timings_ms        TEXT NULL         -- JSON
 )
 
@@ -132,7 +132,7 @@ tmp/                     staging dir; atomic rename into place [R-500]
 
 ## 3. Transactions & consistency
 
-- T-1: Dispatch transaction = {urls.state→ST-110, urls.attempts+1 [FR-012], hosts.inflight+1, hosts.next_allowed_fetch_at advance} — single commit.
+- T-1: Dispatch transaction = {urls.state→ST-110, urls.attempts+1 [FR-012], hosts.inflight+1, hosts.next_allowed_fetch_at_mono advance} — single commit.
 - T-2: Completion transaction = {urls.state update — together with the
   completion-time URL fields it owns: `last_fetch_mono` := attempt
   completion time, the recrawl `due_at_mono` and `consecutive_unchanged`

@@ -1,7 +1,7 @@
 ---
 id: DOC-10
 title: Parsing and Extraction
-version: 1.35.0
+version: 1.36.0
 ---
 
 # Parsing and Extraction

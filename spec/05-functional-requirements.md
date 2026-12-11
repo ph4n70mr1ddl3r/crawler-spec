@@ -1,7 +1,7 @@
 ---
 id: DOC-04
 title: Functional Requirements
-version: 1.35.0
+version: 1.36.0
 ---
 
 # Functional Requirements
@@ -25,12 +25,12 @@ reason code applies). A runtime seed violating [V-4] MUST be rejected with an er
 - FR-010: The Frontier MUST make dispatch candidates (ST-100 records with `due_at_mono ≤ now`) selectable in `(priority DESC, url_identity ASC)` order; `due_at_mono` determines candidacy, never the ordering of already-due work [DOC-12 §1], [DOC-12 §3].
 - FR-011: The Scheduler MUST NOT dispatch a fetch to a Host unless all hold:
   (a) host inflight < [CFG-009]; (b) global inflight < [CFG-010];
-  (c) monotonic now ≥ host.next_allowed_fetch_at; (d) robots gate = ALLOW for that URL [DOC-08 §3];
+  (c) monotonic now ≥ host.next_allowed_fetch_at_mono; (d) robots gate = ALLOW for that URL [DOC-08 §3];
   (e) registrable-domain budget [FR-005]: successes(D) + inflight(D) < [CFG-006] — failure ⇒ ST-190/`CAP_REACHED` (exclusion, not deferral).
 - FR-012: On dispatch, the system MUST atomically set the URL Record to ST-110,
   increment `urls.attempts` by one (so the attempt is counted even if the process
   dies mid-fetch [DOC-13 §5]), increment host inflight, and set
-  host.next_allowed_fetch_at = max(next_allowed_fetch_at, now) + Effective Delay —
+  host.next_allowed_fetch_at_mono = max(next_allowed_fetch_at_mono, now) + Effective Delay —
   atomic with respect to process death (single transaction) [DOC-08 §4], [T-1].
 - FR-013: Priority MUST be computed per [DOC-12 §2] from depth, seed status, host failure history, prior host success, and manual boost [CFG-031]; range 0–1000, default 500.
 
