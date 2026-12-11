@@ -15,5 +15,10 @@ def main():
     print("PASS: no leading-whitespace unreleased headings")
     return 0
 
+
+def test_main():
+    assert main() == 0
+
+
 if __name__ == "__main__":
     sys.exit(main())

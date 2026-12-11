@@ -1,10 +1,26 @@
 ---
 id: DOC-18
 title: Changelog
-version: 1.37.0
+version: 1.38.0
 ---
 
 # Changelog
+
+## 1.38.0 — 2026-12-11 (review pass: consistency, unambiguity, correctness, completeness, efficiency)
+
+### Correctness fixes
+
+- [DOC-09 §4]'s `429` and `5xx` rows stated their budget-exhausted landings with `urls.last_error_class` "recorded" but never named the class: the `429` row now records `urls.last_error_class='ERR-005'` and the `5xx` row `'ERR-006'` on the ST-180 landing, matching every other row of the same table and the [DOC-13 §1] taxonomy. No landing changes.
+- `verify_spec_test.md`'s AC-139 scenario table labeled UNCHANGED `304` completions "RETRYABLE" and showed `consecutive_unchanged` as `[] (cleared by [R-052])` — the outcome name of a different path and the shape of a different column (`once_retried_classes`). UNCHANGED is a successful outcome [R-121]; the counter is an INT reset to 0 by any full (non-304) 2xx SUCCESS completion [DOC-11 §1], [T-2], and the 4× cap bounds the interval multiplier, not the count. The rows now state the outcome, the counter, and the cap correctly.
+- `verify_spec_test.md`'s "AC-165" section presented the retired criterion as live ("AC-165 extends the precedence guarantee…; AC-165 closes that last gap"), contradicting DOC-17's numbering note and its tombstone line. The section is now a retirement tombstone pointing at the surviving [AC-167] (with [AC-093]/[AC-095] for the two fetch paths); the `CFG-020=1` edge scenarios are retained as AC-167 evidence. No requirement changed.
+### Test-suite fixes (effectiveness)
+
+- `tests/test_ac036_perhost_unit_column.sh` still asserted the phantom `hosts.per_host_unit` invariant ("non-NULL only in {ST-110, ST-120}", "cleared on every exit from ST-110/ST-120") that the spec removed in 1.36.0 — the suite's one failing test, contradicting its own Python twin. The shell test now pins the [AC-036] invariant as stated over the `hosts.inflight` counter (held only while a fetch task is in-flight, released exactly once on the first transition out of {ST-110, ST-120} [R-051]) and asserts neither file affirms a `hosts.per_host_unit` column outside the tombstone explanation.
+- Nine Python test files were never collected by pytest (module-level code or `main()` under a `__main__` guard with no `test_` function): `python3 -m pytest tests/` reported "21 passed" while silently skipping them, including the duplicate-block guards (AC-168/169/170, verify no-dup) and the crash-exhausted `next_attempt_mono` pins (AC-030/129/131/132/133, AC-136). Each now exposes a `test_` entry point while remaining runnable standalone. `tests/test_shell_regressions.py` additionally runs every `tests/*.sh` under pytest, so one pytest invocation exercises the whole suite.
+- `tests/test_ac165_once_retried_classes_cf020_edge.sh` asserted the retired AC-165 as a live criterion in `verify_spec_test.md`; it now asserts the tombstone (RETIRED heading, pointer to AC-167, retained `CFG-020=1` evidence, no live-criterion claims).
+### Housekeeping (efficiency)
+
+- All twenty `version:` frontmatter fields and the KB version move from 1.37.0 to 1.38.0. No normative requirement, default, or transition changed in this pass.
 
 ## 1.37.0 — 2026-12-11 (review pass: architecture/glossary drift, DOC-00–03)
 

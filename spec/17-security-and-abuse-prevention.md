@@ -1,7 +1,7 @@
 ---
 id: DOC-16
 title: Security, Safety, and Abuse Prevention
-version: 1.37.0
+version: 1.38.0
 ---
 
 # Security and Abuse Prevention

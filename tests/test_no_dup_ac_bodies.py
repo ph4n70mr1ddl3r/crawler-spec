@@ -23,5 +23,10 @@ def main():
     print(f'PASS: all {len(entries)} AC entries have unique bodies')
     return 0
 
+
+def test_main():
+    assert main() == 0
+
+
 if __name__ == '__main__':
     sys.exit(main())
