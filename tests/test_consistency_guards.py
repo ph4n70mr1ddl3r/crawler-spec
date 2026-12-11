@@ -137,7 +137,7 @@ def test_r051_robots_follower_exception():
 
 def test_verify_no_false_5xx_claim_and_ac_sections():
     """verify_spec_test.md must not claim 5xx cannot carry Retry-After,
-    must carry AC-168/169/170 sections, and must state the 160 count."""
+    must carry AC-168/169/170/171 sections, and must state the 161 count."""
     verify = (ROOT / "verify_spec_test.md").read_text()
     # The false claim may appear only inside the AC-166 refutation
     # section (quoted to be refuted), never asserted elsewhere:
@@ -146,9 +146,9 @@ def test_verify_no_false_5xx_claim_and_ac_sections():
         or "Correction" in head.split("## 5xx Rows Budget Conditioning Deeper Comparison")[1] \
         or "is NOT excluded" in head
     assert "That rationale is false" in tail
-    for ac in ("## AC-168:", "## AC-169:", "## AC-170:"):
+    for ac in ("## AC-168:", "## AC-169:", "## AC-170:", "## AC-171:"):
         assert ac in verify, f"{ac} section missing from verify_spec_test.md"
-    assert "160 defined criteria" in verify
+    assert "161 defined criteria" in verify
 
 
 def test_glossary_store_reset_and_fetch_cycle_defined():
@@ -286,3 +286,58 @@ def test_cfg005_row_enumerates_upsert_exemption_scope():
     assert "exempt from this enqueue check" in doc14
     assert "may transiently push the non-EXCLUDED total above [CFG-005]" in doc14
     assert "thereafter counts like any other non-EXCLUDED record" in doc14
+
+
+def test_doc09_preresponse_rows_precede_transport():
+    """[DOC-09 §4]'s NXDOMAIN and certificate-verification rows must
+    precede the transport-failure row: the transport row's 'DNS failure'/
+    'TLS handshake failure' wording matches both PERMANENT subcases, so
+    first-match order would otherwise swallow them as RETRYABLE
+    [AC-171]. The transport Status cell must carry both carve-outs."""
+    doc09 = _read("10-fetching-spec.md")
+    i_nx = doc09.index("| NXDOMAIN (definitive non-existent domain)")
+    i_cert = doc09.index("| TLS certificate verification failure")
+    i_tr = doc09.index("| Transport failure before any final status")
+    assert i_nx < i_tr, "NXDOMAIN row must precede transport row"
+    assert i_cert < i_tr, "certificate row must precede transport row"
+    assert "other than NXDOMAIN" in doc09
+    assert "other than certificate verification failure" in doc09
+    # The former opaque Class cell must not return as a cell value
+    # (the cert row's Action cell quotes it only to record its removal):
+    assert "| permanent (once-class excepted) |" not in doc09
+
+
+def test_nfr001_cfg007_ms_notation():
+    """[NFR-001] must restate the [CFG-007] default in milliseconds
+    (5000 ms), not '=5 s' — [CFG-007] is ms-valued and a bare '=5 s'
+    restatement invites a literal 5 ms config value (DOC-08 §2.1's
+    1000× under-wait)."""
+    doc05 = _read("06-nonfunctional-requirements.md")
+    assert "[CFG-007]=5000 ms" in doc05
+    assert "[CFG-007]=5 s" not in doc05
+
+
+def test_glossary_cycle_terms_canonical():
+    """[DOC-00] must state Attempt cycle is canonical over its Fetch
+    cycle synonym, and must not underclaim fetch-cycle usages."""
+    doc00 = _read("01-glossary.md")
+    assert "**Attempt cycle is canonical**" in doc00
+    assert '"Fetch cycle complete"' in doc00
+
+
+def test_doc09_header_row_receipt_qualifier():
+    """[DOC-09 §4]'s header-cap row must state its receipt-stage
+    qualifier (unreceivable block preempts; within-cap error status
+    keeps its classification), matching scope rule (1)."""
+    doc09 = _read("10-fetching-spec.md")
+    assert "an unreceivable header block has no knowable status" in doc09
+    assert "Three scope rules govern row order" in doc09
+
+
+def test_ac144_count_matches_defined_set():
+    """[AC-144]'s stated count must match the mechanical extraction:
+    161 live criteria (001–171 minus retired gaps and the AC-165
+    tombstone), with no line beginning '+'."""
+    ac = _read("18-acceptance-criteria.md")
+    assert "all 161 defined criteria (001–171 minus" in ac
+    assert "all 161 criteria parse" in ac

@@ -33,7 +33,7 @@ The [DOC-09 §4] response-classification table's hop-blocked-by-robots row MUST 
 
 ### Verification
 
-Row 14 in the DOC-09 §4 table has been verified to have correct budget conditioning for the UNKNOWN/deferred case, specifying `next_attempt_mono=NULL` when the retry budget is exhausted.
+Row 16 in the DOC-09 §4 table has been verified to have correct budget conditioning for the UNKNOWN/deferred case, specifying `next_attempt_mono=NULL` when the retry budget is exhausted. (Row numbers shifted +2 in 1.42.0 when the NXDOMAIN/certificate rows moved above the transport row [AC-171].)
 
 **AC-115 compliance check:** The 3xx UNKNOWN row MUST NOT blanket-land the source in ST-150; it MUST condition the landing on the retry budget exactly as the normative [DOC-13 §3] procedure does — ST-150 with a backoff `next_attempt_mono` when `attempts < [CFG-020]`, or ST-180 with `urls.last_error_class='ERR-010'` and `next_attempt_mono=NULL` when the budget is exhausted [AC-024], [AC-085]. The row correctly specifies both landings are budget-conditioned.
 
@@ -51,7 +51,7 @@ The [DOC-09 §4] response-classification table's row for hops delayed beyond [CF
 
 ### Verification
 
-Row 17 in the DOC-09 §4 table has been verified to have correct budget conditioning, specifying `next_attempt_mono=NULL` when the retry budget is exhausted, aligning it with the `ERR-018` row and [R-131] step-3 narration.
+Row 19 in the DOC-09 §4 table has been verified to have correct budget conditioning, specifying `next_attempt_mono=NULL` when the retry budget is exhausted, aligning it with the `ERR-018` row and [R-131] step-3 narration. (Row numbers shifted +2 in 1.42.0, as above.)
 
 **AC-085 compliance check:** The ERR-018 hop-abort politeness floor [R-131] applies only to a RETRYABLE landing in ST-150, never to a budget-exhausted landing in ST-180, so no DEAD record carries a backoff timer [DOC-12 §1], [DOC-11 §1]. An implementation omitting `urls.next_attempt_mono=NULL` on the budget-exhausted path would re-arm a backoff timer on a DEAD record, violating the "non-NULL `next_attempt_mono` only in ST-150" field-hygiene invariant [AC-085].
 
@@ -500,7 +500,7 @@ FR-004 now agrees with its authoritative siblings — [R-030] ("A redirect leavi
 
 ## AC-144: DOC-17 acceptance-criterion lines are well-formed top-level entries (restated invariant)
 
-> **Status update (1.39.0):** this section previously narrated the stray-`+`-marker defect on AC-124–AC-128 as if live, with a stale count ("all 158 defined ACs — AC-001 through AC-167"). DOC-17 restated [AC-144] as a standing invariant when AC-168–AC-170 were added and AC-165 was tombstoned: **160 defined criteria, zero lines beginning with `+`**, and the defined count is 160, not 139. spec/ is authoritative; this section now pins only the invariant and the historical table below.
+> **Status update (1.39.0):** this section previously narrated the stray-`+`-marker defect on AC-124–AC-128 as if live, with a stale count ("all 158 defined ACs — AC-001 through AC-167"). DOC-17 restated [AC-144] as a standing invariant when AC-168–AC-170 were added and AC-165 was tombstoned: **161 defined criteria** (AC-171 added in 1.42.0), **zero lines beginning with `+`**, and the defined count is 161, not 139. spec/ is authoritative; this section now pins only the invariant and the historical table below.
 
 [DOC-17] defines each acceptance criterion as a standalone top-level Markdown list item whose line begins with exactly one `-` followed by the controlled-vocabulary ID and a colon — `- AC-nnn: ...` ([README] conventions: "Requirement IDs: ... `AC-nnn`"). Historically, five entries — AC-124, AC-125, AC-126, AC-127 and AC-128 — were added by patch application with their leading `+` diff markers left in the committed file (`+- AC-124:` … `++- AC-128:`), so a mechanical consumer extracting with the canonical `^- AC-nnn:` pattern silently dropped all five. The markers were removed; the invariant below is what remains normative. No line in `spec/18-acceptance-criteria.md` begins with `+`, and no other spec document carries a stray diff marker.
 
@@ -516,7 +516,7 @@ The canonical form of a [DOC-17] acceptance criterion is `^- AC-nnn: ` at the st
 | AC-127 | `+- AC-127:` | `+` list item wrapping a nested `-` item | `- AC-127:` | before: missed; after: matched |
 | AC-128 | `++- AC-128:` | `+` item wrapping a `+` item wrapping a `-` item | `- AC-128:` | before: missed; after: matched |
 
-**AC-144 compliance check:** Every acceptance-criterion definition in [DOC-17] MUST begin with exactly one `-` list marker immediately followed by `AC-nnn:`, with no patch artefact (`+`) before it. All **160 defined criteria** (AC-001 through AC-170, including the five formerly corrupted entries AC-124–AC-128, minus the documented gaps and the AC-165 tombstone) match `^- AC-nnn:`, and no line in `spec/18-acceptance-criteria.md` begins with `+` — the defined count is 160, not 139 and not 158. An implementation, conformance checker or review tool that reads [DOC-17] and enumerates its criteria MUST find AC-124, AC-125, AC-126, AC-127 and AC-128 as five top-level criteria peer to AC-123 and AC-129; one that silently drops them (because of a stray `+`) loses the path-shape trap-cap [AC-124], deterministic counter-rebuild [AC-125], global-vs-per-domain cap [AC-126], once-class field-preservation [AC-127] and operator-reset field-clearing [AC-128] tests even though their prose bodies are intact. (The full normative text is [AC-144] in DOC-17; this verify section pins the invariant only.)
+**AC-144 compliance check:** Every acceptance-criterion definition in [DOC-17] MUST begin with exactly one `-` list marker immediately followed by `AC-nnn:`, with no patch artefact (`+`) before it. All **161 defined criteria** (AC-001 through AC-171, including the five formerly corrupted entries AC-124–AC-128, minus the documented gaps and the AC-165 tombstone) match `^- AC-nnn:`, and no line in `spec/18-acceptance-criteria.md` begins with `+` — the defined count is 161, not 139 and not 158. An implementation, conformance checker or review tool that reads [DOC-17] and enumerates its criteria MUST find AC-124, AC-125, AC-126, AC-127 and AC-128 as five top-level criteria peer to AC-123 and AC-129; one that silently drops them (because of a stray `+`) loses the path-shape trap-cap [AC-124], deterministic counter-rebuild [AC-125], global-vs-per-domain cap [AC-126], once-class field-preservation [AC-127] and operator-reset field-clearing [AC-128] tests even though their prose bodies are intact. (The full normative text is [AC-144] in DOC-17; this verify section pins the invariant only.)
 
 **AC-124–AC-128 / [DOC-17] structure check:** The bodies of the five criteria are unchanged by the fix — only the stray markers are removed — so their normative content (disjoint ST-190 counting [FR-005], [R-042]; deterministic shape-counter rebuild; the enqueue-time global-cap vs per-domain-cap dualism [FR-011(e)]; `once_retried_classes` preservation on ST-150→ST-100 [R-232]; and clearing on the operator reset [DOC-13 §4]) remains exactly as the changelog and the cross-referencing criteria cite it. The entries are restored as peers, not rewritten, so no cross-reference in [AC-087], [AC-093], [AC-094] or elsewhere loses its target.
 
@@ -1152,5 +1152,13 @@ This is the same class of residual-summary defect: the once-gate/budget-check pr
 ## AC-170: [R-400] rejection of IPv4-mapped non-global addresses and [CFG-041] deny entries (ERR-004, never connected)
 
 [AC-170] (DOC-17) pins [R-400] against two evasion paths: (a) IPv4-mapped forms of non-global addresses (e.g. `::ffff:169.254.169.254`, `::ffff:127.0.0.1`) rejected ERR-004 before any connection — the mapped form must not bypass the range checks by presenting as IPv6; (b) addresses listed in [CFG-041] deny entries are never connected to, ERR-004. Both apply at initial fetch and at every redirect hop [R-131] (the blocklist-not-bypassable-by-redirects principle, [R-400]); the referring Host is flagged `suspicious=true` on a hop block [R-402].
+
+## AC-171: [DOC-09 §4] pre-response rows in first-match order (NXDOMAIN / certificate failure before transport)
+
+[AC-171] (DOC-17) pins the [DOC-09 §4] row-order defect: the transport-failure row ("DNS timeout/failure … TLS handshake failure") sat **above** the NXDOMAIN and certificate-verification rows, so top-down first-match evaluation matched both PERMANENT subcases as RETRYABLE and the two PERMANENT rows were unreachable dead rows. The rows now sit in matching order — NXDOMAIN, then certificate-verification failure, then transport failure (whose Status cell reads "other than NXDOMAIN" / "other than certificate verification failure") — under a new scope rule (3). (a) NXDOMAIN ⇒ PERMANENT/`ERR-001`/ST-180, no timer, no `consecutive_failures` increment [R-403], [AC-113] — not ST-150 with backoff. (b) Certificate verification failure ⇒ PERMANENT/`ERR-003`/ST-180, no retry, no `once_retried_classes` append, no increment [DOC-13 §1], [AC-114] — not retryable-once. (c) Transient DNS/TLS timeouts still take the transport row. The certificate row's former Class cell "permanent (once-class excepted)" is dropped as opaque. The header-cap row carries the parallel receipt-stage qualifier (unreceivable block ⇒ `ERR-016` regardless of would-be status; within-cap error status keeps its classification) [AC-063].
+
+### Verification
+
+In `spec/10-fetching-spec.md` §4, the NXDOMAIN row precedes the transport-failure row and the certificate-verification row precedes it; the transport row's Status cell contains both carve-outs; the string `permanent (once-class excepted)` no longer appears. Guards: `test_doc09_preresponse_rows_precede_transport`, `test_doc09_header_row_receipt_qualifier`, `test_nfr001_cfg007_ms_notation`, `test_glossary_cycle_terms_canonical`, `test_ac144_count_matches_defined_set` in `tests/test_consistency_guards.py`.
 
 

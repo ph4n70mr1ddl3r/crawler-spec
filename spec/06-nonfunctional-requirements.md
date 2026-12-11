@@ -1,7 +1,7 @@
 ---
 id: DOC-05
 title: Non-Functional Requirements
-version: 1.41.0
+version: 1.42.0
 ---
 
 # Non-Functional Requirements
@@ -10,7 +10,7 @@ Targets are for reference hardware: 4 vCPU, 8 GiB RAM, SSD, 100 Mbps.
 
 | ID | Category | Requirement |
 |----|----------|-------------|
-| NFR-001 | Throughput | Sustained steady-state rate of ≥ 10 pages/sec and burst capability of ≥ 50 pages/sec on the reference fixture (≥ 250 distinct due Hosts with politeness satisfied — with the default [CFG-007]=5 s start-to-start per Host, 10/s needs ≥ 50 simultaneous due Hosts and 50/s ≥ 250; the fixture topology is part of the test, so a miss below that topology is not a failure). A "page" counts one SUCCESS/UNCHANGED completion per URL Record (redirect hops and retries within an attempt do not inflate the count). Politeness caps dominate throughput by design. |
+| NFR-001 | Throughput | Sustained steady-state rate of ≥ 10 pages/sec and burst capability of ≥ 50 pages/sec on the reference fixture (≥ 250 distinct due Hosts with politeness satisfied — with the default [CFG-007]=5000 ms (5 s ×1000 — [CFG-007] is millisecond-valued, [DOC-08 §2.1]) start-to-start per Host, 10/s needs ≥ 50 simultaneous due Hosts and 50/s ≥ 250; the fixture topology is part of the test, so a miss below that topology is not a failure). A "page" counts one SUCCESS/UNCHANGED completion per URL Record (redirect hops and retries within an attempt do not inflate the count). Politeness caps dominate throughput by design. |
 | NFR-002 | Latency | Scheduler decision latency (from the moment a due ST-100 candidate is selected for dispatch to its [T-1] commit; politeness/robots gate waits are excluded — selection already implies due-and-gated) ≤ 50 ms at p99 under load ≤ 100k queued URLs. |
 | NFR-003 | Memory | RSS ≤ 512 MiB with a frontier of up to 10M queued URLs ([DOC-11 §5] scale point); Frontier MUST spill to the Metadata Store, never grow unboundedly in RAM. The HOST REGISTRY, path-shape counters ([R-042]) and per-Host metric series ([DOC-15]) grow with distinct-Host count, not frontier size, and are budgeted within the same 512 MiB at ≤ 1M distinct Hosts. |
 | NFR-004 | Disk | Content Store growth is bounded as follows:

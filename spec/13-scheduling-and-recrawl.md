@@ -1,7 +1,7 @@
 ---
 id: DOC-12
 title: Scheduling, Priority, and Recrawl
-version: 1.41.0
+version: 1.42.0
 ---
 
 # Scheduling and Recrawl

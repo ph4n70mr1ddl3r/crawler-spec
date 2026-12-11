@@ -1,7 +1,7 @@
 ---
 id: DOC-15
 title: Observability
-version: 1.41.0
+version: 1.42.0
 ---
 
 # Observability

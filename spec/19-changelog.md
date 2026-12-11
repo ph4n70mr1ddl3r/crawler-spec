@@ -1,10 +1,25 @@
 ---
 id: DOC-18
 title: Changelog
-version: 1.41.0
+version: 1.42.0
 ---
 
 # Changelog
+
+## 1.42.0 — 2026-12-11 (review pass: consistency, unambiguity, correctness, completeness, efficiency, effectiveness)
+
+### Correctness / unambiguity fixes
+
+- **[DOC-09 §4] pre-response row order ([AC-171]).** The response-classification table is evaluated top-down, first match wins, but the transport-failure row ("DNS timeout/failure … TLS handshake failure") sat **above** the NXDOMAIN row (`ERR-001` PERMANENT [R-403]) and the TLS certificate-verification row (`ERR-003` PERMANENT, no `once_retried_classes` append [DOC-13 §1]). Both PERMANENT subcases match the transport row's wording, so a literal first-match implementation classified NXDOMAIN and certificate failures as RETRYABLE (ST-150 with backoff, `consecutive_failures` incremented) and the two PERMANENT rows were unreachable dead rows — contradicting [AC-113] and [AC-114], which pin exactly those landings and the no-increment rule [R-112]. The NXDOMAIN and certificate rows now precede the transport row; the transport row's Status cell carries both carve-outs ("other than NXDOMAIN" / "other than certificate verification failure"); a new scope rule (3) states the precedence. Transient DNS/TLS timeouts still classify under the transport row. No class, landing, or counter rule changed — only the matching order that makes the already-normative PERMANENT landings reachable. The certificate row's Class cell "permanent (once-class excepted)" is dropped as opaque (the yes-once retryability of ERR-003 [R-232] applies only to transient handshake failures).
+- **[DOC-09 §4] header-cap receipt qualifier ([AC-171], [AC-063]).** Scope rule (1) grouped the header cap with the body-cap/decode rows ("preempt only the `200–299` success rows, never an error-status row"), but the header row itself landed PERMANENT/`ERR-016` unconditionally — for a `503` whose header block exceeded 64 KiB, the scope rule and the row disagreed. The row now states its receipt-stage qualifier: an unreceivable (>64 KiB) header block classifies `ERR-016` regardless of the status it would have carried (the status is unknowable without the block), while a within-cap block carrying an error status keeps its status classification. Scope rule (1) now says the same.
+- **[NFR-001] [CFG-007] unit notation.** The throughput row restated the default as "[CFG-007]=5 s". [CFG-007] is millisecond-valued (`politeness_delay_ms`, default 5000 [DOC-14]); a bare "`=5 s`" restatement invites a literal config value of 5 (milliseconds) — the exact 1000× under-wait [DOC-08 §2.1] warns against ("5 ≠ 5000"). The row now reads "[CFG-007]=5000 ms (5 s ×1000 — [CFG-007] is millisecond-valued, [DOC-08 §2.1])". The throughput arithmetic (10/s needs ≥50 hosts at 5 s spacing; 50/s needs ≥250) is unchanged.
+- **[DOC-00] fetch-cycle synonym scope.** The **Fetch cycle** entry claimed the synonym is "Used in [FR-050] and [NFR-004]'s one-shot bound" only, but it is also used in the ST-140 gloss [DOC-07 §1] and in [AC-072], [AC-086], [AC-135] — a reader could take the glossary's usage list as exhaustive and treat the other occurrences as a distinct span. Both cycle entries now state that **Attempt cycle is canonical** (the [R-232] gate and [NFR-004] generation bound are stated per attempt cycle) and "fetch cycle" never denotes a different span; the Fetch cycle entry lists all current usages.
+
+### Completeness / housekeeping
+
+- **AC-171** pins the [DOC-09 §4] row-order fix (NXDOMAIN/certificate precedence, `ERR-016` receipt qualifier) [AC-113], [AC-114], [AC-063]. [AC-144]'s count moves 160 → 161 defined criteria (001–171 minus the ten retired numbers); `spec/README.md`'s Operations band moves AC-050–AC-170 → AC-050–AC-171; `verify_spec_test.md` gains the AC-171 section, states the 161 count, and renumbers its two [DOC-09 §4] row citations (Row 14 → 16, Row 17 → 19) for the +2 shift.
+- Five new guards in `tests/test_consistency_guards.py` pin the fixes above ([DOC-09 §4] row precedence + carve-outs + dropped class cell, header receipt qualifier, [NFR-001] ms notation, glossary canonical term, [AC-144] count). `tests/test_ac_presence.py` gains AC-171; `tests/test_ac_verification.py`'s live count moves 160 → 161. Suite: 64 → 69 tests.
+- All twenty `version:` frontmatter fields and the KB version move from 1.41.0 to 1.42.0. No default, range, transition, or landing changed in this pass.
 
 ## 1.41.0 — 2026-12-11 (review pass: consistency, unambiguity, correctness, completeness, efficiency, effectiveness)
 
