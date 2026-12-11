@@ -1,7 +1,7 @@
 ---
 id: DOC-03
 title: System Architecture
-version: 1.39.0
+version: 1.40.0
 ---
 
 # Architecture

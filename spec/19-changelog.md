@@ -1,10 +1,25 @@
 ---
 id: DOC-18
 title: Changelog
-version: 1.39.0
+version: 1.40.0
 ---
 
 # Changelog
+
+## 1.40.0 — 2026-12-11 (review pass: consistency, unambiguity, correctness, completeness, efficiency, effectiveness)
+
+### Correctness / unambiguity fixes
+
+- **Controlled vocabulary ([DOC-00]).** Two normatively used terms had no glossary meaning: **store reset** (used in [DOC-03]'s Deployment model, [DOC-11 §6] and the Crawl Session definition itself) and **fetch cycle** (used in [FR-050]/[NFR-004]'s one-shot bound, glossed in prose alternately as "per fetch cycle" with no definition). Both are now defined: a store reset is the operator deleting/reinitializing the stores (an action outside the process, not a retention step); fetch cycle is a synonym for **Attempt cycle**, and the One-shot record entry now reads "per attempt cycle" with the fetch-cycle synonym noted. This closes [DOC-00]'s own rule that every document MUST use these terms with exactly these meanings — previously an implementer could not tell whether "fetch cycle" meant the attempt cycle or a distinct recrawl generation.
+- **Determinism precondition.** [NFR-006] requires identical initial Metadata Store state (persisted `attempts`, `once_retried_classes`, host counters, robots streaks, the `is_seed` set) for replay determinism, but its two summary restatements omitted it: G-5 ("identical config + captured network fixture") and [DOC-12 §6] ("identical config and a recorded network fixture"). Both now carry the identical-initial-store precondition, matching [NFR-006] — a replay from a different store state was previously licensed to diverge by the goal/topic statements that cite [NFR-006] as authority.
+- **[DOC-13 §3] Retry-After HTTP-date.** The pseudocode comment read "HTTP-date (minus response time)", naming no anchor; [R-111] anchors the conversion on the response's own `Date` header when present, else the local receive wall-clock. §3 now states that anchor explicitly (minus the response's Date header, else local receive time, per [R-111]), so the two statements of the same conversion agree word-for-word in substance.
+- **Fetch log fields ([DOC-15 §2], [NFR-007], AC-133).** The one-line-per-attempt fetch log folds redirect hops in via `final_url_identity` ([DOC-09 §6] FetchResult, [R-133]), but [DOC-15 §2]'s required fetch fields and [NFR-007]'s enumeration omitted the field, while AC-133(d) named it only in prose ("and the final URL"). `final_url_identity` is now in both field lists and in AC-133's first-completion list and (d) clause; `verify_spec_test.md`'s AC-133 section carries the same correction. No field was removed; the log line now names every FetchResult field it folds hops through.
+- **[CFG-005] row.** The authoritative parameter row advertised an unconditional "system-wide cap on all non-EXCLUDED URL Records" with no mention of [FR-005(1)(A)]'s redirect-upsert exemption, so the one table an implementer consults for the tunable contradicted the enqueue-time rule it cites. The row now scopes the exemption to the enqueue check (a [R-062] upsert may transiently exceed the total; the created record counts toward subsequent enqueue checks), matching [FR-005] and [AC-076]/[AC-081].
+
+### Housekeeping (efficiency/effectiveness)
+
+- Five new guards in `tests/test_consistency_guards.py` pin the fixes above (glossary definitions, determinism preconditions, §3 HTTP-date anchor, `final_url_identity` log field in [DOC-15]/[NFR-007]/[DOC-17]/verify, [CFG-005] exemption scope). Suite: 52 → 57 tests.
+- All twenty `version:` frontmatter fields and the KB version move from 1.39.0 to 1.40.0.
 
 ## 1.39.0 — 2026-12-11 (review pass: consistency, unambiguity, correctness, completeness, efficiency, effectiveness)
 

@@ -148,3 +148,58 @@ def test_verify_no_false_5xx_claim_and_ac_sections():
     for ac in ("## AC-168:", "## AC-169:", "## AC-170:"):
         assert ac in verify, f"{ac} section missing from verify_spec_test.md"
     assert "160 defined criteria" in verify
+
+
+def test_glossary_store_reset_and_fetch_cycle_defined():
+    """[DOC-00] must define 'store reset' and 'fetch cycle' — both used
+    normatively ([DOC-03]/[DOC-11 §6] and [FR-050]/[NFR-004]) with no
+    controlled-vocabulary meaning until 1.40.0."""
+    doc00 = _read("01-glossary.md")
+    assert "**store reset**" in doc00
+    assert "operator deleting or reinitializing" in doc00
+    assert "**Fetch cycle**" in doc00
+    assert "Synonym for **Attempt cycle**" in doc00
+    assert "fetched once per attempt cycle" in doc00
+
+
+def test_determinism_precondition_includes_initial_store_state():
+    """G-5 and [DOC-12 §6] must carry [NFR-006]'s identical-initial-store
+    precondition, not config+fixture alone."""
+    doc01 = _read("02-scope-and-goals.md")
+    doc12 = _read("13-scheduling-and-recrawl.md")
+    assert "identical initial Metadata Store state" in doc01
+    assert "identical initial Metadata Store state" in doc12
+
+
+def test_doc13_s3_http_date_anchors_on_response_date():
+    """[DOC-13 §3]'s HTTP-date conversion must anchor on the response's
+    Date header (else local receive time) per [R-111], not the vague
+    'minus response time'."""
+    doc13 = _read("14-error-taxonomy-and-retry.md")
+    assert "minus the response's" in doc13
+    assert "Date header, else local receive time" in doc13
+    assert "(minus response time)" not in doc13
+
+
+def test_fetch_log_line_carries_final_url_identity():
+    """[DOC-15 §2] fetch logs, [NFR-007] and AC-133(d) must name
+    `final_url_identity` — the field that folds redirect hops into the
+    one log line [R-133] — not the prose 'the final URL'."""
+    doc15 = _read("16-observability.md")
+    nfr = _read("06-nonfunctional-requirements.md")
+    ac17 = _read("18-acceptance-criteria.md")
+    verify = (ROOT / "verify_spec_test.md").read_text()
+    for text, label in [(doc15, "DOC-15"), (nfr, "NFR-007"), (ac17, "DOC-17"), (verify, "verify")]:
+        assert "`final_url_identity`" in text, f"{label} missing final_url_identity log field"
+    assert "and the final URL [R-133]" not in ac17
+    assert "and the final URL [R-133]" not in verify
+
+
+def test_cfg005_row_enumerates_upsert_exemption_scope():
+    """[CFG-005]'s row must scope the [R-062] exemption to the enqueue
+    check (transient excess; created record counts thereafter), matching
+    [FR-005(1)(A)] — not advertise an unconditional cap."""
+    doc14 = _read("15-configuration.md")
+    assert "exempt from this enqueue check" in doc14
+    assert "may transiently push the non-EXCLUDED total above [CFG-005]" in doc14
+    assert "thereafter counts like any other non-EXCLUDED record" in doc14

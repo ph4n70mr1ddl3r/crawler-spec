@@ -1,7 +1,7 @@
 ---
 id: DOC-13
 title: Error Taxonomy and Retry Policy
-version: 1.39.0
+version: 1.40.0
 ---
 
 # Errors and Retry
@@ -57,7 +57,9 @@ on RETRYABLE outcome:
     if outcome is 429, or ERR-006 with http_status 503, and a Retry-After
     header is present on the response: delay = max(delay, Retry-After)  // [R-111]:
                                                  // parsed as delta-seconds (×1000 to ms)
-                                                 // or HTTP-date (minus response time);
+                                                 // or HTTP-date (minus the response's
+                                                 // Date header, else local receive time,
+                                                 // per [R-111]);
                                                  // unparseable values ignored; only 429/503
                                                  // responses carry the honoring — a Retry-After
                                                  // on any other 5xx is not honored. Never clamped.

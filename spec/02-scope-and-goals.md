@@ -1,7 +1,7 @@
 ---
 id: DOC-01
 title: Scope, Goals, Non-Goals
-version: 1.39.0
+version: 1.40.0
 ---
 
 # Scope and Goals
@@ -35,10 +35,10 @@ A general-purpose, polite, resumable web crawler that:
   not advisory ([DOC-08]).
 - G-4: Bounded resource use under all inputs, including adversarial ones
   (traps, huge files, infinite redirects) [DOC-16].
-- G-5: Deterministic re-runs: identical config + captured network fixture ⇒
-  identical fetch-decision sequences [NFR-006] (live-web determinism is not
-  claimed: timeouts and wall-clock-dependent headers make outcomes
-  clock-dependent).
+- G-5: Deterministic re-runs: identical config + captured network fixture +
+  identical initial Metadata Store state ⇒ identical fetch-decision sequences
+  [NFR-006] (live-web determinism is not claimed: timeouts and
+  wall-clock-dependent headers make outcomes clock-dependent).
 
 ## In scope (v1)
 

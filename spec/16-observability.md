@@ -1,7 +1,7 @@
 ---
 id: DOC-15
 title: Observability
-version: 1.39.0
+version: 1.40.0
 ---
 
 # Observability
@@ -45,7 +45,7 @@ Histograms: `fetch_duration_ms` (by outcome), `payload_size_bytes`.
 
 One JSON line per event on stdout. Required fields: `ts`, `level`, `component`
 (C1–C9), `event`. Fetch logs add: `url_identity`, `attempt`, `outcome`,
-`error_class`, `http_status`, `timings_ms`. Exactly one fetch log line is emitted
+`error_class`, `http_status`, `final_url_identity`, `timings_ms`. Exactly one fetch log line is emitted
 per attempt that reaches a classified outcome [DOC-09 §6], [AC-133]: redirect
 hops [R-131] and the same-attempt [R-144] refetch are folded into that one line
 [R-133], never emitted as extra log lines. An attempt interrupted by a crash

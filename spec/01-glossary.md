@@ -1,7 +1,7 @@
 ---
 id: DOC-00
 title: Glossary and Controlled Vocabulary
-version: 1.39.0
+version: 1.40.0
 ---
 
 # Glossary
@@ -25,7 +25,7 @@ qualified term (e.g., "fetch-timeout" vs "total-timeout").
 | **Registrable Domain** | The effective top-level domain plus one label (eTLD+1), computed with the Public Suffix List. For a Host that is an IP literal, the Registrable Domain is the canonical literal string itself [R-003]. |
 | **Page** | One `pages` row: a successfully transferred response body persisted per Run, content-deduplicated by SHA-256 [DOC-11]. A redirect chain that completes at a final target transferred one body but persists **two** Page rows — one for the source identity and one for the final target [R-062], [T-2]; a `304` UNCHANGED outcome transfers no body and reuses the stored payload's hash for its Page row [R-121]. |
 | **Fetch** | One attempt to retrieve the representation of a URL over HTTP(S). |
-| **Crawl Session** | A period during which the crawler runs continuously; may span process restarts. Concretely: the maximal sequence of Runs against one Metadata Store without an intervening store reset — every process start appends a Run to the current Session, and the first Run against a store with no `runs` rows begins a new Session [DOC-03 Deployment model]. A store whose URL Records were all retention-deleted is *not* fresh (its `runs` rows remain) and continues the Session. |
+| **Crawl Session** | A period during which the crawler runs continuously; may span process restarts. Concretely: the maximal sequence of Runs against one Metadata Store without an intervening store reset — every process start appends a Run to the current Session, and the first Run against a store with no `runs` rows begins a new Session [DOC-03 Deployment model]. A store whose URL Records were all retention-deleted is *not* fresh (its `runs` rows remain) and continues the Session. A **store reset** is the operator deleting or reinitializing the Metadata Store (and Content Store) so the next Run starts against an empty store with no `runs` rows; it is an operator action outside the crawler process, not a retention step. |
 
 ## Processing stages
 
@@ -51,7 +51,8 @@ qualified term (e.g., "fetch-timeout" vs "total-timeout").
 | **Retry Budget** | Max fetch attempts per **attempt cycle** of a URL identity (initial attempt included) — not per identity lifetime: `attempts` resets to 0 when the record leaves ST-140 for ST-100 (recrawl or rediscovery refresh [R-052]) or is operator-reset from ST-180 [DOC-13 §4], and a redirect final-target upsert's fetch does not consume the target's own `attempts` [R-062]. |
 | **Attempt cycle** | The span from `attempts`=0 at ST-100 admission (creation, recrawl/rediscovery promotion, operator reset) through the dispatches and retries until the record completes (ST-130/ST-140), dies (ST-180) or is excluded (ST-190). The once-retried gate [R-232] and the recrawl generation bound [NFR-004] are scoped per attempt cycle. |
 | **HTML type** | A response media type of `text/html` or `application/xhtml+xml` [R-143] — stored and parsed as HTML regardless of [CFG-028]; all other types are non-HTML (stored iff in the effective allowed list, never parsed) [DEC-006]. |
-| **One-shot record** | A URL Record in ST-140 with `due_at_mono`=NULL — fetched once per fetch cycle because [CFG-025]=0 or its last success carried `Cache-Control: no-store` [R-221]; it re-enters ST-100 only via a rediscovery refresh ([CFG-021]=true) [FR-051], never via a recrawl due time. |
+| **One-shot record** | A URL Record in ST-140 with `due_at_mono`=NULL — fetched once per attempt cycle because [CFG-025]=0 or its last success carried `Cache-Control: no-store` [R-221]; it re-enters ST-100 only via a rediscovery refresh ([CFG-021]=true) [FR-051], never via a recrawl due time. ("Fetch cycle" in [FR-050]/[NFR-004] means this attempt cycle.) |
+| **Fetch cycle** | Synonym for **Attempt cycle** (above): the span from `attempts`=0 at ST-100 admission through completion (ST-130/ST-140), death (ST-180) or exclusion (ST-190). Used in [FR-050] and [NFR-004]'s one-shot bound ("at most once per fetch cycle"). |
 | **Backoff** | Exponentially increasing delay applied after failed fetches to a Host [DOC-08 §4]. Distinct from the per-URL retry delay [DOC-13 §3]; both MAY apply simultaneously [R-230]. |
 | **Trap** | URL pattern generating unbounded distinct URLs within one site (e.g., calendar pagination, session IDs in paths). |
 | **Crawl Scope** | The predicate deciding whether a URL is in scope, per [CFG-002] `scope_mode` (default `SEED_DOMAINS`: URL's Registrable Domain ∈ set of seed Registrable Domains; also `SEED_HOSTS` and `PREFIX_LIST`) [DOC-06 §4]. |

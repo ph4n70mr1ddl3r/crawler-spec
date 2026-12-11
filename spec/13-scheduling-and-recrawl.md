@@ -1,7 +1,7 @@
 ---
 id: DOC-12
 title: Scheduling, Priority, and Recrawl
-version: 1.39.0
+version: 1.40.0
 ---
 
 # Scheduling and Recrawl
@@ -209,6 +209,7 @@ survives restart [NFR-011].
 
 ## 6. Determinism requirement
 
-Given identical config and a recorded network fixture, the sequence of
-`(url_identity, attempt, outcome)` triples MUST be reproducible [NFR-006],
-because: monotonic scheduling, deterministic jitter, deterministic tie-breaks.
+Given identical config, identical initial Metadata Store state, and a
+recorded network fixture, the sequence of `(url_identity, attempt, outcome)`
+triples MUST be reproducible [NFR-006], because: monotonic scheduling,
+deterministic jitter, deterministic tie-breaks.
