@@ -33,7 +33,7 @@ The [DOC-09 §4] response-classification table's hop-blocked-by-robots row MUST 
 
 ### Verification
 
-Row 16 in the DOC-09 §4 table has been verified to have correct budget conditioning for the UNKNOWN/deferred case, specifying `next_attempt_mono=NULL` when the retry budget is exhausted. (Row numbers shifted +2 in 1.42.0 when the NXDOMAIN/certificate rows moved above the transport row [AC-171].)
+Row 20 in the DOC-09 §4 table has been verified to have correct budget conditioning for the UNKNOWN/deferred case, specifying `next_attempt_mono=NULL` when the retry budget is exhausted. (Row numbers count data rows from 1, header and separator excluded. This row was originally cited as Row 14; the six rows inserted above it since — body-cap, body-decode, NXDOMAIN, certificate-verification, transport and initial-SSRF — put it at 20. The 1.42.0 renumbering to Row 16 credited a +2 shift to moving the NXDOMAIN/certificate rows above the transport row [AC-171], but reordering rows already above this one cannot move it.)
 
 **AC-115 compliance check:** The 3xx UNKNOWN row MUST NOT blanket-land the source in ST-150; it MUST condition the landing on the retry budget exactly as the normative [DOC-13 §3] procedure does — ST-150 with a backoff `next_attempt_mono` when `attempts < [CFG-020]`, or ST-180 with `urls.last_error_class='ERR-010'` and `next_attempt_mono=NULL` when the budget is exhausted [AC-024], [AC-085]. The row correctly specifies both landings are budget-conditioned.
 
@@ -51,7 +51,7 @@ The [DOC-09 §4] response-classification table's row for hops delayed beyond [CF
 
 ### Verification
 
-Row 19 in the DOC-09 §4 table has been verified to have correct budget conditioning, specifying `next_attempt_mono=NULL` when the retry budget is exhausted, aligning it with the `ERR-018` row and [R-131] step-3 narration. (Row numbers shifted +2 in 1.42.0, as above.)
+Row 23 in the DOC-09 §4 table has been verified to have correct budget conditioning, specifying `next_attempt_mono=NULL` when the retry budget is exhausted, aligning it with the `ERR-018` row and [R-131] step-3 narration. (Data-row numbering from 1, header and separator excluded, as above: originally Row 17, now 23 after the same six insertions above it — not the Row 19 of the incorrect 1.42.0 +2 renumbering [AC-171].)
 
 **AC-085 compliance check:** The ERR-018 hop-abort politeness floor [R-131] applies only to a RETRYABLE landing in ST-150, never to a budget-exhausted landing in ST-180, so no DEAD record carries a backoff timer [DOC-12 §1], [DOC-11 §1]. An implementation omitting `urls.next_attempt_mono=NULL` on the budget-exhausted path would re-arm a backoff timer on a DEAD record, violating the "non-NULL `next_attempt_mono` only in ST-150" field-hygiene invariant [AC-085].
 
