@@ -154,7 +154,15 @@ tmp/                     staging dir; atomic rename into place [R-500]
    ordinary RETRYABLE outcomes leave it
    unchanged, while a RETRYABLE outcome that exhausts the budget enters
    ST-180 and sets it ([DOC-13 §3]'s DEAD branch — the class of the outcome
-   that entered ST-180 is durable [DOC-13 §4]) — and, on failures,
+   that entered ST-180 is durable [DOC-13 §4]) — and
+   `next_attempt_mono` set to the [DOC-13 §3] backoff (`now + delay`,
+   the [ERR-018] floor applied per [DOC-13 §3]) on an ST-150 landing
+   and `next_attempt_mono=NULL` on every other landing (ST-130 on
+   SUCCESS|UNCHANGED, ST-180 on PERMANENT, once-gate and
+   budget-exhausted outcomes — a stale backoff timer must not survive
+   outside ST-150 [§1], [AC-085]; the [R-062] upsert onto a
+   pre-existing {ST-110, ST-120} record makes no landing and leaves
+   it untouched, as with `last_error_class` above) — and, on failures,
    `once_retried_classes` [R-232] — pages insert(s),
   fetch_event insert, hosts.inflight−1 for the single Host unit the attempt
   still holds, hosts counters} — single commit. Under [R-051]/[R-131] unit accounting an attempt holds at most one Host unit at any time; at completion it is the unit of the Host of the attempt's most recent request — the source Host when the chain never left it, otherwise the final hop's Host (intermediate Hosts' units were released when their responses arrived). A chain aborted before sending its next hop request — hop-gate refusal ([ERR-004]/[ERR-015]/[ERR-017]/[ERR-019]), loop or redirect-cap exhaustion ([ERR-011]), target-Host robots deferral ([ERR-010]), or an over-threshold politeness wait ([ERR-018]) — holds NO Host unit at completion: the responding Host's unit was already released when its response arrived, and the hop gate checks run after that release and before any wait [R-131]; T-2 decrements none (decrementing "the Host whose response carried the unfollowable redirect" would double-release a unit already released). Host counters (`pages_crawled`, `consecutive_failures`) attribute to the Host of the exchange that produced the outcome [R-112] — the final hop's Host for a chain, the requesting Host when no response arrived (timeouts) — the same Host whose unit is decremented. The `pages` insert(s) apply to SUCCESS/UNCHANGED outcomes only; failure completions commit the same set minus the `pages` insert(s). A redirect-chain success commits two `pages` rows in this one transaction — the source's (`final_url_identity` = target identity) and the final target's [R-062]. The insert may leave the extraction-owned columns (`title`, `noindex`, `parse_ok`, `parse_reason`) at their defaults; [T-4] fills them.
