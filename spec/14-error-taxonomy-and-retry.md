@@ -45,10 +45,12 @@ on RETRYABLE outcome:
   if outcome class ∈ {ERR-003, ERR-013}:   // "yes (once)" classes [R-232] —
                                           // evaluated FIRST, before the budget check
       if class ∈ urls.once_retried_classes: // already retried once this attempt cycle
-          → ST-180 (DEAD) — outcome is PERMANENT, error_class := class
+          → ST-180 (DEAD) — outcome is PERMANENT, error_class := class,
+            next_attempt_mono = NULL
       else:
           append class to urls.once_retried_classes  // persisted by [T-2]; fall through
-  if attempts ≥ CFG-020:            → ST-180 (DEAD), error_class := class
+  if attempts ≥ CFG-020:            → ST-180 (DEAD), error_class := class,
+                                       next_attempt_mono = NULL
   else:
     delay = CFG-022 × CFG-023^(attempts−1)
     delay = delay × (1 + U(−1, +1)×CFG-024)     // full jitter band, seeded by
@@ -72,7 +74,8 @@ on RETRYABLE outcome:
                                                   // landing only — never on a
                                                   // budget-exhausted ST-180 landing
 on PERMANENT outcome:               → ST-180 immediately
-                                     (`urls.last_error_class` recorded)
+                                     (`urls.last_error_class` recorded,
+                                      next_attempt_mono = NULL)
 ```
 
 The yes-once-classes gate [R-232] is evaluated before the [CFG-020] budget
@@ -89,7 +92,8 @@ upsert path applies the same precedence via [R-062].
 - R-232: Classes marked "yes (once)" (ERR-003, ERR-013) are retryable at
   most once per attempt cycle and per class: when such an outcome occurs and
   its class is already listed in `urls.once_retried_classes` [DOC-11 §1], the
-  outcome is PERMANENT (ST-180, `last_error_class` := that class); otherwise
+  outcome is PERMANENT (ST-180, `last_error_class` := that class,
+  `next_attempt_mono` := NULL); otherwise
   the class is appended to the list and the normal §3 retry procedure
   applies. This check is the first gate of the §3 procedure, evaluated before
   the [CFG-020] budget check on both ordinary retry landings [§3] and
