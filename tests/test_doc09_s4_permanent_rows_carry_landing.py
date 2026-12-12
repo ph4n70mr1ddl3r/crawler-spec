@@ -8,7 +8,8 @@ neither `urls.last_error_class='ERR-004'` nor `urls.next_attempt_mono=NULL`.
 Every sibling permanent row (header cap, body cap, NXDOMAIN, certificate
 failure, initial-fetch SSRF, unsupported type, the 4xx rows, the other
 3xx hop refusals) states both fields, as do the normative [DOC-13 §1]
-ERR-004 row and [R-402] ("marked ST-180 with error_class ERR-004"). An
+ERR-004 row and [R-402] ("marked ST-180 with
+`urls.last_error_class='ERR-004'` and `urls.next_attempt_mono=NULL`"). An
 implementation following the terse row could leave a backoff timer armed
 on the DEAD record, violating the "non-NULL `next_attempt_mono` only in
 ST-150" field-hygiene invariant [DOC-11 §1], [AC-085] — the same defect
