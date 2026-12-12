@@ -47,9 +47,10 @@ Timeout violations classify ERR-001 (DNS), ERR-002 (connect), ERR-003 (TLS), ERR
 - R-131: Each hop: resolve DNS + SSRF check [DOC-16 §2], scope check [R-030],
   robots check [FR-021], and URL-blocklist check ([CFG-037]: a hop target
   matching the blocklist terminates the chain identically to [R-030] —
-  outcome PERMANENT, error_class ERR-019, source URL → ST-180, target never
+  outcome PERMANENT, error_class ERR-019, source URL → ST-180 with
+  `urls.last_error_class='ERR-019'` and `urls.next_attempt_mono=NULL`, target never
   fetched, hop recorded in `redirect_chain`; the blocklist MUST NOT be
-  bypassable by redirects). A hop target that fails the target Host's robots gate terminates the chain identically to [R-030]: outcome PERMANENT, error_class ERR-017, source URL → ST-180, target never fetched, hop recorded in `redirect_chain`. A hop target whose robots verdict is UNKNOWN aborts the chain as outcome RETRYABLE with error_class ERR-010 — UNKNOWN because the target Host is deferred [DOC-08 §2.3]; an UNKNOWN returned merely because a robots acquisition is in flight on the target Host is instead awaited per [R-105] (bounded by the robots exchange's timeouts, no Host unit held [R-051]). In the ERR-010 case: the abort is a RETRYABLE outcome governed by the ordinary [DOC-13 §3] retry procedure — source URL → ST-150 with a backoff `next_attempt_mono` when `attempts < [CFG-020]`, or ST-180 with `next_attempt_mono=NULL` when the retry budget is exhausted [AC-112], [AC-115] (no `Retry-After`, and no [ERR-018] target-Host-window floor) — no request is sent to the target Host during deferral, and the next attempt re-runs the chain from the source.
+  bypassable by redirects). A hop target that fails the target Host's robots gate terminates the chain identically to [R-030]: outcome PERMANENT, error_class ERR-017, source URL → ST-180 with `urls.last_error_class='ERR-017'` and `urls.next_attempt_mono=NULL`, target never fetched, hop recorded in `redirect_chain`. A hop target whose robots verdict is UNKNOWN aborts the chain as outcome RETRYABLE with error_class ERR-010 — UNKNOWN because the target Host is deferred [DOC-08 §2.3]; an UNKNOWN returned merely because a robots acquisition is in flight on the target Host is instead awaited per [R-105] (bounded by the robots exchange's timeouts, no Host unit held [R-051]). In the ERR-010 case: the abort is a RETRYABLE outcome governed by the ordinary [DOC-13 §3] retry procedure — source URL → ST-150 with a backoff `next_attempt_mono` when `attempts < [CFG-020]`, or ST-180 with `urls.last_error_class='ERR-010'` and `next_attempt_mono=NULL` when the retry budget is exhausted [AC-112], [AC-115] (no `Retry-After`, and no [ERR-018] target-Host-window floor) — no request is sent to the target Host during deferral, and the next attempt re-runs the chain from the source.
 
   Hop dispatch protocol (release-before-acquire [R-051] — a waiting task
   holds no Host unit, so politeness and capacity waits can never deadlock
@@ -77,7 +78,7 @@ Timeout violations classify ERR-001 (DNS), ERR-002 (connect), ERR-003 (TLS), ERR
      instead of holding a fetch worker for the wait [G-4]: source URL →
      ST-150 with `next_attempt_mono` floored at the target Host's window
      opening only when `attempts < [CFG-020]`; a budget-exhausted abort lands
-     in ST-180 with `next_attempt_mono=NULL` (the floor never lands on a DEAD
+     in ST-180 with `urls.last_error_class='ERR-018'` and `next_attempt_mono=NULL` (the floor never lands on a DEAD
      record) [DOC-13 §3], [AC-085], [AC-102]. A capacity wait (all
      [CFG-009] target-Host units in use) needs no such threshold: the
      holders are in-flight requests that complete within their timeouts,
