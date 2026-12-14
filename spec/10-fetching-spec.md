@@ -1,7 +1,7 @@
 ---
 id: DOC-09
 title: Fetching Specification (HTTP Behavior)
-version: 1.49.0
+version: 1.50.0
 ---
 
 # Fetching
@@ -197,9 +197,9 @@ Every attempt that reaches a classified outcome returns exactly one FetchResult
   "final_url_identity": "...",
   "redirect_chain": ["..."],
   "payload_sha256": "...|null",     // null when no payload was stored (a received-but-discarded body — ERR-007/ERR-008 — included); on UNCHANGED, the reused stored hash [R-121]
-  "payload_size": 12345,            // 0 when no payload was received; on UNCHANGED, the reused stored size
+  "payload_size": 12345,            // 0 whenever no payload was stored — no response arrived, or a received body was discarded (ERR-007/ERR-008 abort or unsupported type); on UNCHANGED, the reused stored size
   "content_type": "text/html; charset=utf-8",  // null when no response arrived; on UNCHANGED, the stored payload's type
-  "validators": {"etag": "...", "last_modified": "..."},
+  "validators": {"etag": "...|null", "last_modified": "...|null"},  // per-field null when that validator was absent on the final response (or no response arrived); on UNCHANGED, the stored payload's validators
   "timings_ms": {"dns":12,"connect":8,"tls":15,"ttfb":40,"total":180},
   "attempt": 2
 }

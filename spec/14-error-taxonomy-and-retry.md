@@ -1,7 +1,7 @@
 ---
 id: DOC-13
 title: Error Taxonomy and Retry Policy
-version: 1.49.0
+version: 1.50.0
 ---
 
 # Errors and Retry
@@ -55,8 +55,10 @@ on RETRYABLE outcome:
                                        next_attempt_mono = NULL
   else:
     delay = CFG-022 × CFG-023^(attempts−1)
-    delay = delay × (1 + U(−1, +1)×CFG-024)     // full jitter band, seeded by
-                                                 // hash(url_identity, attempt) [NFR-006]
+    delay = delay × (1 + U(−1, +1)×CFG-024)     // full jitter band; U is the
+                                                 // deterministic draw of [DOC-12 §4]
+                                                 // seeded by (url_identity,
+                                                 // attempt) [NFR-006]
     delay = min(delay, CFG-035)                 // clamp applies to the computed backoff only
     if outcome is 429, or ERR-006 with http_status 503, and a Retry-After
     header is present on the response: delay = max(delay, Retry-After)  // [R-111]:

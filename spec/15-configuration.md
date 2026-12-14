@@ -1,7 +1,7 @@
 ---
 id: DOC-14
 title: Configuration Reference
-version: 1.49.0
+version: 1.50.0
 ---
 
 # Configuration
@@ -54,7 +54,7 @@ Every parameter is referenced elsewhere only by its CFG id.
 | CFG-020 | retry_budget | int | 3 | 1–10 (total attempts); evaluated at failure time [DOC-13 §3]: a RETRYABLE outcome with `attempts ≥ [CFG-020]` lands ST-180 (`urls.last_error_class` recorded, `urls.next_attempt_mono`=NULL), otherwise ST-150 with backoff; a repeat yes-once class (ERR-003/ERR-013) lands ST-180 below budget per the [R-232] gate, which is evaluated first. Lowering [CFG-020] between Runs makes the defensive ST-150→ST-180 edge live [DOC-07 §2] |
 | CFG-022 | retry_backoff_base_ms | int | 2000 | 100–60000; per-URL retry backoff base ([DOC-13 §3]: `delay = [CFG-022] × [CFG-023]^(attempts−1)`, jittered by [CFG-024], clamped by [CFG-035]); the same base also seeds per-host dynamic backoff ([CFG-011]) |
 | CFG-023 | retry_backoff_factor | float | 2.0 | 1.0–10.0; exponential factor for [CFG-022] in both per-URL retry backoff ([DOC-13 §3]) and per-host dynamic backoff ([CFG-011]) |
-| CFG-024 | retry_backoff_jitter | float | 0.25 | 0–0.5 (fraction); multiplies the computed per-URL retry backoff by `(1 + U(−1,+1)×[CFG-024])` [DOC-13 §3] (full band ±fraction, seeded by `hash(url_identity, attempt)` for replay determinism [NFR-006]); applied before the [CFG-035] clamp, which caps the *computed* (jittered) backoff — a `Retry-After` floor on 429/503 is applied after the clamp and is never clamped [R-111] |
+| CFG-024 | retry_backoff_jitter | float | 0.25 | 0–0.5 (fraction); multiplies the computed per-URL retry backoff by `(1 + U(−1,+1)×[CFG-024])` [DOC-13 §3] (full band ±fraction, seeded by (url_identity, attempt) per the deterministic draw [DOC-12 §4] for replay determinism [NFR-006]); applied before the [CFG-035] clamp, which caps the *computed* (jittered) backoff — a `Retry-After` floor on 429/503 is applied after the clamp and is never clamped [R-111] |
 | CFG-035 | max_backoff_delay_ms | int | 3600000 (1 h) | 1000–86400000; cap for the computed per-URL retry backoff [DOC-13 §3] and per-host dynamic backoff [DOC-08 §4], and the redirect-hop politeness-wait threshold ([ERR-018] [R-131]); the cap applies to the computed backoff only — an HTTP `Retry-After` larger than [CFG-035] is honored unclamped, applied last as a never-clamped floor [R-111], [AC-024], [DOC-13 §3] |
 
 ## Recrawl & refresh
@@ -99,7 +99,7 @@ Every parameter is referenced elsewhere only by its CFG id.
 
 - V-1: All ranges above are inclusive; violation ⇒ abort before any I/O except reading the config file itself.
 - V-2: `total_transfer_timeout_ms ≥ response_header_timeout_ms` required.
-- V-3: Config hash (SHA-256 of canonical serialization) recorded in every `runs` row. Canonical serialization: the validated configuration object serialized as UTF-8 JSON with object keys sorted lexicographically at every level, no insignificant whitespace (separators `,` and `:`), list order preserved as configured, numbers in shortest round-trip decimal form (integers without a decimal point), `null` for absent optionals; the SHA-256 is taken over those bytes. This fixed form is what makes `config_hash` — and every hash-seeded deterministic choice keyed on it ([DOC-12 §4] recrawl jitter) — reproducible across implementations and restarts [NFR-006].
+- V-3: Config hash (SHA-256 of canonical serialization) recorded in every `runs` row. Canonical serialization: the validated configuration object serialized as UTF-8 JSON with object keys sorted lexicographically at every level, no insignificant whitespace (separators `,` and `:`), list order preserved as configured, numbers in ECMAScript `Number::toString` rendering (shortest round-trip form: `1e-06` not `0.000001` for 10⁻⁶, and an integer-valued float such as [CFG-023]=2.0 renders without a decimal point — so one validated value has exactly one byte form in every implementation), `null` for absent optionals; the SHA-256 is taken over those bytes. This fixed form is what makes `config_hash` — and every hash-seeded deterministic choice keyed on it ([DOC-12 §4] recrawl jitter) — reproducible across implementations and restarts [NFR-006].
 - V-4: If [CFG-002]=`PREFIX_LIST`, every seed MUST match ≥1 entry of [CFG-039]; violation aborts startup [DEC-011] (a seed that is out of scope would otherwise silently crawl nothing).
 - V-5: [CFG-018] MUST match the UA Token pattern `name/version (+url)` [R-120], and [CFG-019], when set, MUST be a valid email address; violation ⇒ abort per [V-1].
 - V-6: [CFG-003] MUST be a non-empty subset of {http, https} (an empty set would make every URL unacceptable and the crawl a no-op); violation ⇒ abort per [V-1].

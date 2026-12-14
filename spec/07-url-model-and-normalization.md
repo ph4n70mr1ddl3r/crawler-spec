@@ -1,7 +1,7 @@
 ---
 id: DOC-06
 title: URL Model, Normalization, Identity, Filtering
-version: 1.49.0
+version: 1.50.0
 ---
 
 # URL Model and Normalization
@@ -55,6 +55,14 @@ Given an accepted URL, produce the **Normalized URL** by applying, in order:
    `0011` becomes `11`; a field of all zeros becomes `0` before compression),
    replace the longest run of zero 16-bit fields with `::` (leftmost run on
    ties, never a single field), and retain the enclosing brackets [R-003].
+   An IPv6 literal carrying an embedded dotted-quad IPv4 tail (RFC 3986
+   IPv6address `ls32` form, e.g. `[::ffff:127.0.0.1]`) is first expanded to
+   its two 16-bit hex fields (the tail's four decimal octets become two hex
+   groups — `127.0.0.1` ⇒ `7f00:1` — per RFC 5952 §5's recommendation against
+   mixed notation in generated text) and only then subject to the
+   suppression/compression rules above, so `[::ffff:127.0.0.1]` and
+   `[::ffff:7f00:1]` share one URL Identity; the dotted-quad tail is never
+   retained in a canonical identity.
    RFC 3986 parsing alone neither compresses IPv6 literals nor suppresses
    leading zeros, so this step is required for equivalent spellings to share
    one identity. The canonical literal is the hostname component of the URL

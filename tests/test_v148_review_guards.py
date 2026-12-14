@@ -261,10 +261,10 @@ def test_ac165_tombstone_and_ac122_chain():
 
 
 def test_verify_count_and_multiplier_phrasing():
-    """AC-144 must state 179 through AC-188; no live
+    """AC-144 must state 181 through AC-190; no live
     text may cap the interval at 4×base (multiplier, before jitter)."""
     ac = _read("18-acceptance-criteria.md")
-    assert "179 defined criteria" in ac
+    assert "181 defined criteria" in ac
     assert "173 defined criteria" not in ac
     for name, text in (("DOC-17", ac),):
         assert "stays at 4×base" not in text, name

@@ -1,7 +1,7 @@
 ---
 id: DOC-12
 title: Scheduling, Priority, and Recrawl
-version: 1.49.0
+version: 1.50.0
 ---
 
 # Scheduling and Recrawl
@@ -22,9 +22,13 @@ Before candidacy, the scheduling loop performs the due-time promotions
 (R-050 makes only ST-100 records dispatch candidates, so the promotions are
 part of the loop, not fetch dispatches):
 
-- ST-150 → ST-100 when `now ≥ next_attempt_mono` (and `attempts <
-  [CFG-020]`, which always holds — [DOC-13 §3] evaluates the budget at
-  failure time), setting `due_at_mono := next_attempt_mono` and clearing
+- ST-150 → ST-100 when `now ≥ next_attempt_mono` and `attempts <
+  [CFG-020]` (which holds within a Run — [DOC-13 §3] evaluates the budget
+  at failure time — but need not after [CFG-020] was lowered between Runs:
+  a record then holding `attempts ≥ [CFG-020]` lands ST-180 via the
+  defensive ST-150→ST-180 edge [DOC-07 §2] at promotion time, retaining
+  `last_error_class` and clearing `next_attempt_mono`), setting
+  `due_at_mono := next_attempt_mono` and clearing
   `next_attempt_mono` [DOC-07 §2] (field hygiene — a backoff timer must not
   survive outside ST-150 [DOC-13 §4], [R-062]; with the [R-103] sweep
   clearing likewise, `next_attempt_mono` is non-NULL only in ST-150);
@@ -179,7 +183,8 @@ if outcome is UNCHANGED (304 with a usable stored payload [R-121]):
                                              // the cap binds the multiplier, before jitter
 interval_s      = base_interval_s × multiplier
                   × (1 + U(−1, +1) × CFG-026)   // jitter applied LAST, seeded by
-                  // hash(url_identity, config_hash): same config ⇒ same offset
+                  // (url_identity, config_hash) — the draw defined below:
+                  // same config ⇒ same offset
                   // (uniform draw U over [−1, +1], cf. DOC-13 §3's draw).
                   // Deterministic: config_hash (not run_id) is the seed so
                   // restarts/replays reproduce identical schedules [NFR-006], [AC-033]
@@ -199,6 +204,20 @@ interval_ms     = ceil(1000 × interval_s)  // *_mono timestamps are INT millise
                   // Retry-After never affects recrawl intervals
 due_at_mono     = fetch_complete_mono + interval_ms
 ```
+
+**Deterministic jitter draw (normative).** Every `U(−1, +1)` draw in this
+KB — recrawl jitter here, seeded by (`url_identity`, `config_hash`), and
+per-URL retry jitter [DOC-13 §3], seeded by (`url_identity`, `attempt`) — is
+computed identically: let `S` be the UTF-8 bytes of
+`seed1 || 0x00 || seed2`, where `seed2` is the decimal form of the attempt
+number for retry jitter or the 64-char lowercase hex `config_hash` for
+recrawl jitter; let `v` be the unsigned big-endian integer of the first 8
+bytes of `SHA-256(S)`; then `U = 2·(v / 2⁶⁴) − 1` ∈ [−1, +1) (the −1
+endpoint is attainable at `v=0`, +1 is not; the band is closed at −1 and
+open at +1 by construction). The hash function, input encoding (field
+separator and order), integer width/endianness, and scaling are fixed here
+so that two conformant implementations derive the identical offset — the
+cross-implementation reproducibility [NFR-006] and [V-3] claim.
 
 - R-220: Recrawl respects caps [FR-005] and robots at dispatch time [DOC-08 §3].
 - R-221: `Cache-Control: no-store` responses are not refetched automatically

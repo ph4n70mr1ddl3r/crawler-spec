@@ -8,8 +8,11 @@ following plain lines (e.g. DOC-05 NFR-004's list) are legitimate and are
 not flagged: only rows that begin a table row are checked, and a
 continuation line is any line that does not start with '|' following a row.
 
-This checks the strict single-line tables in
-spec/18-acceptance-criteria.md, where every row is one physical line.
+This checks the strict single-line tables in every spec/*.md file. (The
+extended sweep is what now guards the two unterminated rows the v1.49.0
+single-line fix missed — [DOC-00]'s terminal-success row and [DOC-15]'s
+state_transitions_total row both lacked the closing `|`; the DOC-17-only
+check could not see them.)
 """
 import re
 import sys
@@ -34,7 +37,9 @@ def _check(path: str) -> list[str]:
 
 
 def main() -> int:
-    bad = _check(str(ROOT / "spec" / "18-acceptance-criteria.md"))
+    bad = []
+    for p in sorted((ROOT / "spec").glob("*.md")):
+        bad += _check(str(p))
     if bad:
         print("FAIL: table rows with wrong cell counts:")
         for b in bad:

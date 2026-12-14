@@ -41,7 +41,7 @@ def test_readme_ac_bands_disjoint():
     """[README]'s Operations band must exclude AC-062 (Extraction &
     storage owns it) — the former AC-050–AC-182 range overlapped."""
     readme = _read("README.md")
-    assert "Operations (AC-050–AC-188 except AC-062" in readme
+    assert "Operations (AC-050–AC-190 except AC-062" in readme
     assert "Operations (AC-050–AC-182," not in readme
 
 

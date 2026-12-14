@@ -1,7 +1,7 @@
 ---
 id: DOC-07
 title: URL Lifecycle State Machine
-version: 1.49.0
+version: 1.50.0
 ---
 
 # URL Lifecycle State Machine
@@ -27,8 +27,12 @@ created directly in ST-190 by the scope/trap/cap filters ([DOC-06 §5], [FR-005]
 The gate-time exclusions fire on an ST-100 candidate ([FR-031] at dispatch
 selection, [R-054] at send time with the [T-1] attempt increment rolled back
 because no request was sent), so they send no request in the current cycle;
-but [R-103] sweeps ST-150 records — each already fetched at least once, with
-`attempts ≥ 1` [R-053] — into ST-190/`ROBOTS_UNKNOWN_TIMEOUT`. Such a swept
+but [R-103] sweeps ST-150 records — ordinarily each already fetched at least
+once, with `attempts ≥ 1` [R-053], **except** a record landed in ST-150 by a
+redirect final-target upsert [R-062] (which never modifies the target's
+`attempts`, so a newly created or never-dispatched target may sit in ST-150
+with `attempts=0`) — into ST-190/`ROBOTS_UNKNOWN_TIMEOUT`; the sweep covers
+upsert-landed ST-150 records identically. Such a swept
 record keeps its fetch_events and may even carry a stored page from an earlier
 completed cycle (ST-140 → ST-100 recrawl [FR-050] → retryable failure → ST-150
 → sweep). ST-190 is also not a permanent landing: [R-062] overwrites a
@@ -255,7 +259,8 @@ holds no units and releases none [R-051].
   `last_error_class` := NULL: the crash wrote no fetch_event and no ERR-nnn
   class is fabricated); otherwise ST-150 with `next_attempt_mono` =
   restart time + backoff computed per [DOC-13 §3] (jitter seeded by
-  hash(url_identity, attempt), as for any retry). Resetting directly to
+  (url_identity, attempt) per the deterministic draw [DOC-12 §4], as for
+  any retry). Resetting directly to
   ST-100 would (a) exceed the Retry Budget — a record whose final allowed
   attempt was in flight at crash time would be re-dispatched — and (b)
   retry immediately with no per-URL backoff, contradicting [DOC-13 §5].

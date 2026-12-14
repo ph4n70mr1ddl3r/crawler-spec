@@ -1,6 +1,6 @@
 ---
 kb: web-crawler-spec
-version: 1.49.0
+version: 1.50.0
 status: APPROVED-DRAFT
 last-updated: 2026-12-14
 purpose: Complete, implementation-ready specification of a web crawler. No implementation code in this directory. For human review and AI-assisted implementation.
@@ -11,9 +11,9 @@ purpose: Complete, implementation-ready specification of a web crawler. No imple
 This directory is the **single source of truth** for the specification of a web
 crawler system. It contains no implementation. Every behavioral statement is
 expressed as a numbered, testable requirement or rule. The repository also
-carries a mechanical spec-text guard suite in `tests/` (66 files; run with
-`python3 -m pytest tests/`) and a worked verification companion in
-`verify_spec_test.md` — both pin this directory's text, neither is normative.
+carries a mechanical spec-text guard suite in `tests/` (58 files; run with
+`python3 -m pytest tests/`) — it pins this directory's text and is not
+normative.
 
 ## Document map
 
@@ -50,7 +50,7 @@ carries a mechanical spec-text guard suite in `tests/` (66 files; run with
   `AC-nnn` acceptance criterion (numbered in allocation order and grouped
   in [DOC-17] under the section headings Ingestion & normalization (AC-001–AC-008), Politeness, robots & scheduling (AC-009–AC-019 plus AC-034–AC-036), Fetching & errors (AC-020–AC-029), State machine &
   durability (AC-030–AC-033), Extraction & storage (AC-040–AC-043,
-  AC-062), and Operations (AC-050–AC-188 except AC-062, which sits under
+  AC-062), and Operations (AC-050–AC-190 except AC-062, which sits under
   Extraction & storage, the cross-cutting conformance
   block — configuration, resource caps, trap filters, redirects, and
   security — whose numbers were allocated after the categorical bands

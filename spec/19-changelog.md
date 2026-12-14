@@ -1,7 +1,7 @@
 ---
 id: DOC-18
 title: Changelog
-version: 1.49.0
+version: 1.50.0
 ---
 
 # Changelog
@@ -11,6 +11,41 @@ version: 1.49.0
 > for auditability; where an old entry states a rule that a later entry
 > corrected (e.g. "capped at 4 × base_interval"), the later entry governs.
 > Only entries cited by [R-000] are normative; the rest is history.
+
+## 1.50.0 — 2026-12-14 (review pass: consistency, unambiguity, correctness, completeness, efficiency, effectiveness)
+
+### Correctness fixes
+
+- **[R-111] host window could move backward ([DOC-08 §4]).** The assignment `next_allowed_fetch_at_mono = max(computed, now + 1000 × Retry-After)` anchored `computed` at dispatch time. With [CFG-009] > 1 a later dispatch can advance the window past this request's `computed` before its 429/503 completes; the bare assignment then moved `next_allowed_fetch_at_mono` backward under that later dispatch's start-to-start spacing, violating [R-110]. The formula now carries the current window as an operand: `max(current next_allowed_fetch_at_mono(h), computed, now + 1000 × Retry-After)` — the window is monotonic, and the single-advance semantics the v1.48.0 pass pinned are unchanged.
+- **[DOC-12 §1] ST-150 promotion's "which always holds" was false.** It asserted `attempts < [CFG-020]` always holds because §3 evaluates the budget at failure time — but [CFG-020] lowered between Runs leaves an ST-150 record with `attempts ≥ [CFG-020]` ([CFG-020] row), which the promotion condition then stranded forever ([R-211] wakes on its timer indefinitely) while the defensive ST-150→ST-180 edge presupposed a landing. §1 now states the else-branch: such a record lands ST-180 via the defensive edge at promotion time, retaining `last_error_class` and clearing `next_attempt_mono`.
+- **[DOC-07 §1] ST-150 gloss `attempts ≥ 1` blanket.** [R-103] sweeps ST-150 records, but a record landed in ST-150 by a redirect final-target upsert [R-062] (which never modifies the target's `attempts`) may hold `attempts=0`. The gloss now qualifies the ordinary case and states the sweep covers upsert-landed ST-150 records identically.
+- **[DOC-06 §2] step 3 embedded-IPv4 IPv6 tails.** RFC 3986 literals may end in a dotted-quad tail (`[::ffff:127.0.0.1]`); the field-suppression/compression rules did not decide retain-vs-expand, so two conformant implementations could split one literal's identity. The tail is now expanded to its two 16-bit hex fields before suppression/compression (RFC 5952 §5), so `[::ffff:127.0.0.1]` ≡ `[::ffff:7f00:1]`.
+
+### Unambiguity / determinism fixes
+
+- **Deterministic jitter draw pinned ([DOC-12 §4], [DOC-13 §3], [DOC-07 §4] [R-060], [CFG-024]).** `hash(url_identity, …)` named no function, input encoding, or extraction, while [NFR-006]/[DOC-12 §6]/[V-3] claim cross-implementation reproducibility of the seeded draws. The draw is now normative: SHA-256 over `seed1 || 0x00 || seed2` (UTF-8; `seed2` = decimal attempt or lowercase hex `config_hash`), first 8 bytes big-endian as `v`, `U = 2·(v/2⁶⁴) − 1` ∈ [−1, +1). All four former `hash(…)` mentions now cite the pinned draw.
+- **[V-3] number rendering pinned ([DOC-14]).** "Shortest round-trip decimal form" left `1e-06` vs `0.000001` and integer-valued floats (`2.0` vs `2`) implementation-defined, yet `config_hash` seeds recrawl jitter. Rendering is now ECMAScript `Number::toString` — one validated value, one byte form.
+- **[DOC-10] extraction determinism.** [R-154] deduplication now keeps the first occurrence in document order (its `anchor_text`/`nofollow` survive); `meta_refresh` (artifact and §2 discovery alike) is the first directive with a parsable `url=`, an unparseable delay counts as no delay, and later refresh directives yield no candidates; the serialization-cap tail-truncation now states its unit (code points; entries for lists), minimal-removal semantics, and whole-token dropping for `meta_robots` — closing the last [R-157] byte-identical gaps.
+- **[DOC-09 §6] FetchResult absent values.** `validators` carried no absent rule (per-field `null` when the validator was absent or no response arrived; stored validators on UNCHANGED) and `payload_size`'s "0 when no payload was received" left received-but-discarded bodies (ERR-007/ERR-008) free between wire/decoded/0 — now 0 whenever no payload was stored.
+- **[DOC-11 §1] `urls.updated_at` writer.** The column had no assigning rule, yet the [CFG-043] retention basis falls back to it when `last_seen_at` is NULL. Every `urls` write now sets it (creation and every [T-1]/[T-2]/[T-4]/[T-5]/upsert/rediscovery update).
+
+### Acceptance-criteria fixes ([DOC-17])
+
+- **[AC-022] wrong citation.** The wire-size ERR-007 case cited [FR-024] (decode failures, ERR-013); corrected to [FR-023] — and [FR-024] itself, previously cited by no criterion once the wrong citation is removed, is now cited by [AC-023] (the decode-before-hash case it governs).
+- **[AC-189]** pins [FR-012] — previously cited by no criterion (only [NFR-012] substring hits masked the gap): atomic dispatch transaction, kill-between-steps, ceil'd fractional advance.
+- **[AC-190]** pins [NFR-008]/[NFR-009]/[NFR-010] — likewise uncited and unwaived (the preamble waived only NFR-001/002/003): POSIX-only portability, per-component fake-transport testability, kill-9 durability of committed transactions.
+- **[AC-144] count.** 181 defined criteria (001–190 minus the eleven retired numbers; AC-165/AC-078 tombstones counted as defined; 179 live).
+
+### Glossary / README / hygiene fixes
+
+- **README.** "(66 files" was stale from the moment v1.49.0 deleted the `verify_spec_test.md` mirror (57 test files remained; 58 with this pass's guards) and the sentence still named the deleted companion as a live pin. Count corrected; companion reference removed. The AC band now runs AC-050–AC-190.
+- **[DOC-15 §1] `suspicious_hosts` gauge.** "Count of hosts with `suspicious=true`" contradicted [R-402]'s "counts every Host ever flagged in this crawl lineage" after an operator manual clear ([R-240] gauges reflect current truth). Now aligned to the ever-flagged reading.
+- **Broken tables (again).** The v1.49.0 single-line-row fix repaired [DOC-05] NFR-004 and [DOC-15] `urls_discovered_total` but left the **terminal-success** row ([DOC-00]) and the `state_transitions_total` row ([DOC-15]) unterminated (no closing `|`). Both closed; `test_table_cell_counts` now sweeps every spec table.
+- **Test-suite pins updated:** defined/live counts (179→181 defined, 177→179 live, 001–190), README band, [AC-022] citation leg.
+
+### Deliberately not changed
+
+- No default, range, transition, or landing outcome changed for any previously-defined case: [R-111]'s current-window operand binds only the previously-undefined backward case (a never-larger `Retry-After` still leaves the dispatch-installed window, per "overrides … when larger"); the [DOC-12 §1] else-branch lands the record the defensive edge already presupposed; the jitter draw pins the only extraction consistent with the stated [−1, +1] band; the [R-062]/upsert and once-gate semantics are untouched. All twenty `version:` frontmatter fields and the KB version move from 1.49.0 to 1.50.0.
 
 ## 1.49.0 — 2026-12-14 (review pass: consistency, unambiguity, correctness, completeness, efficiency, effectiveness)
 

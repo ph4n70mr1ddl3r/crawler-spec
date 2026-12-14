@@ -1,7 +1,7 @@
 ---
 id: DOC-11
 title: Storage Model
-version: 1.49.0
+version: 1.50.0
 ---
 
 # Storage Model
@@ -39,7 +39,7 @@ urls (
   last_fetch_mono   INT NULL,             -- completion time of the most recent fetch attempt (set in [T-2])
   last_seen_at      TEXT NULL,            -- most recent sighting: updated by every rediscovery [FR-051], [INV-5] AND by a redirect final-target completion upsert [R-062] onto a pre-existing record, which is not a rediscovery but still updates this column [INV-5], [DOC-07 §4], [AC-134]; NOT a statement that a rediscovery occurred; retention basis when set, else updated_at [§6]
   created_at        TEXT NOT NULL,
-  updated_at        TEXT NOT NULL
+  updated_at        TEXT NOT NULL,         -- set to the current wall-clock time by EVERY write to this row (creation, and every state/field update in [T-1]/[T-2]/[T-4]/[T-5], [R-062] upserts, rediscovery, retention-relevant transitions): the [CFG-043] retention basis when last_seen_at is NULL (§6) is only well-defined if this column advances on every write
 )
 
 pages (
