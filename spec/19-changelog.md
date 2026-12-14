@@ -1,10 +1,64 @@
 ---
 id: DOC-18
 title: Changelog
-version: 1.48.0
+version: 1.49.0
 ---
 
 # Changelog
+
+> **How to read this file.** Entries from v1.34.0 onward are current normative
+> history. The v1.34.0 section (and earlier) preserves superseded text verbatim
+> for auditability; where an old entry states a rule that a later entry
+> corrected (e.g. "capped at 4 × base_interval"), the later entry governs.
+> Only entries cited by [R-000] are normative; the rest is history.
+
+## 1.49.0 — 2026-12-14 (review pass: consistency, unambiguity, correctness, completeness, efficiency, effectiveness)
+
+### Correctness fixes
+
+- **[DOC-13 §1] ERR-009 classification.** The Retryable cell read `no` — the PERMANENT value — while its own Notes state the fetch outcome remains SUCCESS with no retry/DEAD landing [AC-168]. The cell now reads `n/a — post-fetch; outcome SUCCESS`, mirroring ERR-010's split-cell treatment of its host-level case.
+- **Day-valued retention configs mislabelled seconds-valued ([DOC-08 §2.1], [DOC-11 intro]).** Both inventories listed [CFG-027]/[CFG-033]/[CFG-043] among the seconds-valued knobs converted ×1000 — but all three are **days** ([DOC-14], [NFR-004]). A literal ×1000 conversion retains pages for 90 **seconds** instead of 90 days. Both inventories now list only the true seconds-valued knobs ([CFG-008]/[025]/[040]/[044]/[046]) and state the day-valued three are wall-clock days, never monotonic durations.
+- **Retention sweep comparisons ([DOC-11 §6]).** The pages step compared a TEXT RFC 3339 `fetch_ts` against a raw day count (`fetch_ts < now − [CFG-027]`); all three steps now state the same wall-clock formula (`< now − [CFG-0xx]×86400s`), resolving the boundary-operator ambiguity between the strict pages `<` and the prose "older than" of the other two steps; [AC-043] restated to match.
+- **`0/1` multiplier reset ([DOC-11 §1], [DOC-12 §4], [AC-155]).** "Multiplier back to base_interval, 0/1" could be read as multiplier = 0 (interval 0); the authoritative formula (`min(2^k, 4)`, k after increment) gives k=0 ⇒ multiplier **1**. All three sites now write "(k=0, multiplier=1)".
+- **"ST-190 is terminal" ([DOC-12 §3], [AC-009]).** Contradicted [DOC-07 §2]/[R-062] (ST-190 records are overwritten by redirect final-target upserts) and [DOC-13 §4]'s exit list. All three sites now say ST-190 is scheduling-terminal — leaves candidacy, [R-062] excepted — which is all the termination argument ever needed. The §3 ST-190 landings now also state the timer clears ([DOC-07 §2] exception (1)).
+- **ERR-012 had no acceptance criterion.** Added [AC-184] pinning its budget-conditioned ST-150/ST-180 landing and `consecutive_failures` increment [DOC-13 §1], [R-112] — every sibling retryable class already had one.
+- **AC-006 transient-exceedance contradiction.** "Exactly two page successes" failed a conforming [R-062]-upsert implementation, which [CFG-006], [FR-005] and [DOC-12 §3] expressly sanction (exceedance "only by chains already in flight"). Qualified accordingly.
+- **[AC-051] startup bound.** Now states the [NFR-005] parenthetical it omitted: a retention sweep falling due during startup may add at most one [CFG-046] interval beyond the 60 s.
+- **[AC-020] hop counting.** "Stops at hop 5" read as a total-request count; now "follows 5 hops and refuses the 6th `Location`" [R-130].
+- **[CFG-015] unbounded range ([DOC-14]).** Every other timeout carries an inclusive max; [CFG-015] had none (V-2 only). Range is now [CFG-014]..86400000.
+- **Broken tables ([DOC-05] NFR-004, [DOC-15] `urls_discovered_total`).** Both rows continued onto bare `- ` bullet lines with no closing `|`, terminating the Markdown table at the first continuation line. Each is now a single-line row (lettered clauses); no text changed.
+
+### Landing-completeness / precedence fixes
+
+- **Standing `due_at_mono` rule ([DOC-13 §1]).** No taxonomy row or [DOC-09 §4] row mentioned `due_at_mono` clearing, though [DOC-07 §2] exception (2) and [DOC-11 §1] require it on every ST-180 landing. Stated once as a standing rule for §1 and [DOC-09 §4] rather than per row.
+- **Robots-exchange carve-outs ([DOC-13 §1], [DOC-09 §4] scope rule (4)).** ERR-004/007/008/011/016/018 rows stated unconditional page-fetch landings; for a robots.txt exchange [DOC-08 §2.2]–§2.3 yield UNKNOWN/deferral with no FetchResult and no URL landing (over-cap truncated, type-exempt, SSRF/header/cert failures catch-all). Each affected row now carries its carve-out, and §4 gained scope rule (4) stating no row classifies a robots exchange.
+- **[DOC-09 §4] missing carry fields.** Permanent rows (header/body caps, initial SSRF, ERR-008, 401/403, 404/410, 418/451, other 4xx) now state the `consecutive_failures` disposition (left unchanged, [R-112]) and, where missing, the `http_status` recording; hop rows now state target-never-fetched / no URL Record [R-062] / `redirect_chain` [R-133]; success rows state the [T-2] clearing/reset; both once-gate PERMANENT conversions (ERR-013 decode row, ERR-003 transport row) now state `last_error_class` + `next_attempt_mono=NULL`.
+- **[DOC-09 §4] row-order disclaimers.** Rows 142–143 (missing `Location`; 300) sat below the gate/politeness rows with no disclaimer, so a first-match reader classified a doubly-failing 300 ERR-011 where [R-132]/[AC-183] require the gate's class. Both rows now carry the row-136-style caveat. The ERR-011 taxonomy row now states the full four-gate precedence (gates → loop/cap → politeness), not only the ERR-015 carve-out.
+- **[R-111] `now` basis ([DOC-08 §4]).** The bare `now` in `max(computed, now + 1000 × Retry-After)` was never defined while `computed` was anchored at dispatch; defined as the response-receipt instant (the same `now` [DOC-13 §3] uses), so the host window and the per-URL timer cannot diverge by a fetch duration.
+
+### Acceptance-criteria fixes ([DOC-17])
+
+- **[AC-078] retired as a duplicate of [AC-008]** (identical [CFG-006]=2/[CFG-005]=20, 5×ST-100 fixture and assertion — the pattern that forced the AC-037 retirement). Tombstone retained; [AC-008]/[AC-100] citations updated.
+- **New criteria for previously uncovered requirements:** [AC-184] ERR-012 landing; [AC-185] priority formula + [CFG-031] manual boosts ([FR-013]); [AC-186] [CFG-011]/[CFG-022]–[CFG-024] parameterisation; [AC-187] Effective Delay max formula ([FR-032]); [AC-188] log redaction ([NFR-016]). [FR-030] single-flight INITIAL acquisition folded into [AC-019]; [AC-150] extended with the [CFG-015] upper bound and the [FR-022] timeout-class enumeration ([CFG-012] previously cited by no criterion). Citation-only gaps closed: [FR-001]/[FR-002]→[AC-002], [FR-024]→[AC-022], [FR-040]→[AC-040], [FR-044]/[FR-045]→[AC-041], [FR-043]→[AC-042], [INV-2]/[T-3]→[AC-031], [FR-032]→[AC-014].
+- **Explicit waivers ([DOC-17] preamble).** Reference-hardware capacity targets ([NFR-001]/[NFR-002]/[NFR-003]) and operator knobs ([CFG-032]/[CFG-045]/[CFG-046]) carry no criterion by design and now say so; G/NG/P/DEC families are rationale, not criteria.
+- **[AC-144] count.** 179 defined criteria (001–188 minus eleven retired numbers; AC-165 and AC-078 tombstones counted as defined). [AC-077]/[AC-079] counting-set restatements collapsed to the [FR-005] formula (drift risk, no semantic change).
+
+### Glossary / README / hygiene fixes
+
+- **Glossary renames ([DOC-00]).** **Robots Group** → **Robots Group (UA group)** (the form the normative text uses); **Suspicious Host (flag)** gains its used form ("a Host with the flag set is a *suspicious host*"). New entry: **terminal-success** (the ST-140 synonym [FR-051]/[R-052] use).
+- **README.** DOC-18 described as "KB revision history; normative entries cited by R-000" (was "KB revision history", contradicting R-000); the Operations band now runs AC-050–AC-188; the intro notes the `tests/` suite and `verify_spec_test.md` companion exist.
+- **Changelog hygiene.** Superseded-text banner added (the v1.34.0 megablock preserves verbatim bullets that later entries corrected; later entries govern). The 1.0.0 heading's date (2026-02-23) corrected to 2026-08-23 (initial commit `15275d8`). Release tags to be applied for v1.45.0 onward (earlier versions predate tagging).
+- **Repo hygiene.** `.commandcode/` (local agent settings, incl. shell-permission rules) untracked and gitignored; `*.log`, `.venv/`, `.DS_Store` ignore rules added preemptively. Test caches were already untracked.
+
+### Test-suite fixes
+
+- **New guards** (`tests/test_v149_review_guards.py`) pin this pass's fixes.
+- **`verify_spec_test.md` duplication removed.** The 316 KB mirror (a third copy of DOC-17 + tests, the largest recurring drift class in the log) is deleted; its unique content was mechanical restatement of normative rows, and `tests/` already pins every invariant. Guard tests were repointed at DOC-17/`spec/` (mirror-only assertions dropped: the covered-set detector, row-number pins, dup-block/no-encroachment checks).
+- **Stale pins updated:** `test_consistency_guards` (174/173 counts, verify reads), `test_ac_verification` (174→179 defined, 173→177 live), `test_ac_numbering_gaps_documented` (retired set gains 78), `test_v146/147/148` (verify-mirror assertions), `test_ac036`/`test_no_false_50case_claim`/`test_table_cell_counts` (verify legs), and the eight verify-coupled `.sh` scripts (spec legs only; tests whose sole subject was the mirror — AC-151/155/159/165/166 mirror sections — deleted).
+
+### Deliberately not changed
+
+- No default, range (except the newly-stated [CFG-015] maximum, which no conforming config could exceed), transition, landing, or formula outcome changed for any previously-defined case: the seconds/day inventory split, ERR-009 cell, carve-outs, and `due_at_mono` standing rule restate what [DOC-07 §2], [DOC-08 §2.2] and [DOC-13 §1] already required; [AC-078]'s retirement removes a duplicate, not coverage. All twenty `version:` frontmatter fields and the KB version move from 1.48.0 to 1.49.0.
 
 ## 1.48.0 — 2026-12-14 (review pass: consistency, unambiguity, correctness, completeness, efficiency, effectiveness)
 
@@ -3336,6 +3390,6 @@ defects found in a full cross-reference audit of v1.0.0.
 
 - KB version 1.0.0 → 1.1.0; all touched documents bumped accordingly.
 
-## 1.0.0 — 2026-02-23
+## 1.0.0 — 2026-08-23
 
 Initial approved draft.

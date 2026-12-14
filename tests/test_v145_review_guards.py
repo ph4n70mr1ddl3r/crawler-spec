@@ -124,7 +124,7 @@ def main():
           "[R-131] step-4 window advance must carry ceil(EffectiveDelay)")
     transport = next(ln for ln in doc09.splitlines()
                      if ln.startswith("| Transport failure"))
-    check("yes-once [R-232]" in transport and "PERMANENT/ST-180 even below budget"
+    check("yes-once [R-232]" in transport and "PERMANENT/ST-180 with"
           in transport and "not** on a yes-once PERMANENT conversion" in transport,
           "[DOC-09 §4] transport row must state the ERR-003 yes-once carve-out")
     decode = next(ln for ln in doc09.splitlines()

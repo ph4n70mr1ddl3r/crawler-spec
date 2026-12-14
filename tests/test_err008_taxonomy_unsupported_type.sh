@@ -103,8 +103,8 @@ else
 fi
 
 # 3. normative anchor: DOC-09 §4 200-299 success vs ERR-008 rows
-if grep -Fq '| 200–299, HTML type or type in the effective allowed list [R-143] | success | store payload [FR-043] → ST-130 |' "$DOC09" \
-   && grep -Fq "| 200–299, non-HTML type outside the effective allowed list [R-143] (e.g. any non-HTML type when [CFG-028]=false) | permanent | payload discarded [FR-041] → ST-180 with \`urls.last_error_class='ERR-008'\` and \`urls.next_attempt_mono=NULL\` [DOC-13 §1], never success/ST-130 [AC-109] |" "$DOC09"; then
+if grep -Fq '| 200–299, HTML type or type in the effective allowed list [R-143] | success | store payload [FR-043] → ST-130; Host `consecutive_failures` reset to 0, `last_error_class` cleared, `next_attempt_mono=NULL` per [T-2] [R-112], [R-231] |' "$DOC09" \
+   && grep -Fq "| 200–299, non-HTML type outside the effective allowed list [R-143] (e.g. any non-HTML type when [CFG-028]=false) | permanent | payload discarded [FR-041] → ST-180 with \`urls.last_error_class='ERR-008'\` and \`urls.next_attempt_mono=NULL\` [DOC-13 §1], never success/ST-130 [AC-109]; Host \`consecutive_failures\` left unchanged (a PERMANENT outcome) [R-112] |" "$DOC09"; then
   note "PASS  DOC-09 §4 200-299 in-list ST-130 vs out-of-list ERR-008 rows"
 else
   note "FAIL  DOC-09 §4 200-299 row anchor missing"

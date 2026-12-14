@@ -1,7 +1,7 @@
 ---
 id: DOC-00
 title: Glossary and Controlled Vocabulary
-version: 1.48.0
+version: 1.49.0
 ---
 
 # Glossary
@@ -23,7 +23,7 @@ qualified term (e.g., "fetch-timeout" vs "total-timeout").
 | **Frontier** | The ordered collection of discovered URLs pending fetch. |
 | **Host** | A `(scheme, hostname, port)` triple. The port component is the *effective* port: the URL's explicit port if present, else the scheme default (80 for `http`, 443 for `https`) — so two spellings of one Host (`http://h/` and `http://h:80/`) share a single Host key ([DOC-06 §2] strips only default ports from identities). `host_key` is formed from a normalized identity by re-inserting the scheme default port when the identity carries none; its serialized form (the `hosts.host_key` primary key, [DOC-11 §1]) is `scheme://hostname:port` — lowercase scheme and hostname, the effective port in decimal, and IPv6 literals bracketed (e.g. `https://[2001:db8::1]:443`). |
 | **Referring Host** | For a redirect hop refused for SSRF/egress reasons ([ERR-004], [R-402]): the Host of the redirecting hop that supplied the offending `Location` — which may be an intermediate hop, not necessarily the chain's source identity. On an initial fetch (no redirecting hop) no referring Host exists. |
-| **Suspicious Host (flag)** | The boolean `hosts.suspicious` flag ([DOC-11 §1]): set to `true` on the referring Host of an [ERR-004] redirect-hop refusal [R-402]; never set on an initial-fetch block (no referring hop exists, and the blocked Host itself is not flagged); permanent until manually cleared by the operator — no success, reset, or retention rule clears it [R-402]. |
+| **Suspicious Host (flag)** | The boolean `hosts.suspicious` flag ([DOC-11 §1]): set to `true` on the referring Host of an [ERR-004] redirect-hop refusal [R-402]; never set on an initial-fetch block (no referring host exists, and the blocked Host itself is not flagged); permanent until manually cleared by the operator — no success, reset, or retention rule clears it [R-402]. A Host with the flag set is a *suspicious host*. |
 | **Page-level Nofollow** | A `nofollow` directive in the page's `meta[name=robots]` content ([FR-045]): it applies to the whole page and suppresses ingestion of all anchor-derived candidates from that page. Distinct from anchor `rel=nofollow` ([R-155]), which suppresses only that anchor's candidate. |
 | **Registrable Domain** | The effective top-level domain plus one label (eTLD+1), computed with the Public Suffix List. For a Host that is an IP literal, the Registrable Domain is the canonical literal string itself [R-003]. |
 | **Page** | One `pages` row: a successfully transferred response body persisted per Run, content-deduplicated by SHA-256 [DOC-11]. A redirect chain that completes at a final target transferred one body but persists **two** Page rows — one for the source identity and one for the final target [R-062], [T-2]; a `304` UNCHANGED outcome transfers no body and reuses the stored payload's hash for its Page row [R-121]. |
@@ -54,6 +54,7 @@ qualified term (e.g., "fetch-timeout" vs "total-timeout").
 | **Retry Budget** | Max fetch attempts per **attempt cycle** of a URL identity (initial attempt included) — not per identity lifetime: `attempts` resets to 0 when the record leaves ST-140 for ST-100 (recrawl or rediscovery refresh [R-052]) or is operator-reset from ST-180 [DOC-13 §4], and a redirect final-target upsert's fetch does not consume the target's own `attempts` [R-062]. |
 | **Attempt cycle** | The span from `attempts`=0 at ST-100 admission (creation, recrawl/rediscovery promotion, operator reset) through the dispatches and retries until the record completes (ST-130/ST-140), dies (ST-180) or is excluded (ST-190). The once-retried gate [R-232] and the recrawl generation bound [NFR-004] are scoped per attempt cycle. **Canonical term**: where a rule could be read per attempt cycle or per fetch cycle, the attempt-cycle reading governs — **Fetch cycle** (below) is a synonym, never a second scope. |
 | **HTML type** | A response media type of `text/html` or `application/xhtml+xml` [R-143] — stored and parsed as HTML regardless of [CFG-028]; all other types are non-HTML (stored iff in the effective allowed list, never parsed) [DEC-006]. |
+| **terminal-success** | Synonym for the ST-140 (DONE) state — the fetch cycle's successful completion ([FR-051], [R-052]); the record may later be re-admitted to ST-100 by recrawl or rediscovery refresh, which is a new attempt cycle, not a continuation.
 | **One-shot record** | A URL Record in ST-140 with `due_at_mono`=NULL — fetched once per attempt cycle because [CFG-025]=0 or its last success carried `Cache-Control: no-store` [R-221]; it re-enters ST-100 only via a rediscovery refresh ([CFG-021]=true) [FR-051], never via a recrawl due time. ("Fetch cycle" in [FR-050]/[NFR-004] means this attempt cycle.) |
 | **Fetch cycle** | Synonym for **Attempt cycle** (above): the span from `attempts`=0 at ST-100 admission through completion (ST-130/ST-140), death (ST-180) or exclusion (ST-190). Used in [FR-050] and [NFR-004]'s one-shot bound ("at most once per fetch cycle"), in the ST-140 gloss [DOC-07 §1] ("Fetch cycle complete"), and in the one-shot acceptance criteria [AC-072], [AC-086], [AC-135]. Where the two terms could diverge, **Attempt cycle is canonical** (the [R-232] gate and the [NFR-004] generation bound are stated per attempt cycle); "fetch cycle" never denotes a different span. |
 | **Backoff** | Exponentially increasing delay applied after failed fetches to a Host [DOC-08 §4]. Distinct from the per-URL retry delay [DOC-13 §3]; both MAY apply simultaneously [R-230]. |
@@ -73,7 +74,7 @@ qualified term (e.g., "fetch-timeout" vs "total-timeout").
 | Term | Definition |
 |------|------------|
 | **UA Token** | The crawler's product token sent in `User-Agent`, e.g. `SpecBot/1.0 (+https://example.com/bot)`. |
-| **Robots Group** | A `User-agent:` group in robots.txt applicable to UA Token, per [RFC 9309]. |
+| **Robots Group (UA group)** | A `User-agent:` group in robots.txt applicable to UA Token, per [RFC 9309]. |
 | **Run** | One execution of the crawl job, identified by monotonic `run_id`. Survives restart as a record. |
 | **Downstream Consumer** | The external reader of the crawl output: read-only SQL over the Metadata Store plus file reads over the Content Store [DOC-11 §4]. |
 | **Operator** | The human who configures, starts/stops, and administers the Crawler Instance (seed injection, DEAD reset, drain) [DOC-01]. |

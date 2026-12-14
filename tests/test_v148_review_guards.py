@@ -142,8 +142,7 @@ def test_err004_full_reject_list_everywhere():
     full [R-400] enumeration incl. unwrapping (fail-closed)."""
     doc13 = _read("14-error-taxonomy-and-retry.md")
     ac = _read("18-acceptance-criteria.md")
-    verify = (ROOT / "verify_spec_test.md").read_text()
-    for name, text in (("DOC-13", doc13), ("DOC-17", ac), ("verify", verify)):
+    for name, text in (("DOC-13", doc13), ("DOC-17", ac)):
         for frag in ("198.18.0.0/15", "240.0.0.0/4", "192.0.0.0/24",
                      "6to4", "NAT64", "::ffff:0:0/96"):
             assert frag in text, f"{name} missing {frag}"
@@ -230,8 +229,7 @@ def test_ac079_ac126_promotion_then_exclude():
     assert "moves the ST-150 record to ST-190" not in ac
     assert "moves the remaining ST-150 record to ST-190" not in ac
     assert "decrements when ST-100/ST-150 records complete" not in ac
-    verify = (ROOT / "verify_spec_test.md").read_text()
-    assert "decrements when ST-100/ST-150 records complete" not in verify
+
 
 
 def test_ac127_ac128_fixture_arithmetic():
@@ -263,19 +261,17 @@ def test_ac165_tombstone_and_ac122_chain():
 
 
 def test_verify_count_and_multiplier_phrasing():
-    """verify's AC-144 section must state 174 through AC-183; no live
+    """AC-144 must state 179 through AC-188; no live
     text may cap the interval at 4×base (multiplier, before jitter)."""
-    verify = (ROOT / "verify_spec_test.md").read_text()
     ac = _read("18-acceptance-criteria.md")
-    assert "174 defined criteria" in verify
-    assert "173 defined criteria" not in verify
-    for name, text in (("DOC-17", ac), ("verify", verify)):
+    assert "179 defined criteria" in ac
+    assert "173 defined criteria" not in ac
+    for name, text in (("DOC-17", ac),):
         assert "stays at 4×base" not in text, name
         assert "up to 4 × base" not in text, name
         assert "doubles the interval up to 4 × [CFG-025]" not in text, name
     assert "next_allowed_fetch_at)" not in ac
-    assert "next_allowed_fetch_at)" not in verify
-
+    
 
 def main():
     test_r111_computed_anchored_at_dispatch()

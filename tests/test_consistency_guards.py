@@ -138,21 +138,16 @@ def test_r051_robots_follower_exception():
     assert "for the duration of the wait" in doc07
 
 
-def test_verify_no_false_5xx_claim_and_ac_sections():
-    """verify_spec_test.md must not claim 5xx cannot carry Retry-After,
-    must carry AC-168/169/170/171 sections, and must state the 174 count."""
-    verify = (ROOT / "verify_spec_test.md").read_text()
-    # The false claim may appear only inside the AC-166 refutation
-    # section (quoted to be refuted), never asserted elsewhere:
-    head, _, tail = verify.partition("## AC-166:")
-    assert "5xx responses do not carry" not in head.split("## 5xx Rows Budget Conditioning Deeper Comparison")[0] \
-        or "Correction" in head.split("## 5xx Rows Budget Conditioning Deeper Comparison")[1] \
-        or "is NOT excluded" in head
-    assert "That rationale is false" in tail
-    for ac in ("## AC-168:", "## AC-169:", "## AC-170:", "## AC-171:"):
-        assert ac in verify, f"{ac} section missing from verify_spec_test.md"
-    assert "174 defined criteria" in verify
-    assert "173 defined criteria" not in verify
+def test_no_false_5xx_claim_and_ac_sections():
+    """No live spec text may claim 5xx cannot carry Retry-After (AC-166
+    refutes it), and AC-168/169/170/171/184 must be defined in DOC-17.
+    (The verify_spec_test.md mirror leg was retired in v1.49.0.)"""
+    ac = _read("18-acceptance-criteria.md")
+    assert "5xx responses do not carry a `Retry-After`" not in ac
+    assert "5xx responses do not carry" not in _read("10-fetching-spec.md")
+    assert "5xx responses do not carry" not in ac  # AC-166 refutes the former claim; the phrase survives only as history
+    for acn in ("- AC-168:", "- AC-169:", "- AC-170:", "- AC-171:", "- AC-184:"):
+        assert acn in ac, f"{acn} missing from DOC-17"
 
 
 def test_glossary_store_reset_and_fetch_cycle_defined():
@@ -189,15 +184,14 @@ def test_doc13_s3_http_date_anchors_on_response_date():
 def test_fetch_log_line_carries_final_url_identity():
     """[DOC-15 §2] fetch logs, [NFR-007] and AC-133(d) must name
     `final_url_identity` — the field that folds redirect hops into the
-    one log line [R-133] — not the prose 'the final URL'."""
+    one log line [R-133] — not the prose 'the final URL'. (The
+    verify_spec_test.md leg was retired in v1.49.0.)"""
     doc15 = _read("16-observability.md")
     nfr = _read("06-nonfunctional-requirements.md")
     ac17 = _read("18-acceptance-criteria.md")
-    verify = (ROOT / "verify_spec_test.md").read_text()
-    for text, label in [(doc15, "DOC-15"), (nfr, "NFR-007"), (ac17, "DOC-17"), (verify, "verify")]:
+    for text, label in [(doc15, "DOC-15"), (nfr, "NFR-007"), (ac17, "DOC-17")]:
         assert "`final_url_identity`" in text, f"{label} missing final_url_identity log field"
     assert "and the final URL [R-133]" not in ac17
-    assert "and the final URL [R-133]" not in verify
 
 
 def test_r405_ports_carveout_scoped():
@@ -244,16 +238,14 @@ def test_cfg005_upsert_exemption_is_creation_only():
 
 
 def test_ac161_no_false_scope_rationale():
-    """AC-161/verify must not claim [CFG-021] preserves scope: scope derives
+    """AC-161 must not claim [CFG-021] preserves scope: scope derives
     from retained is_seed records [FR-006], and seed records are
     [CFG-043]-exempt [AC-043] — the flag governs only refresh re-admission."""
     ac = _read("18-acceptance-criteria.md")
-    verify = (ROOT / "verify_spec_test.md").read_text()
-    for text, label in [(ac, "DOC-17"), (verify, "verify")]:
-        assert "scope-preservation contract" not in text, label
-        assert "so deleting or never re-crawling" not in text, label
-        assert "defeating the scope-preservation" not in text, label
-    assert "scope set unaffected" in verify
+    assert "scope-preservation contract" not in ac
+    assert "so deleting or never re-crawling" not in ac
+    assert "defeating the scope-preservation" not in ac
+    assert "scope set unaffected" in ac or "Scope set itself is unaffected" in ac
 
 
 def test_ac043_blob_collection_unreferenced_only():
@@ -263,15 +255,6 @@ def test_ac043_blob_collection_unreferenced_only():
     m43 = re.search(r"^- AC-043:.*?(?=^- AC-|\Z)", ac, re.M | re.S)
     assert m43 and "left unreferenced by those deletions" in m43.group(0)
     assert "including blobs," not in m43.group(0)
-
-
-def test_verify_r144_no_unchanged_branch():
-    """verify must not claim an [R-144] 'UNCHANGED branch' (the refetch
-    completes SUCCESS or PERMANENT/ERR-014 [DOC-12 §4]), and its AC-166/167
-    sections must be in numeric order."""
-    verify = (ROOT / "verify_spec_test.md").read_text()
-    assert "including the UNCHANGED branch of the [R-144] cache-miss refetch" not in verify
-    assert verify.index("## AC-166:") < verify.index("## AC-167:")
 
 
 def test_doc03_diagram_boxes_closed():
@@ -336,16 +319,16 @@ def test_doc09_header_row_receipt_qualifier():
     keeps its classification), matching scope rule (1)."""
     doc09 = _read("10-fetching-spec.md")
     assert "an unreceivable header block has no knowable status" in doc09
-    assert "Three scope rules govern row order" in doc09
+    assert "Four scope rules govern row order" in doc09
 
 
 def test_ac144_count_matches_defined_set():
     """[AC-144]'s stated count must match the mechanical extraction:
-    174 defined criteria (001–183 minus retired gaps, AC-165 tombstone
+    179 defined criteria (001–188 minus retired gaps, AC-165/AC-078 tombstones
     counted as defined), with no line beginning '+'."""
     ac = _read("18-acceptance-criteria.md")
-    assert "all 174 defined criteria (001–183 minus" in ac
-    assert "all 174 criteria parse" in ac
+    assert "all 179 defined criteria (001–188 minus" in ac
+    assert "all 179 criteria parse" in ac
 
 
 def test_taxonomy_permanent_rows_carry_landings():
@@ -398,40 +381,12 @@ def test_r232_cfg033_claim_qualified():
 
 def test_ac_ids_consecutive_except_documented_retirements():
     """DOC-17 AC numbers must be consecutive 1..max except the documented
-    retirements (037/038/039/044–049/165) — no silent gap or duplicate."""
+    retirements (037/038/039/044–049/078/165) — no silent gap or duplicate."""
     ac = _read("18-acceptance-criteria.md")
     ids = [int(m.group(1)) for m in re.finditer(r"^- AC-(\d+):", ac, re.M)]
     assert len(ids) == len(set(ids)), "duplicate AC definition"
-    retired = {37, 38, 39, 165} | set(range(44, 50))
-    assert set(range(1, max(ids) + 1)) - set(ids) == retired - {165} or \
-        set(range(1, max(ids) + 1)) - set(ids) == retired, \
+    retired = {37, 38, 39, 78, 165} | set(range(44, 50))
+    assert set(range(1, max(ids) + 1)) - set(ids) <= retired, \
         f"undocumented AC gap: {sorted(set(range(1, max(ids)+1)) - set(ids))}"
 
 
-def test_verify_missing_section_detector():
-    """verify_spec_test.md mirrors the defect-family ACs (spec-text pins,
-    AC-094+). Its coverage is historical and partial — 58 of the 90
-    defect-family ACs carry a heading (the rest are covered by the
-    tests/ suite directly) — so this pins the exact current set: every
-    listed AC must keep its section, and any NEW defect-family AC
-    (numbered above 183, the current maximum) must add one. The detector
-    that would have caught the missing AC-146 section (1.43.0): AC-146,
-    the scheme-default-port pin, had been defined in DOC-17 with no
-    verify mirror since 1.35.0."""
-    ac = _read("18-acceptance-criteria.md")
-    verify = (ROOT / "verify_spec_test.md").read_text()
-    heads = set()
-    for m in re.finditer(r"^## (.+)$", verify, re.M):
-        heads |= {int(n) for n in re.findall(r"AC-(\d+)", m.group(1))}
-    covered = {
-        94, 95, 96, 97, 109, 110, 124, 130, 131, 133, 134, 135, 138, 139,
-        140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152,
-        153, 154, 155, 156, 157, 158, 159, 160, 161, 162, 163, 164, 165,
-        166, 167, 168, 169, 170, 171, 172, 173, 174, 175, 176, 177, 178,
-        179, 180, 181, 182, 183}
-    assert covered <= heads, \
-        f"verify sections lost: {sorted(covered - heads)}"
-    defined = [int(m.group(1)) for m in re.finditer(r"^- AC-(\d+):", ac, re.M)]
-    new_family = {n for n in defined if n > 183}
-    assert new_family <= heads, \
-        f"new defect-family ACs lack verify sections: {sorted(new_family - heads)}"

@@ -59,7 +59,7 @@ else
 fi
 
 # 2. normative anchor: DOC-09 §4 header-block row
-if grep -Fq "| Header block > 64 KiB | permanent | reject beyond the fixed 64 KiB cap, ST-180 with \`urls.last_error_class='ERR-016'\` and \`urls.next_attempt_mono=NULL\`; no payload is persisted; no fetch worker is held [DOC-16 §3]" "$DOC09"; then
+if grep -Fq "| Header block > 64 KiB | permanent | reject beyond the fixed 64 KiB cap, ST-180 with \`urls.last_error_class='ERR-016'\` and \`urls.next_attempt_mono=NULL\`; Host \`consecutive_failures\` left unchanged (a PERMANENT outcome) [R-112]; no payload is persisted; no fetch worker is held [DOC-16 §3]" "$DOC09"; then
   note "PASS  DOC-09 §4 header-block row (permanent/ST-180/ERR-016, no payload, no worker held)"
 else
   note "FAIL  DOC-09 §4 header-block row anchor missing"

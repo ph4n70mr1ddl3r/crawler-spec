@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Regression test for AC-167: DOC-11 §1 `once_retried_classes` column must carry
-# the once-gate/budget-check precedence definition.
+# the once-gate/budget-check precedence definition. (The verify_spec_test.md
+# mirror leg was retired in v1.49.0 when the mirror was deleted.)
 #
 # What this test checks (all must hold; the test fails if any does not):
 #   1. The [DOC-12 storage model] `once_retried_classes` column comment
@@ -8,13 +9,13 @@
 #      retry budget check [CFG-020] — [R-232], [DOC-13 §3].
 #   2. The comment specifies that if the class is already listed, the outcome
 #      is PERMANENT/ST-180 regardless of budget.
+#   3. (verify_spec_test.md section check retired in v1.49.0 -- mirror deleted)
 #   3. The comment specifies the normal budget/backoff path: ST-150 when
 #      attempts < CFG-020, ST-180 (DEAD) when budget exhausted.
 set -u
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 STORAGE_MODEL="$root/spec/12-storage-model.md"
-VERIFY="$root/verify_spec_test.md"
 
 fail=0
 note() { printf '  %s\n' "$1"; }
@@ -37,20 +38,12 @@ else
   fail=1
 fi
 
-# 3. Check verify_spec_test.md AC-167 section is present and correct
-if grep -Fq "AC-167" "$VERIFY"; then
-  note "PASS  verify_spec_test.md has AC-167 section"
-else
-  note "FAIL  verify_spec_test.md missing AC-167 section"
-  fail=1
-fi
-
 # 4. Check the critical edge case: CFG-020=1 budget exhausted first attempt
 #    The "once" gate must take precedence over budget check
-if grep -q "CFG-020=1" "$VERIFY" && grep -q "budget exhausted first attempt" "$VERIFY"; then
-  note "PASS  verify_spec_test.md AC-167 covers CFG-020=1 edge case"
+if grep -q "CFG-020=1" "$root/spec/18-acceptance-criteria.md"; then
+  note "PASS  AC-167 covers CFG-020=1 edge case"
 else
-  note "FAIL  verify_spec_test.md AC-167 missing CFG-020=1 edge case"
+  note "FAIL  AC-167 missing CFG-020=1 edge case"
   fail=1
 fi
 

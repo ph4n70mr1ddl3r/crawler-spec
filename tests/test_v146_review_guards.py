@@ -11,7 +11,7 @@ acceptance criteria that restate it):
    upsert [R-062] is exempt from the enqueue check and may transiently
    push the total above the cap (bounded by in-flight chains), after
    which the created record counts like any other [AC-076]. [AC-124]
-   (and its `verify_spec_test.md` mirror) now state the enqueue-check
+   now states the enqueue-check
    formulation instead.
 
 2. The 304 recrawl multiplier was restated as "capped at 4 × base" /
@@ -39,12 +39,10 @@ def test_ac124_no_blanket_never_exceeds_cfg005():
     """AC-124 must not restate the dropped 'never exceeds [CFG-005]'
     blanket: upserts may transiently exceed the cap [FR-005(1)(A)]."""
     ac = _read("18-acceptance-criteria.md")
-    verify = (ROOT / "verify_spec_test.md").read_text()
-    for name, text in (("DOC-17", ac), ("verify_spec_test.md", verify)):
-        assert "never exceeds [CFG-005]" not in text, name
-    # the corrected formulation is present in both texts
+    assert "never exceeds [CFG-005]" not in ac
+    # the corrected formulation is present in the spec text
     frag = "may transiently push the total above [CFG-005]"
-    assert frag in ac and frag in verify
+    assert frag in ac
     assert "counts like any other non-EXCLUDED record toward subsequent enqueue checks" in ac
 
 
@@ -52,14 +50,11 @@ def test_multiplier_cap_is_before_jitter_everywhere():
     """The 304 multiplier cap binds the multiplier before jitter
     ([DOC-12 §4]); no live text may cap the interval at 4 × base."""
     ac = _read("18-acceptance-criteria.md")
-    verify = (ROOT / "verify_spec_test.md").read_text()
     storage = _read("12-storage-model.md")
-    for name, text in (("DOC-17", ac), ("verify_spec_test.md", verify)):
-        assert "capped at 4 × base" not in text, name
-        assert "capped at 4 × [CFG-025]" not in text, name
-        assert "capped at 4×base" not in text, name
+    assert "capped at 4 × base" not in ac
+    assert "capped at 4 × [CFG-025]" not in ac
+    assert "capped at 4×base" not in ac
     assert "multiplier capped at 4, before jitter" in ac
-    assert "multiplier capped at 4, before jitter" in verify
     assert "multiplier capped at 4, before jitter" in storage
 
 

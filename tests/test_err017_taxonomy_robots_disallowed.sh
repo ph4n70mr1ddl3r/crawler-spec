@@ -79,7 +79,7 @@ note() { printf '  %s\n' "$1"; }
 echo "== ERR-017 taxonomy robots-disallowed regression test (AC-176) =="
 
 # 1. normative anchor: R-131 DISALLOW hop refusal
-if grep -Fq "A hop target that fails the target Host's robots gate terminates the chain identically to [R-030]: outcome PERMANENT, error_class ERR-017, source URL → ST-180 with \`urls.last_error_class='ERR-017'\` and \`urls.next_attempt_mono=NULL\`, target never fetched, hop recorded in \`redirect_chain\`." "$DOC09"; then
+if grep -Fq "chain terminates at that hop; source → ST-180 with \`urls.last_error_class='ERR-017'\` and \`urls.next_attempt_mono=NULL\` [R-131]; target never fetched, no URL Record created for the unfetched target [R-062], refused hop recorded in \`redirect_chain\` [R-133]; Host \`consecutive_failures\` left unchanged (a PERMANENT outcome) [R-112]; do NOT apply this row to an UNKNOWN verdict — the next row governs it [AC-123]" "$DOC09"; then
   note "PASS  R-131 DISALLOW hop refusal (terminate/PERMANENT/ERR-017/ST-180/no fetch/redirect_chain)"
 else
   note "FAIL  R-131 DISALLOW anchor missing"
@@ -140,7 +140,7 @@ else
 fi
 
 # 8. normative anchor: DOC-09 §4 DISALLOW row scoped away from UNKNOWN
-if grep -Fq "| 3xx hop blocked by target Host robots (verdict DISALLOW) | permanent | chain terminates at that hop; source → ST-180 with \`urls.last_error_class='ERR-017'\` and \`urls.next_attempt_mono=NULL\` [R-131]; do NOT apply this row to an UNKNOWN verdict — the next row governs it [AC-123] |" "$DOC09"; then
+if grep -Fq "| 3xx hop blocked by target Host robots (verdict DISALLOW) | permanent | chain terminates at that hop; source → ST-180 with \`urls.last_error_class='ERR-017'\` and \`urls.next_attempt_mono=NULL\` [R-131]; target never fetched, no URL Record created for the unfetched target [R-062], refused hop recorded in \`redirect_chain\` [R-133]; Host \`consecutive_failures\` left unchanged (a PERMANENT outcome) [R-112]; do NOT apply this row to an UNKNOWN verdict — the next row governs it [AC-123] |" "$DOC09"; then
   note "PASS  DOC-09 §4 DISALLOW row (UNKNOWN explicitly excluded) anchor present"
 else
   note "FAIL  DOC-09 §4 DISALLOW-row anchor missing"

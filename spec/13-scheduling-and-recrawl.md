@@ -1,7 +1,7 @@
 ---
 id: DOC-12
 title: Scheduling, Priority, and Recrawl
-version: 1.48.0
+version: 1.49.0
 ---
 
 # Scheduling and Recrawl
@@ -80,10 +80,14 @@ loop:
       // (e) is not a wait condition — see below
   pick c = highest-priority gate-passing candidate (ties: lexicographically smallest identity)
   if gate [FR-011](e) fails for c:              // registrable-domain cap [FR-005]
-      move c → ST-190/CAP_REACHED               // exclusion, not deferral
+      move c → ST-190/CAP_REACHED               // exclusion, not deferral;
+                                            // clears due_at_mono and next_attempt_mono
+                                            // ([DOC-07 §2] exception (1))
       continue                                  // re-select without waiting;
-                                                 // terminates — ST-190 is terminal, so
-                                                 // each exclusion shrinks the candidate set
+                                                 // terminates — ST-190 leaves candidacy
+                                                 // (scheduling-terminal; the [R-062] upsert
+                                                 // overwrite excepted [DOC-07 §2]), so each
+                                                 // exclusion shrinks the candidate set
   execute dispatch transaction [T-1]
   hand to fetcher worker pool
 ```
@@ -91,8 +95,9 @@ loop:
 Robots verdicts evaluated while scanning for a gate-passing candidate are
 acted on immediately: a due record whose verdict is DISALLOW moves
 ST-100→ST-190/`ROBOTS_DISALLOW` [FR-031] — exclusion, not deferral (same
-termination argument as gate (e): ST-190 is terminal, so each exclusion
-shrinks the candidate set); an UNKNOWN verdict merely removes the record
+termination argument as gate (e): ST-190 leaves candidacy (scheduling-terminal;
+the [R-062] upsert overwrite excepted [DOC-07 §2]), so each exclusion shrinks
+the candidate set); an UNKNOWN verdict merely removes the record
 from candidacy until the verdict changes [R-103], [R-054]. The DISALLOW
 exclusion must happen at verdict-evaluation time: the pseudocode above
 picks only gate-passing candidates, so a never-selected DISALLOW record
@@ -190,7 +195,7 @@ interval_ms     = ceil(1000 × interval_s)  // *_mono timestamps are INT millise
                   // behavior, and it endures across restarts via the URL record persist
                   // store
                   // any full (non-304) 2xx success resets the consecutive_unchanged count
-                  // and the multiplier to base_interval (0/1)
+                  // and the multiplier to base_interval (k=0, multiplier=1)
                   // Retry-After never affects recrawl intervals
 due_at_mono     = fetch_complete_mono + interval_ms
 ```

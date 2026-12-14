@@ -10,7 +10,6 @@
 set -u
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-VERIFY="$root/verify_spec_test.md"
 DOC05="$root/spec/05-functional-requirements.md"
 DOC09="$root/spec/10-fetching-spec.md"
 DOC14="$root/spec/15-configuration.md"

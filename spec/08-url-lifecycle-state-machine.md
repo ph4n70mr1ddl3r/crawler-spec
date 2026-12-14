@@ -1,7 +1,7 @@
 ---
 id: DOC-07
 title: URL Lifecycle State Machine
-version: 1.48.0
+version: 1.49.0
 ---
 
 # URL Lifecycle State Machine

@@ -11,15 +11,13 @@
 #   1. R-111 honors `Retry-After` on 429/503.                         [normative anchor]
 #   2. DOC-13 §3 applies `Retry-After` when present.                  [normative anchor]
 #   3. The DOC-09 §4 `5xx` row honors `Retry-After` on `503`.         [fix]
-#   4. The false claim "5xx responses do not carry a `Retry-After`
-#      header per [R-111]" is gone.                                   [fix]
+#   4. (verify_spec_test.md false-claim check retired in v1.49.0 with the mirror.)
 set -u
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DOC08="$root/spec/09-politeness-and-robots.md"
 DOC09="$root/spec/10-fetching-spec.md"
 DOC13="$root/spec/14-error-taxonomy-and-retry.md"
-VERIFY="$root/verify_spec_test.md"
 
 fail=0
 note() { printf '  %s\n' "$1"; }
@@ -53,22 +51,6 @@ if [ -n "$row" ] && printf '%s' "$row" | grep -Fq '503' \
 else
   note "FAIL  DOC-09 §4 5xx row does not honor Retry-After on 503"
   note "      row seen: ${row:-<none>}"
-  fail=1
-fi
-
-# 4. the false "5xx responses do not carry a Retry-After header" claim is gone
-if grep -Fq '5xx responses do not carry a `Retry-After` header per [R-111]' "$VERIFY"; then
-  note "FAIL  false claim still present in verify_spec_test.md"
-  fail=1
-else
-  note "PASS  false '5xx responses do not carry a Retry-After header per [R-111]' claim removed"
-fi
-
-# 4b. corroboration in verify doc agrees with R-111 on 429/503
-if grep -Fq 'Retry-After` on 429/503' "$VERIFY"; then
-  note "PASS  verify doc cites R-111 as Retry-After on 429/503"
-else
-  note "FAIL  verify doc no longer cites Retry-After on 429/503"
   fail=1
 fi
 

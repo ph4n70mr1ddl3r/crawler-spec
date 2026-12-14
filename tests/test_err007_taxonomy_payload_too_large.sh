@@ -103,7 +103,7 @@ else
 fi
 
 # 4. normative anchor: AC-022 wire and gzip decoded cases abort identically
-if grep -Fq 'Payload of CFG-016+1 bytes aborted mid-stream; nothing persisted for it; ERR-007 recorded. A gzip body whose *decoded* size exceeds [CFG-016] aborts identically (the running byte count is checked during decode) — PERMANENT, ERR-007, no partial payload persisted [R-310].' "$DOC17"; then
+if grep -Fq 'Payload of CFG-016+1 bytes aborted mid-stream; nothing persisted for it; ERR-007 recorded [FR-024]. A gzip body whose *decoded* size exceeds [CFG-016] aborts identically (the running byte count is checked during decode) — PERMANENT, ERR-007, no partial payload persisted [R-310].' "$DOC17"; then
   note "PASS  AC-022 wire + decoded abort anchor"
 else
   note "FAIL  AC-022 anchor missing"

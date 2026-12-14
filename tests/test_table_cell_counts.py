@@ -8,7 +8,7 @@ following plain lines (e.g. DOC-05 NFR-004's list) are legitimate and are
 not flagged: only rows that begin a table row are checked, and a
 continuation line is any line that does not start with '|' following a row.
 
-This checks the strict single-line tables in verify_spec_test.md and
+This checks the strict single-line tables in
 spec/18-acceptance-criteria.md, where every row is one physical line.
 """
 import re
@@ -34,7 +34,7 @@ def _check(path: str) -> list[str]:
 
 
 def main() -> int:
-    bad = _check(str(ROOT / "verify_spec_test.md")) + _check(str(ROOT / "spec" / "18-acceptance-criteria.md"))
+    bad = _check(str(ROOT / "spec" / "18-acceptance-criteria.md"))
     if bad:
         print("FAIL: table rows with wrong cell counts:")
         for b in bad:

@@ -41,7 +41,7 @@ def test_readme_ac_bands_disjoint():
     """[README]'s Operations band must exclude AC-062 (Extraction &
     storage owns it) — the former AC-050–AC-182 range overlapped."""
     readme = _read("README.md")
-    assert "Operations (AC-050–AC-183 except AC-062" in readme
+    assert "Operations (AC-050–AC-188 except AC-062" in readme
     assert "Operations (AC-050–AC-182," not in readme
 
 
@@ -81,11 +81,9 @@ def test_prefix_list_entry_host_normalized():
 
 
 def test_ac183_defined_and_mirrored():
-    """AC-183 must exist in DOC-17 and carry a verify mirror section."""
+    """AC-183 must exist in DOC-17. (The verify-mirror leg was retired in v1.49.0.)"""
     ac = _read("18-acceptance-criteria.md")
-    verify = (ROOT / "verify_spec_test.md").read_text()
     assert "- AC-183:" in ac
-    assert "## AC-183:" in verify
 
 
 def main():

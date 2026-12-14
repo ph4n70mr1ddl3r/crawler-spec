@@ -4,7 +4,7 @@
 History: the vector set was long described as a "50-case" set although
 [DOC-06 §2] enumerates eight cases (a)–(h). The 1.34.0 pass corrected the
 spec ([DOC-06 §2], [AC-001]) but left five present-tense "50-case" claims
-in verify_spec_test.md. Historical narration of the former wording is
+in the verification document. Historical narration of the former wording is
 permitted only when qualified with "former". This test pins that no
 present-tense "50-case" assertion survives in the spec or the verification
 document.
@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parent.parent
 
 def main() -> int:
     bad = []
-    for path in [ROOT / "verify_spec_test.md", ROOT / "spec" / "07-url-model-and-normalization.md",
+    for path in [ROOT / "spec" / "07-url-model-and-normalization.md",
                  ROOT / "spec" / "18-acceptance-criteria.md"]:
         for i, line in enumerate(Path(path).read_text().splitlines(), 1):
             for m in re.finditer(r"50-case", line):

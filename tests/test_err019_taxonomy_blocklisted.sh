@@ -91,7 +91,7 @@ echo "== ERR-019 taxonomy blocklisted regression test (AC-177) =="
 # 1. normative anchor: R-131 URL-blocklist hop refusal
 if grep -Fq 'URL-blocklist check ([CFG-037]: a hop target' "$DOC09" \
    && grep -Fq "outcome PERMANENT, error_class ERR-019, source URL → ST-180 with" "$DOC09" \
-   && grep -Fq "\`urls.last_error_class='ERR-019'\` and \`urls.next_attempt_mono=NULL\`, target never" "$DOC09" \
+   && grep -Fq "\`urls.last_error_class='ERR-019'\` and \`urls.next_attempt_mono=NULL\` [R-131]; target never fetched, no URL Record created" "$DOC09" \
    && grep -Fq 'bypassable by redirects' "$DOC09"; then
   note "PASS  R-131 blocklist hop refusal (terminate/PERMANENT/ERR-019/ST-180/no fetch/not bypassable)"
 else
@@ -147,7 +147,7 @@ else
 fi
 
 # 7. normative anchor: DOC-09 §4 blocklist hop row
-if grep -Fq "| 3xx hop target matches the [CFG-037] blocklist | permanent | chain terminates at that hop; source → ST-180 with \`urls.last_error_class='ERR-019'\` and \`urls.next_attempt_mono=NULL\` [R-131] |" "$DOC09"; then
+if grep -Fq "| 3xx hop target matches the [CFG-037] blocklist | permanent | chain terminates at that hop; source → ST-180 with \`urls.last_error_class='ERR-019'\` and \`urls.next_attempt_mono=NULL\` [R-131]; target never fetched, no URL Record created for the unfetched target [R-062], refused hop recorded in \`redirect_chain\` [R-133]; Host \`consecutive_failures\` left unchanged (a PERMANENT outcome) [R-112] |" "$DOC09"; then
   note "PASS  DOC-09 §4 blocklist hop row anchor present"
 else
   note "FAIL  DOC-09 §4 blocklist-hop-row anchor missing"

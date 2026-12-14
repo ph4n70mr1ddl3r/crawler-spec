@@ -140,10 +140,10 @@ else
 fi
 
 # 6. normative anchor: DOC-09 §4 4xx and 304 classification rows
-if grep -Fq "| 401, 403 | permanent | ST-180 with \`urls.last_error_class='ERR-014'\` and \`urls.next_attempt_mono=NULL\` (status recorded in fetch_events.http_status); do NOT retry |" "$DOC09" \
-   && grep -Fq "| 404, 410 | permanent | ST-180 with \`urls.last_error_class='ERR-014'\` and \`urls.next_attempt_mono=NULL\` |" "$DOC09" \
-   && grep -Fq "| 418, 451 | permanent | ST-180 with \`urls.last_error_class='ERR-014'\` and \`urls.next_attempt_mono=NULL\` |" "$DOC09" \
-   && grep -Fq "| other 4xx | permanent | ST-180 with \`urls.last_error_class='ERR-014'\` and \`urls.next_attempt_mono=NULL\` |" "$DOC09" \
+if grep -Fq "| 401, 403 | permanent | ST-180 with \`urls.last_error_class='ERR-014'\` and \`urls.next_attempt_mono=NULL\` (status recorded in fetch_events.http_status); Host \`consecutive_failures\` left unchanged (a PERMANENT outcome) [R-112]; do NOT retry |" "$DOC09" \
+   && grep -Fq "| 404, 410 | permanent | ST-180 with \`urls.last_error_class='ERR-014'\` and \`urls.next_attempt_mono=NULL\`; Host \`consecutive_failures\` left unchanged (a PERMANENT outcome) [R-112]; status recorded in fetch_events.http_status |" "$DOC09" \
+   && grep -Fq "| 418, 451 | permanent | ST-180 with \`urls.last_error_class='ERR-014'\` and \`urls.next_attempt_mono=NULL\`; Host \`consecutive_failures\` left unchanged (a PERMANENT outcome) [R-112]; status recorded in fetch_events.http_status |" "$DOC09" \
+   && grep -Fq "| other 4xx | permanent | ST-180 with \`urls.last_error_class='ERR-014'\` and \`urls.next_attempt_mono=NULL\`; Host \`consecutive_failures\` left unchanged (a PERMANENT outcome) [R-112]; status recorded in fetch_events.http_status |" "$DOC09" \
    && grep -Fq '| 304 | success-unchanged, or permanent on double-304 cache miss |' "$DOC09"; then
   note "PASS  DOC-09 §4 4xx / 304 rows (permanent ERR-014, 304 split)"
 else

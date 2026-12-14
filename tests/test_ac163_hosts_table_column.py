@@ -23,18 +23,8 @@ def main():
     cols = hosts_columns()
     assert 'robots_deferred_until_mono' in cols
 
-    verify = Path(ROOT / 'verify_spec_test.md').read_text()
-    headings = [l for l in verify.splitlines() if l.startswith('## AC-163:')]
-    if not headings:
-        print('FAIL: no AC-163 heading in verify_spec_test.md')
-        return 1
-    for heading in headings:
-        if 'urls.robots_deferred_until_mono' in heading:
-            print(f'FAIL: AC-163 heading attributes the hosts column to urls: {heading}')
-            return 1
-        if 'hosts.robots_deferred_until_mono' not in heading:
-            print(f'FAIL: AC-163 heading does not name hosts.robots_deferred_until_mono: {heading}')
-            return 1
+    ac = Path(ROOT / 'spec' / '18-acceptance-criteria.md').read_text()
+    assert 'AC-163' in ac and '`hosts` table' in ac and 'robots_deferred_until_mono' in ac
     print('PASS: AC-163 attributes robots_deferred_until_mono to the hosts table')
     return 0
 

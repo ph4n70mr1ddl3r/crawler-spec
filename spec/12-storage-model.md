@@ -1,7 +1,7 @@
 ---
 id: DOC-11
 title: Storage Model
-version: 1.48.0
+version: 1.49.0
 ---
 
 # Storage Model
@@ -9,9 +9,11 @@ version: 1.48.0
 Two stores only [DEC-003]. All timestamps UTC RFC 3339. All monotonic values
 are **milliseconds** on the single counter [DEC-012], [DOC-08 §2.1] (stored as
 integers; an implementation may map to wall-clock offsets at rest). Seconds-
-valued configuration ([CFG-008], [CFG-025], [CFG-027], [CFG-033], [CFG-040],
-[CFG-043], [CFG-044], [CFG-046]) and `Retry-After` delta-seconds are converted
-×1000 at each use site — never compared raw against a `*_mono` column.
+valued configuration ([CFG-008], [CFG-025], [CFG-040], [CFG-044], [CFG-046])
+and `Retry-After` delta-seconds are converted ×1000 at each use site — never
+compared raw against a `*_mono` column. Day-valued retention configuration
+([CFG-027], [CFG-033], [CFG-043]) is consumed as wall-clock days (§6), never
+converted to a monotonic duration.
 
 ## 1. Metadata Store schema (logical)
 
@@ -30,7 +32,7 @@ urls (
   discovered_from   TEXT NULL,            -- parent url_identity
   attempts          INT  NOT NULL DEFAULT 0,
   last_error_class TEXT NULL,          -- error class of the outcome that entered ST-180 [DOC-13 §3], or of a RETRYABLE outcome that landed ST-150 via a redirect-chain upsert onto a pre-existing record [R-062], [AC-084]; cleared by every subsequent successful completion [T-2] (except a [R-062] upsert onto an in-flight {ST-110, ST-120} target record, whose class is left untouched per [R-062]) and by operator reset [DOC-13 §4]; NULL for crash-exhausted ST-180 records [R-060]
-  consecutive_unchanged INT NOT NULL DEFAULT 0,  -- consecutive UNCHANGED 304s [R-121]; the authoritative, restart-enduring tally that drives the [DOC-12 §4] recrawl-interval doubling (multiplier capped at 4, before jitter) [AC-139]; MUST be reset to 0 (and the multiplier back to base_interval, 0/1) by any full (non-304) 2xx SUCCESS completion [DOC-12 §4], [T-2], [AC-139] — without that reset a single 304 leaves the interval doubled for the URL's remaining life
+  consecutive_unchanged INT NOT NULL DEFAULT 0,  -- consecutive UNCHANGED 304s [R-121]; the authoritative, restart-enduring tally that drives the [DOC-12 §4] recrawl-interval doubling (multiplier capped at 4, before jitter) [AC-139]; MUST be reset to 0 (and the multiplier back to base_interval — k=0, multiplier=1) by any full (non-304) 2xx SUCCESS completion [DOC-12 §4], [T-2], [AC-139] — without that reset a single 304 leaves the interval doubled for the URL's remaining life
   next_attempt_mono INT NULL,             -- ST-150 backoff timer: non-NULL ONLY in ST-150 — a backoff timer must not survive outside ST-150 [DOC-12 §1], [AC-085]; NULL in every other state: a budget-exhausted RETRYABLE landing lands ST-180 with next_attempt_mono=NULL [DOC-13 §3], [AC-106] (the ERR-018 hop-abort window floor never lands on a DEAD record [AC-102]), and a crash-exhausted ST-180 carries NULL because no timer was ever installed [R-060], [AC-121]; cleared whenever a record leaves ST-150 — the ST-150→ST-100 promotion [DOC-12 §1], the [R-103] robots-unknown sweep [AC-027], an [R-062] upsert landing outside ST-150 [AC-061(e)], and operator DEAD reset [DOC-13 §4], [AC-053]
   once_retried_classes TEXT NOT NULL DEFAULT '[]', -- JSON array: yes-once error classes [R-232] already retried in the current attempt cycle; cleared when attempts resets to 0. The [R-232] "yes (once)" class check is evaluated FIRST, before the retry budget check [CFG-020] — per [DOC-13 §3] the gate takes absolute precedence: if the class is already listed the outcome is PERMANENT/ST-180 regardless of budget, otherwise the class is appended and the normal budget/backoff path applies.
   due_at_mono       INT NULL,             -- scheduler key component; NULL for one-shot records ([CFG-025]=0, [R-221] no-store) that have no recrawl due time; NULL on every ST-180 landing and on entering ST-190; retained unchanged on an ST-150 landing until promotion overwrites it
@@ -185,10 +187,10 @@ Design point: 10M URL records, 5M blobs, single host. All queries above must use
 
 - The retention job — an in-process maintenance task of the single crawler
   process [DEC-002] — runs every [CFG-046] seconds:
-  - fetch_events older than [CFG-033] days deleted (aggregate metrics
-    preserved separately); [CFG-033]=0 disables this deletion — keep
+  - fetch_events rows whose `ts` < now − [CFG-033]×86400s deleted (aggregate
+    metrics preserved separately); [CFG-033]=0 disables this deletion — keep
     forever [DOC-14];
-  - pages rows whose `fetch_ts` < now − [CFG-027] deleted oldest-first;
+  - pages rows whose `fetch_ts` < now − [CFG-027]×86400s deleted oldest-first;
     [CFG-027]=0 disables page expiry — keep forever ([DOC-14], [NFR-004]);
   - a page_artifacts row MUST be deleted in the sweep once NO remaining
     `pages` row references its `(payload_sha256, final_url_identity)` pair,
@@ -207,8 +209,8 @@ Design point: 10M URL records, 5M blobs, single host. All queries above must use
     deferral streak and `consecutive_failures` history — [NFR-011]). A
     store reset is the only thing that clears them — by definition, not by
     retention.
-  - DEAD/EXCLUDED url records not re-discovered for [CFG-043] days —
-    `last_seen_at` when set, else `updated_at` — deleted; [CFG-043]=0
+  - DEAD/EXCLUDED url records whose retention basis (`last_seen_at` when
+    set, else `updated_at`) is < now − [CFG-043]×86400s deleted; [CFG-043]=0
     disables this deletion — keep forever [DOC-14]. Records with
     `is_seed=true` are exempt: the Crawl Scope set is derived from all URL
     Records carrying that flag [FR-006], so deleting one would silently

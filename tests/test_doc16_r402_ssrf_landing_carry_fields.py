@@ -17,7 +17,7 @@ generic outcome field (`error_class ERR-004`), not the persisted
 Every sibling representation of this landing carries both fields:
 the [DOC-09 §4] SSRF-hop row and initial-fetch row, the [DOC-13 §1]
 ERR-004 row, [FR-021]'s generic permanent-gate landing, and
-verify_spec_test.md's SSRF compliance row. [R-402] is the same
+the corroborating verification rows. [R-402] is the same
 residual-summary defect the preceding bug hunts corrected in
 [DOC-13 §1], the [DOC-09 §4] table, and [R-131] — left in the
 highest-precedence security rule itself, which [R-131] expressly
