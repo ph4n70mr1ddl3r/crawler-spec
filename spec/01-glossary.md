@@ -1,7 +1,7 @@
 ---
 id: DOC-00
 title: Glossary and Controlled Vocabulary
-version: 1.44.0
+version: 1.45.0
 ---
 
 # Glossary
@@ -21,11 +21,14 @@ qualified term (e.g., "fetch-timeout" vs "total-timeout").
 | **URL Record** | The persistent database row representing one unique URL identity and its crawl state. See [DOC-07]. |
 | **URL Identity** | The normalized form of a URL used as its primary key. Defined in [DOC-06]. |
 | **Frontier** | The ordered collection of discovered URLs pending fetch. |
-| **Host** | A `(scheme, hostname, port)` triple. The port component is the *effective* port: the URL's explicit port if present, else the scheme default (80 for `http`, 443 for `https`) — so two spellings of one Host (`http://h/` and `http://h:80/`) share a single Host key ([DOC-06 §2] strips only default ports from identities). `host_key` is formed from a normalized identity by re-inserting the scheme default port when the identity carries none. |
+| **Host** | A `(scheme, hostname, port)` triple. The port component is the *effective* port: the URL's explicit port if present, else the scheme default (80 for `http`, 443 for `https`) — so two spellings of one Host (`http://h/` and `http://h:80/`) share a single Host key ([DOC-06 §2] strips only default ports from identities). `host_key` is formed from a normalized identity by re-inserting the scheme default port when the identity carries none; its serialized form (the `hosts.host_key` primary key, [DOC-11 §1]) is `scheme://hostname:port` — lowercase scheme and hostname, the effective port in decimal, and IPv6 literals bracketed (e.g. `https://[2001:db8::1]:443`). |
+| **Referring Host** | For a redirect hop refused for SSRF/egress reasons ([ERR-004], [R-402]): the Host of the redirecting hop that supplied the offending `Location` — which may be an intermediate hop, not necessarily the chain's source identity. On an initial fetch (no redirecting hop) no referring Host exists. |
+| **Suspicious Host (flag)** | The boolean `hosts.suspicious` flag ([DOC-11 §1]): set to `true` on the referring Host of an [ERR-004] redirect-hop refusal [R-402]; never set on an initial-fetch block (no referring hop exists, and the blocked Host itself is not flagged); permanent until manually cleared by the operator — no success, reset, or retention rule clears it [R-402]. |
+| **Page-level Nofollow** | A `nofollow` directive in the page's `meta[name=robots]` content ([FR-045]): it applies to the whole page and suppresses ingestion of all anchor-derived candidates from that page. Distinct from anchor `rel=nofollow` ([R-155]), which suppresses only that anchor's candidate. |
 | **Registrable Domain** | The effective top-level domain plus one label (eTLD+1), computed with the Public Suffix List. For a Host that is an IP literal, the Registrable Domain is the canonical literal string itself [R-003]. |
 | **Page** | One `pages` row: a successfully transferred response body persisted per Run, content-deduplicated by SHA-256 [DOC-11]. A redirect chain that completes at a final target transferred one body but persists **two** Page rows — one for the source identity and one for the final target [R-062], [T-2]; a `304` UNCHANGED outcome transfers no body and reuses the stored payload's hash for its Page row [R-121]. |
 | **Fetch** | One attempt to retrieve the representation of a URL over HTTP(S). |
-| **Crawl Session** | A period during which the crawler runs continuously; may span process restarts. Concretely: the maximal sequence of Runs against one Metadata Store without an intervening store reset — every process start appends a Run to the current Session, and the first Run against a store with no `runs` rows begins a new Session [DOC-03 Deployment model]. A store whose URL Records were all retention-deleted is *not* fresh (its `runs` rows remain) and continues the Session. A **store reset** is the operator deleting or reinitializing the Metadata Store (and Content Store) so the next Run starts against an empty store with no `runs` rows; it is an operator action outside the crawler process, not a retention step. |
+| **Crawl Session** | A period during which the crawler runs continuously; may span process restarts. Concretely: the maximal sequence of Runs against one Metadata Store without an intervening store reset — every process start that passes configuration validation appends a Run to the current Session (a start aborted by invalid config [DEC-011] appends none, [DOC-03 Deployment model]), and the first Run against a store with no `runs` rows begins a new Session [DOC-03 Deployment model]. A store whose URL Records were all retention-deleted is *not* fresh (its `runs` rows remain) and continues the Session. A **store reset** is the operator deleting or reinitializing the Metadata Store (and Content Store) so the next Run starts against an empty store with no `runs` rows; it is an operator action outside the crawler process, not a retention step. |
 
 ## Processing stages
 

@@ -48,11 +48,13 @@ def test_ac_descriptions_match_spec():
 
 
 def test_ac_count_and_wellformedness():
-    """DOC-17 must define exactly the announced live count, all well-formed.
+    """DOC-17 must define exactly the announced counts, all well-formed.
 
     Pins the AC-144 invariant: every entry matches `^- AC-nnn:`, no line
-    begins with `+`, and the live-criterion count is the documented 172
-    (AC-001..AC-182 minus documented gaps and the AC-165 tombstone).
+    begins with `+`, and the counts are the documented 173 defined =
+    172 live + 1 tombstone (AC-165) — AC-001..AC-182 minus the nine
+    retired numbers AC-037, AC-038, AC-039, AC-044–AC-049. The canonical
+    phrasing everywhere is "173 defined (172 live + AC-165 tombstone)".
     """
     content = AC17.read_text()
     bodies = _ac_bodies(content)

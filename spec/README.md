@@ -1,8 +1,8 @@
 ---
 kb: web-crawler-spec
-version: 1.44.0
+version: 1.45.0
 status: APPROVED-DRAFT
-last-updated: 2026-12-11
+last-updated: 2026-12-14
 purpose: Complete, implementation-ready specification of a web crawler. No code. For human review and AI-assisted implementation.
 ---
 

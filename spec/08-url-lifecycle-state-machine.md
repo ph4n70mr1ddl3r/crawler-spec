@@ -1,7 +1,7 @@
 ---
 id: DOC-07
 title: URL Lifecycle State Machine
-version: 1.44.0
+version: 1.45.0
 ---
 
 # URL Lifecycle State Machine
@@ -95,7 +95,7 @@ ST-150 ─► ST-180                attempts ≥ [CFG-020]
                               evaluated at failure time [DOC-13 §3], and
                               the invariant [DOC-12 §1] ensures every ST-150
                               record holds attempts < [CFG-020]; a record
-                              can only reach this edge with attempts >
+                              can only reach this edge with attempts ≥
                               [CFG-020] if [CFG-020] was *lowered* between
                               Runs, which makes it live, not defensive.
                               `last_error_class` retains the class of the
@@ -183,11 +183,14 @@ holds no units and releases none [R-051].
 - R-051: ST-110/ST-120 records own one global unit each, held from [T-1]
   until the first transition out of {ST-110, ST-120} — **with one
   exception**: a fetch task awaiting a robots acquisition verdict
-  ([R-105] follower) releases its global unit for the duration of the wait
-  and re-acquires it atomically before the next hop send (an unstarted
-  acquisition must never wait on a unit its awaiter holds [DOC-08 §2.2]);
+  ([R-105] follower) releases its global unit — and any Host unit it still
+  holds — for the duration of the wait and re-acquires them atomically
+  before the next hop send (an unstarted acquisition must never wait on a
+  unit its awaiter holds [DOC-08 §2.2]; for a redirect-hop task the Host
+  unit was already released at [R-131] step 1, so only the global unit is
+  actually held at that wait);
   the "released exactly once" rule below is suspended for that wait and
-  the unit is then held again until the first transition out — plus at most one
+  the units are then held again until the first transition out — plus at most one
   per-Host unit: the Host of their most recent request (initially the
   identity's Host via [T-1]). Host units transfer at redirect hops per
   [R-131]: the previous Host's unit is released when its response is

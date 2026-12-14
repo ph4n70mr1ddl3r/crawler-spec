@@ -134,7 +134,8 @@ def test_r051_robots_follower_exception():
     to 'held until first transition out'."""
     doc07 = _read("08-url-lifecycle-state-machine.md")
     assert "awaiting a robots acquisition verdict" in doc07
-    assert "releases its global unit for the duration of the wait" in doc07
+    assert "releases its global unit — and any Host unit it still" in doc07
+    assert "for the duration of the wait" in doc07
 
 
 def test_verify_no_false_5xx_claim_and_ac_sections():
@@ -222,7 +223,8 @@ def test_initial_ssrf_no_suspicious_flag():
     assert "on an initial fetch no Host is flagged" in doc13
     assert "On an initial fetch (no redirecting hop)" in sec
     # the redirect-hop flagging must remain
-    assert "on a redirect hop the referring Host is flagged" in doc13
+    assert "the Host of the redirecting hop that supplied the offending `Location`" in doc13
+    assert "is flagged `suspicious=true`" in doc13
 
 
 def test_cfg005_upsert_exemption_is_creation_only():
@@ -407,23 +409,28 @@ def test_ac_ids_consecutive_except_documented_retirements():
 
 def test_verify_missing_section_detector():
     """verify_spec_test.md mirrors the defect-family ACs (spec-text pins,
-    AC-094+). Its coverage is historical — 46 of the 79 defect-family ACs
-    carry a heading — so this pins the exact current set: every listed AC
-    must keep its section, and any NEW defect-family AC (numbered above
-    172) must add one. The detector that would have caught the missing
-    AC-146 section (1.43.0): AC-146, the scheme-default-port pin, had been
-    defined in DOC-17 with no verify mirror since 1.35.0."""
+    AC-094+). Its coverage is historical and partial — 57 of the 89
+    defect-family ACs carry a heading (the rest are covered by the
+    tests/ suite directly) — so this pins the exact current set: every
+    listed AC must keep its section, and any NEW defect-family AC
+    (numbered above 182, the current maximum) must add one. The detector
+    that would have caught the missing AC-146 section (1.43.0): AC-146,
+    the scheme-default-port pin, had been defined in DOC-17 with no
+    verify mirror since 1.35.0."""
     ac = _read("18-acceptance-criteria.md")
     verify = (ROOT / "verify_spec_test.md").read_text()
     heads = set()
     for m in re.finditer(r"^## (.+)$", verify, re.M):
-        heads |= {f"AC-{n}" for n in re.findall(r"AC-(\d+)", m.group(1))}
-    covered = {f"AC-{n:03d}" for n in (
+        heads |= {int(n) for n in re.findall(r"AC-(\d+)", m.group(1))}
+    covered = {
         94, 95, 96, 97, 109, 110, 124, 130, 131, 133, 134, 135, 138, 139,
         140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152,
-        153, 154, 155, 156, 157, 158, 159, 160, 161, 162, 163, 164, 166,
-        167, 168, 169, 170, 171, 172)}
-    assert covered <= heads, f"verify sections lost: {sorted(covered - heads)}"
-    defined_max = max(int(m.group(1)) for m in re.finditer(r"^- AC-(\d+):", ac, re.M))
-    assert defined_max == 172 or {f"AC-{defined_max:03d}"} <= heads, \
-        "newest defect-family AC lacks a verify section"
+        153, 154, 155, 156, 157, 158, 159, 160, 161, 162, 163, 164, 165,
+        166, 167, 168, 169, 170, 171, 172, 173, 174, 175, 176, 177, 178,
+        179, 180, 181, 182}
+    assert covered <= heads, \
+        f"verify sections lost: {sorted(covered - heads)}"
+    defined = [int(m.group(1)) for m in re.finditer(r"^- AC-(\d+):", ac, re.M)]
+    new_family = {n for n in defined if n > 182}
+    assert new_family <= heads, \
+        f"new defect-family ACs lack verify sections: {sorted(new_family - heads)}"

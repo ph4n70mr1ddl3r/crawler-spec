@@ -36,6 +36,22 @@ def test_ac036_present():
     assert re.search(r'^\s+inflight\s+INT', schema, re.M), \
         "DOC-11 §1 must define the hosts.inflight INT counter the unit is accounted over"
 
+    # The verify-side mirror (formerly the .sh twin of this test): the
+    # verify_spec_test.md AC-036 material must state the same invariant,
+    # and neither file may affirm the phantom column outside its tombstone
+    # explanation.
+    verify = (ROOT / 'verify_spec_test.md').read_text()
+    assert "AC-036" in verify, "verify_spec_test.md missing AC-036 section"
+    assert "hosts.inflight" in verify and \
+        "released exactly once on the first transition out of {ST-110, ST-120}" in verify, \
+        "verify AC-036 must state the hosts.inflight unit invariant"
+    for name, text in (("verify_spec_test.md", verify),
+                       ("18-acceptance-criteria.md", content)):
+        bad = [ln for ln in text.splitlines()
+               if "hosts.per_host_unit" in ln
+               and not re.search(r"non-existent|no such column|formerly named", ln)]
+        assert not bad, f"{name} affirms phantom hosts.per_host_unit column: {bad}"
+
     print("PASS: AC-036 present and complete in acceptance criteria")
 
 if __name__ == '__main__':

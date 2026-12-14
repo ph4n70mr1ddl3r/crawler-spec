@@ -1,7 +1,7 @@
 ---
 id: DOC-14
 title: Configuration Reference
-version: 1.44.0
+version: 1.45.0
 ---
 
 # Configuration
@@ -16,7 +16,7 @@ Every parameter is referenced elsewhere only by its CFG id.
 | CFG-001 | seeds | URL list | — required, ≥1 | normalized per [DOC-06 §2] and filtered at load: ingestion trap filters and caps apply ([CFG-004] depth, [CFG-037] blocklist, [CFG-030] path-shape guard, [CFG-005]/[CFG-006] caps ⇒ ST-190 reasons per [FR-004]/[FR-005] when recorded); out-of-scope seeds abort startup under [V-4] for [CFG-002]=`PREFIX_LIST`, and under the other modes a seed is always IN_SCOPE [R-032]; re-ingested idempotently on every start ([FR-006], [NFR-012]) |
 | CFG-002 | scope_mode | enum | `SEED_DOMAINS` | `SEED_DOMAINS \| SEED_HOSTS \| PREFIX_LIST` [DOC-06 §4]; referenced by ID ([CFG-002]) at every use site |
 | CFG-003 | allowed_schemes | list | `[https, http]` | non-empty subset of {http, https} [V-6] |
-| CFG-039 | scope_prefix_list | list | `[]` | required iff [CFG-002]=PREFIX_LIST; entries are absolute http(s) URLs used verbatim (not normalized) — only scheme, host, and path participate in matching (query/fragment ignored); scheme/host compare case-insensitively, path verbatim and case-sensitively; a candidate path matches an entry iff it equals the entry path or begins with it followed by `/` (segment-boundary prefix — `/foo` does not match `/foobar`); an empty entry path matches every path on its host, an entry path of `/` matches only the root [DOC-06 §4] |
+| CFG-039 | scope_prefix_list | list | `[]` | required iff [CFG-002]=PREFIX_LIST; entries are absolute http(s) URLs — only scheme, host, and path participate in matching (query/fragment ignored); scheme/host compare case-insensitively **by effective port** (an entry's explicit default port is equivalent to its absence, [DOC-06 §4]), path verbatim and case-sensitively; a candidate path matches an entry iff it equals the entry path or begins with it followed by `/` (segment-boundary prefix — `/foo` does not match `/foobar`); an empty entry path matches every path on its host, an entry path of `/` matches only the root [DOC-06 §4] |
 | CFG-004 | max_depth | int | 5 | 0–50 |
 | CFG-005 | max_urls_total | int | 100000 | >0; system-wide cap on all non-EXCLUDED URL Records (any state except ST-190 — ST-100/ST-110/ST-120/ST-130/ST-140/ST-150/ST-180 all count) [FR-005(1)]; the cap is enforced at enqueue time on the candidate — a redirect final-target upsert [R-062] creating a record at chain completion is exempt from this enqueue check (bounded by in-flight chains [FR-005(1)(A)]) and may transiently push the non-EXCLUDED total above [CFG-005]; the created record thereafter counts like any other non-EXCLUDED record toward subsequent enqueue checks |
 | CFG-006 | max_pages_per_registrable_domain | int | 10000 | >0; per Registrable Domain [FR-005]: counts only successes(D){ST-130, ST-140} + inflight(D){ST-110, ST-120} on that domain (ST-100/ST-150 do not count), enforced at enqueue and at the dispatch gate [FR-011(e)]; a redirect final-target upsert [R-062] is exempt and may transiently exceed the cap by chains already in flight [FR-005] — the name's "pages" misleads: in-flight records count before any page exists |

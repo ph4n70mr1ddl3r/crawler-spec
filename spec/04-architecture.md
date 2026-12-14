@@ -1,7 +1,7 @@
 ---
 id: DOC-03
 title: System Architecture
-version: 1.44.0
+version: 1.45.0
 ---
 
 # Architecture
@@ -55,7 +55,9 @@ version: 1.44.0
   URL Record creation at ingestion in Metadata Store, enqueue into Frontier.
 - MUST be the only component that creates URL Records at ingestion: ST-100
   when the filters pass [FR-003], ST-190 on scope-filter/trap/enqueue-cap
-  failure [FR-004], [DOC-06 §5], [FR-005]. Records created by redirect
+  failure [FR-004], [DOC-06 §5], [FR-005] — with the out-of-scope outcome
+  recorded as ST-190/`OUT_OF_SCOPE` only when [CFG-038]=true, otherwise
+  silently dropped with no record [FR-004]. Records created by redirect
   final-target upserts [R-062] are *not* ingestion creations: the completion
   path writes them directly in their fetch-outcome state (ST-130/ST-150/ST-180)
   via [T-2] [DOC-07 §2].

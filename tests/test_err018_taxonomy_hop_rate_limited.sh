@@ -115,7 +115,7 @@ fi
 
 # 3. normative anchor: R-144 refetch producer aborts identically
 if grep -Fq 'would exceed [CFG-035] aborts the attempt RETRYABLE/ERR-018 exactly like' "$DOC09" \
-   && grep -Fq 'a redirect hop [R-131]. If the unconditional refetch also returns 304,' "$DOC09"; then
+   && grep -Fq 'of a hop abort [R-131]/[DOC-13 §1] on the current attempt. If the unconditional refetch also returns 304,' "$DOC09"; then
   note "PASS  R-144 refetch ERR-018 producer anchor"
 else
   note "FAIL  R-144 refetch anchor missing"

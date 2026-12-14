@@ -1,7 +1,7 @@
 ---
 id: DOC-10
 title: Parsing and Extraction
-version: 1.44.0
+version: 1.45.0
 ---
 
 # Parsing and Extraction
@@ -55,9 +55,9 @@ blob [FR-043] but hold distinct artifacts when their resolved outlinks differ:
 | title | text of first `<title>` in head, trimmed |
 | description | `meta[name=description]` content |
 | canonical_url | normalized `link[rel=canonical]` href (informational only — does NOT change URL Identity [DEC-004]) |
-| meta_refresh | first `http-equiv=refresh` target URL (normalized) and delay, if present |
+| meta_refresh | object `{"target": <normalized target URL string>, "delay_s": <non-negative number, seconds>}` from the first `http-equiv=refresh` directive, if present; the field is absent when no refresh directive is present, and `delay_s` defaults to 0 when the directive carries no delay |
 | lang | `lang` attribute of `<html>`, lowercased |
-| meta_robots | union of directives from all `meta[name=robots]` content values — tokens are split on commas and whitespace; `none` ≡ `noindex,nofollow`; unknown tokens are ignored (only `noindex` and `nofollow` are recognized, and they drive [FR-045]) |
+| meta_robots | string: the recognized directives from all `meta[name=robots]` content values, rendered as comma-joined (no spaces) tokens in alphabetical order (`nofollow` before `noindex`) — tokens are split on commas and whitespace; `none` ≡ `noindex,nofollow`; unknown tokens are ignored (only `noindex` and `nofollow` are recognized, and they drive [FR-045]); the empty string when no recognized directive is present |
 | headings | ordered list of `{level, text}` for h1–h3 (capped at 1000 entries; overflow sets `truncated`) |
 | main_text | text content of `<body>` after removing script/style/nav/footer/aside/template/noscript, whitespace-normalized, capped at 1 MiB of UTF-8 bytes (the cap is measured in bytes of the stored UTF-8 encoding, not code points — non-ASCII text caps earlier) |
 | word_count | count of whitespace-separated tokens in `main_text` |

@@ -1,7 +1,7 @@
 ---
 id: DOC-01
 title: Scope, Goals, Non-Goals
-version: 1.44.0
+version: 1.45.0
 ---
 
 # Scope and Goals
@@ -42,7 +42,7 @@ A general-purpose, polite, resumable web crawler that:
 
 ## In scope (v1)
 
-- HTTP/1.1 mandatory; HTTP/2 optional via ALPN where offered [DOC-09 §1]; `http` and `https` schemes only.
+- HTTP/1.1 mandatory; HTTP/2 optional via ALPN where offered (no h2c upgrade; HTTP/2 server push, if negotiated, disabled) [DOC-09 §1]; `http` and `https` schemes only.
 - HTML/XHTML parsing, link extraction, basic content extraction [DOC-10].
 - robots.txt (RFC 9309) fetching, caching, enforcement [DOC-08].
 - URL normalization, scope filtering, trap mitigation [DOC-06], [DOC-16].
@@ -60,7 +60,7 @@ A general-purpose, polite, resumable web crawler that:
   from sites back to any site (see R-160).
 - NG-5: Media analysis beyond storing bytes of allowed types.
 - NG-6: Building a search index or ranker (Downstream Consumer's job).
-- NG-7: Sitemap-driven discovery (reserved extension point EXT-SITEMAP; MAY be
+- NG-7: Sitemap-driven discovery (reserved extension point EXT-SITEMAP — the ingestion hook point where a future sitemap source would be admitted; no API, config key, or record shape is frozen by this reservation; MAY be
   added in a minor revision without changing any requirement in this KB).
 
 ## Success criteria

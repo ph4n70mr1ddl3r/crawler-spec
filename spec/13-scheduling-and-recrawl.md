@@ -1,7 +1,7 @@
 ---
 id: DOC-12
 title: Scheduling, Priority, and Recrawl
-version: 1.44.0
+version: 1.45.0
 ---
 
 # Scheduling and Recrawl
@@ -57,11 +57,14 @@ prefix of the URL identity; if several prefixes match, the largest single
 boost applies (matches are never summed); the boost term remains within 0–300.
 
 - R-200: Priority never affects politeness or caps; it only reorders due work.
-- R-201: Priority is recomputed on each ST-140→ST-100 transition (recrawl due
-  and rediscovery refresh [R-052]), on the operator DEAD reset [DOC-13 §4],
-  and when ingestion sets `is_seed=true` on a pre-existing record [FR-006] —
-  the same recomputation points [DOC-12 §1] assigns; it is never recomputed
-  mid-cycle.
+- R-201: The formula is evaluated at initial ST-100 creation ([FR-003] —
+  a fresh seed is therefore 500+100=600 before clamp, not the schema
+  `DEFAULT 500` in [DOC-11 §1], which is only a defensive fallback for rows
+  created without a computed value) and recomputed on each ST-140→ST-100
+  transition (recrawl due and rediscovery refresh [R-052]), on the operator
+  DEAD reset [DOC-13 §4], and when ingestion sets `is_seed=true` on a
+  pre-existing record [FR-006] — the same recomputation points [DOC-12 §1]
+  assigns; it is never recomputed mid-cycle.
 
 ## 3. Dispatch loop (normative pseudocode)
 
