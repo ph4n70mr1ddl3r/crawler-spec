@@ -1,7 +1,7 @@
 ---
 id: DOC-14
 title: Configuration Reference
-version: 1.51.0
+version: 1.52.0
 ---
 
 # Configuration
@@ -69,7 +69,7 @@ Every parameter is referenced elsewhere only by its CFG id.
 
 | ID | Name | Type | Default | Range |
 |----|------|------|---------|-------|
-| CFG-027 | retention_days | int | 90 | ≥0; 0 = keep forever; age limit on **pages rows** only ([DOC-11 §6]): the oldest pages rows are deleted first — referenced content blobs are retained, URL Records are governed by [CFG-043] and fetch_events by [CFG-033] |
+| CFG-027 | retention_days | int | 90 | ≥0; 0 = keep forever; age limit on **pages rows** only ([DOC-11 §6]): the oldest pages rows are deleted first — content blobs and page_artifacts rows left unreferenced by those deletions are collected in the same sweep ([DOC-11 §6], [R-502]), URL Records are governed by [CFG-043] and fetch_events by [CFG-033] |
 | CFG-028 | store_non_html | bool | true | allowed types [R-143]; when false the effective allowed list is empty and every non-HTML 2xx classifies PERMANENT/ERR-008 with the payload discarded → ST-180 [FR-041]; when true, the fixed set's types are stored (never parsed) [DEC-006] |
 | CFG-029 | url_param_blocklist | list | `["sid","sessionid","phpsessid","jsessionid"]` | glob patterns on param names, matched per [R-043] (names extracted per [DOC-06 §5] filter 2) |
 | CFG-030 | max_similar_paths_per_host | int | 500 | >0; trap guard [DOC-06 §5] — at most [CFG-030] non-excluded URLs per Host may be admitted with a given path shape; the excluded ST-190/`TRAP_PATH_BUDGET` records sharing that shape also count toward the counter [R-042] |

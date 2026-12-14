@@ -1,7 +1,7 @@
 ---
 id: DOC-11
 title: Storage Model
-version: 1.51.0
+version: 1.52.0
 ---
 
 # Storage Model
@@ -61,9 +61,10 @@ pages (
   PRIMARY KEY (url_identity, run_id)
 )
 
--- Within a single Run a URL is fetched at most once per recrawl cycle; if a
--- same-run refetch ever occurs (e.g., a rediscovery refresh under [CFG-021]=true
--- [FR-051]), it UPSERTS (replaces) the prior row for that (url_identity, run_id) key.
+-- Within a single Run a URL is fetched at most once per attempt cycle; a
+-- same-run refetch by a rediscovery refresh under [CFG-021]=true [FR-051]
+-- starts a new attempt cycle and UPSERTS (replaces) the prior row for that
+-- (url_identity, run_id) key.
 
 page_artifacts (
   payload_sha256    TEXT NOT NULL,

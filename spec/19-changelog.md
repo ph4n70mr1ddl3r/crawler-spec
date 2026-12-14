@@ -1,7 +1,7 @@
 ---
 id: DOC-18
 title: Changelog
-version: 1.51.0
+version: 1.52.0
 ---
 
 # Changelog
@@ -11,6 +11,30 @@ version: 1.51.0
 > for auditability; where an old entry states a rule that a later entry
 > corrected (e.g. "capped at 4 × base_interval"), the later entry governs.
 > Only entries cited by [R-000] are normative; the rest is history.
+
+## 1.52.0 — 2026-12-14 (review pass: consistency, unambiguity, correctness, completeness, efficiency, effectiveness)
+
+### Correctness / unambiguity fixes
+
+- **[DOC-08 §4] spliced comment in the EffectiveDelay pseudocode.** The `crawl_delay_s` comment block merged two sentences into one garbled tail: "contributes 0, so the [CFG-007] floor governs / would under-wait (5 ≠ 5000)" — the second clause is a fragment whose subject (comparing raw seconds against ms terms) sat three lines above the splice point. The comment now reads as two complete sentences; no formula changed.
+- **[DOC-15 §1] `urls_discovered_total` cell carried a duplicated sentence and a stray `.;`.** The "`excluded` and `dropped` are disjoint buckets…" sentence appeared twice in the cell (once closing bucket (c), once at the cell's end), and the (c)→(d) transition read `[AC-098].;`. The trailing duplicate is removed (the (c) statement stands — disjointness is a property of the bucket partition stated where the buckets are defined) and the punctuation is `[AC-098].`. No bucket semantics changed.
+- **[AC-138](b) attribution variant diverged from [R-112]/[T-2].** The criterion restated the host-counter attribution rule as "the final hop's Host …, or the **source** Host when no response arrived" — but [R-112], [T-2] and both [DOC-11 §1] schema comments say **the requesting Host** when no response arrived. For a multi-hop chain whose final hop times out, "source Host" (the original identity's Host, whose request completed long before) and "requesting Host" (the final hop's Host) are different hosts, so a literal [AC-138](b) implementation increments the wrong counter. (b) now states the requesting-Host rule; new [AC-193] pins the partition. No attribution outcome changed for single-fetch attempts.
+- **[NFR-002] "selection already implies due-and-gated" overstatement.** The latency parenthetical claimed selection implies the candidate is already gated, but the [DOC-12 §3] loop evaluates gate (e) (and decides DISALLOW exclusions) *after* selection — that evaluation is part of the decision latency the NFR bounds. The parenthetical now measures the selection-to-commit evaluation including gate (e); no bound changed.
+- **[CFG-027] row blob clause.** "Referenced content blobs are retained" read as a blanket retention rule, omitting [DOC-11 §6]'s mandatory same-sweep collection of blobs/artifacts left unreferenced by the `pages` deletions. The row now states the collection contract; new [AC-194] pins it. No retention outcome changed.
+- **[DOC-11 §1] `pages` primary-key comment.** "Fetched at most once per recrawl cycle" was unqualified, although a same-run rediscovery refresh ([CFG-021]=true, [FR-051]) refetches and upserts the row — the comment's own next clause says so. Restated per attempt cycle, matching [NFR-004](c).
+
+### Acceptance-criteria fixes ([DOC-17])
+
+- **[AC-193]–[AC-194]** added (see above); the header numbering note records them.
+- **[AC-144] count.** 185 defined criteria (001–194 minus the eleven retired numbers; AC-165/AC-078 tombstones counted as defined; 183 live).
+
+### Hygiene
+
+- README test-suite count 59→60 files (new v1.52.0 guard file); Operations band AC-050–AC-194. All twenty `version:` frontmatter fields and the KB version move from 1.51.0 to 1.52.0.
+
+### Deliberately not changed
+
+- No landing, gate, transition, attribution (for any previously-defined case), or numeric outcome changed: the [AC-138](b) restatement aligns the criterion with the rule [R-112]/[T-2] already stated (single-fetch and same-host timeouts attribute identically under both wordings); the [CFG-027] clause restates [DOC-11 §6]'s already-mandatory collection. Two candidate findings were investigated and rejected on the evidence: an ERR-018 hop abort never reaches the [R-062] upsert path (the hop was never sent, and [R-062] applies only when the final request was actually sent), so no ERR-018 timer mirror exists to pin; and every ST-100 entry path installs `due_at_mono ≤ now`, so `frontier_size`/`v_frontier` ("count ST-100") already equal the candidacy count.
 
 ## 1.51.0 — 2026-12-14 (review pass: consistency, unambiguity, correctness, completeness, efficiency, effectiveness)
 

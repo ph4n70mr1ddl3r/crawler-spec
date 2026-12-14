@@ -1,7 +1,7 @@
 ---
 id: DOC-08
 title: Politeness, robots.txt, and Rate Limiting
-version: 1.51.0
+version: 1.52.0
 ---
 
 # Politeness and robots.txt
@@ -254,8 +254,10 @@ EffectiveDelay(h) = max( CFG-007,                  // ms [CFG-007]
                                                   // NULL crawl_delay_s (no
                                                   // applicable group / ALLOW_ALL)
                                                   // contributes 0, so the
-                                                  // [CFG-007] floor governs
-                                                  // would under-wait (5 ≠ 5000)
+                                                  // [CFG-007] floor governs.
+                                                  // Comparing raw seconds
+                                                  // against ms terms (5 ≠ 5000)
+                                                  // would under-wait 1000×
                          backoff_ms(h) )           // backoff term applies only
                                                   // if [CFG-011]=true; ALL THREE
                                                   // TERMS ARE MILLISECONDS
