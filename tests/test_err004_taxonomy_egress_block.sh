@@ -74,7 +74,7 @@ fi
 # 2. normative anchor: R-402 hop termination + suspicious referring Host
 r402="$(grep -E '^- R-402:' "$DOC16" || true)"
 if printf '%s' "$r402" | grep -Fq 'terminates the chain with ERR-004' \
-   && printf '%s' "$r402" | grep -Fq 'flagged `suspicious=true`' \
+   && printf '%s' "$r402" | grep -Fq "flagged \`suspicious=true\`" \
    && printf '%s' "$r402" | grep -Fq 'blocked target is never fetched'; then
   note "PASS  R-402 hop termination / suspicious=true / never fetched anchors present"
 else
@@ -101,8 +101,8 @@ else
 fi
 
 # 5. normative anchor: R-405 CFG-042 relaxes R-400.2 and R-401
-if grep -Fq '[CFG-042]=true relaxes R-400.2 (loopback/private ranges permitted)' "$DOC16" \
-   && grep -Fq 'and R-401 (non-default ports permitted' "$DOC16"; then
+if grep -Fq '[CFG-042]=true relaxes **only** the following: (i) R-400.2 permits loopback and RFC 1918 private ranges (the local-fixture carve-out); (ii) R-401 permits non-default ports' "$DOC16" \
+   && grep -Fq 'the fixture server need not bind the privileged port 80/443' "$DOC16"; then
   note "PASS  R-405 [CFG-042] fixture carve-out anchor present"
 else
   note "FAIL  R-405 [CFG-042] anchor missing"

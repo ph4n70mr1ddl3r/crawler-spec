@@ -1,20 +1,24 @@
 ---
 id: DOC-11
 title: Storage Model
-version: 1.33.0
+version: 1.44.0
 ---
 
 # Storage Model
 
 Two stores only [DEC-003]. All timestamps UTC RFC 3339. All monotonic values
-are integers (implementation may map to wall-clock offsets at rest).
+are **milliseconds** on the single counter [DEC-012], [DOC-08 §2.1] (stored as
+integers; an implementation may map to wall-clock offsets at rest). Seconds-
+valued configuration ([CFG-008], [CFG-025], [CFG-027], [CFG-033], [CFG-040],
+[CFG-043], [CFG-044], [CFG-046]) and `Retry-After` delta-seconds are converted
+×1000 at each use site — never compared raw against a `*_mono` column.
 
 ## 1. Metadata Store schema (logical)
 
 ```sql
 urls (
   url_identity      TEXT PRIMARY KEY,     -- normalized URL [DOC-06]
-  host_key          TEXT NOT NULL,        -- (scheme, hostname, port) of the identity [glossary]; host queries, trap-shape rebuild [R-042]
+  host_key          TEXT NOT NULL,        -- (scheme, hostname, effective port) of the identity [glossary: explicit port, else scheme default re-inserted]; host queries, trap-shape rebuild [R-042]
   registrable_domain TEXT NOT NULL,       -- eTLD+1 via the Public Suffix List for a name-based Host [DOC-00]; for an IP-literal Host, the canonical literal string itself [R-003], [DOC-00]; per-domain success cap key [FR-005]
   raw_first_seen    TEXT NOT NULL,        -- first raw form observed
   state             TEXT NOT NULL,        -- ST-nnn code
@@ -25,7 +29,7 @@ urls (
   source_run_id     INT  NOT NULL,
   discovered_from   TEXT NULL,            -- parent url_identity
   attempts          INT  NOT NULL DEFAULT 0,
-  last_error_class TEXT NULL,          -- error class of the outcome that entered ST-180 [DOC-13 §3], or of a RETRYABLE outcome that landed ST-150 via a redirect-chain upsert onto a pre-existing record [R-062], [AC-084]; cleared by every subsequent successful completion [T-2] and by operator reset [DOC-13 §4]; NULL for crash-exhausted ST-180 records [R-060]
+  last_error_class TEXT NULL,          -- error class of the outcome that entered ST-180 [DOC-13 §3], or of a RETRYABLE outcome that landed ST-150 via a redirect-chain upsert onto a pre-existing record [R-062], [AC-084]; cleared by every subsequent successful completion [T-2] (except a [R-062] upsert onto an in-flight {ST-110, ST-120} target record, whose class is left untouched per [R-062]) and by operator reset [DOC-13 §4]; NULL for crash-exhausted ST-180 records [R-060]
   consecutive_unchanged INT NOT NULL DEFAULT 0,  -- consecutive UNCHANGED 304s [R-121]; the authoritative, restart-enduring tally that drives the [DOC-12 §4] recrawl-interval doubling (capped at 4 × base_interval) [AC-139]; MUST be reset to 0 (and the multiplier back to base_interval, 0/1) by any full (non-304) 2xx SUCCESS completion [DOC-12 §4], [T-2], [AC-139] — without that reset a single 304 leaves the interval doubled for the URL's remaining life
   next_attempt_mono INT NULL,             -- ST-150 backoff timer: non-NULL ONLY in ST-150 — a backoff timer must not survive outside ST-150 [DOC-12 §1], [AC-085]; NULL in every other state: a budget-exhausted RETRYABLE landing lands ST-180 with next_attempt_mono=NULL [DOC-13 §3], [AC-106] (the ERR-018 hop-abort window floor never lands on a DEAD record [AC-102]), and a crash-exhausted ST-180 carries NULL because no timer was ever installed [R-060], [AC-121]; cleared whenever a record leaves ST-150 — the ST-150→ST-100 promotion [DOC-12 §1], the [R-103] robots-unknown sweep [AC-027], an [R-062] upsert landing outside ST-150 [AC-061(e)], and operator DEAD reset [DOC-13 §4], [AC-053]
   once_retried_classes TEXT NOT NULL DEFAULT '[]', -- JSON array: yes-once error classes [R-232] already retried in the current attempt cycle; cleared when attempts resets to 0. The [R-232] "yes (once)" class check is evaluated FIRST, before the retry budget check [CFG-020] — per [DOC-13 §3] the gate takes absolute precedence: if the class is already listed the outcome is PERMANENT/ST-180 regardless of budget, otherwise the class is appended and the normal budget/backoff path applies.
@@ -103,7 +107,7 @@ fetch_events (                       -- time-bounded per §6
   http_status       INT NULL,
   final_url_identity TEXT NULL,
   payload_sha256    TEXT NULL,
-  redirect_chain    TEXT NULL,        -- JSON array of hop identities [R-133]
+  redirect_chain    TEXT NULL,        -- JSON array of hop identities (resolved absolute strings for unacceptable targets [R-133])
   timings_ms        TEXT NULL         -- JSON
 )
 
@@ -114,8 +118,10 @@ runs (
 )
 -- Run lifecycle [DOC-03 Deployment model]: one Run per process start, created after
 -- config validation succeeds [DEC-011]; finished_at is set at graceful
--- shutdown; a Run whose process died is finalized (finished_at := crash-
--- detection time) by the next startup. A Crawl Session [DOC-00] spans all
+-- shutdown; a Run whose process died is finalized by the next startup
+-- (finished_at := the finalizing process's startup wall-clock time
+-- [DOC-03 Deployment model] — an honest approximation; no heartbeat
+-- mechanism is specified). A Crawl Session [DOC-00] spans all
 -- Runs of one crawl lineage.
 ```
 
@@ -132,7 +138,7 @@ tmp/                     staging dir; atomic rename into place [R-500]
 
 ## 3. Transactions & consistency
 
-- T-1: Dispatch transaction = {urls.state→ST-110, urls.attempts+1 [FR-012], hosts.inflight+1, hosts.next_allowed_fetch_at advance} — single commit.
+- T-1: Dispatch transaction = {urls.state→ST-110, urls.attempts+1 [FR-012], hosts.inflight+1, hosts.next_allowed_fetch_at_mono advance} — single commit.
 - T-2: Completion transaction = {urls.state update — together with the
   completion-time URL fields it owns: `last_fetch_mono` := attempt
   completion time, the recrawl `due_at_mono` and `consecutive_unchanged`
@@ -141,15 +147,28 @@ tmp/                     staging dir; atomic rename into place [R-500]
   no recrawl scheduled), `last_error_class` on both branches — PERMANENT outcomes set
   it, successful outcomes (SUCCESS|UNCHANGED) clear it (a stale class must
   not outlive recovery: a record can carry one set by a RETRYABLE
-   redirect-chain upsert [R-062]), ordinary RETRYABLE outcomes leave it
+   redirect-chain upsert [R-062]) — **except** the [R-062] upsert onto a
+   pre-existing {ST-110, ST-120} final-target record, whose
+   `last_error_class` (and state and `attempts`) MUST be left untouched
+   ([R-062]); only its `last_seen_at` and any `pages` row are recorded,
+   ordinary RETRYABLE outcomes leave it
    unchanged, while a RETRYABLE outcome that exhausts the budget enters
    ST-180 and sets it ([DOC-13 §3]'s DEAD branch — the class of the outcome
-   that entered ST-180 is durable [DOC-13 §4]) — and, on failures,
+   that entered ST-180 is durable [DOC-13 §4]) — and
+   `next_attempt_mono` set to the [DOC-13 §3] backoff (`now + delay`,
+   the [ERR-018] floor applied per [DOC-13 §3]) on an ST-150 landing
+   and `next_attempt_mono=NULL` on every other landing (ST-130 on
+   SUCCESS|UNCHANGED, ST-180 on PERMANENT, once-gate and
+   budget-exhausted outcomes — a stale backoff timer must not survive
+   outside ST-150 [§1], [AC-085]; the [R-062] upsert onto a
+   pre-existing {ST-110, ST-120} record makes no landing and leaves
+   it untouched, as with `last_error_class` above) — and, on failures,
    `once_retried_classes` [R-232] — pages insert(s),
   fetch_event insert, hosts.inflight−1 for the single Host unit the attempt
   still holds, hosts counters} — single commit. Under [R-051]/[R-131] unit accounting an attempt holds at most one Host unit at any time; at completion it is the unit of the Host of the attempt's most recent request — the source Host when the chain never left it, otherwise the final hop's Host (intermediate Hosts' units were released when their responses arrived). A chain aborted before sending its next hop request — hop-gate refusal ([ERR-004]/[ERR-015]/[ERR-017]/[ERR-019]), loop or redirect-cap exhaustion ([ERR-011]), target-Host robots deferral ([ERR-010]), or an over-threshold politeness wait ([ERR-018]) — holds NO Host unit at completion: the responding Host's unit was already released when its response arrived, and the hop gate checks run after that release and before any wait [R-131]; T-2 decrements none (decrementing "the Host whose response carried the unfollowable redirect" would double-release a unit already released). Host counters (`pages_crawled`, `consecutive_failures`) attribute to the Host of the exchange that produced the outcome [R-112] — the final hop's Host for a chain, the requesting Host when no response arrived (timeouts) — the same Host whose unit is decremented. The `pages` insert(s) apply to SUCCESS/UNCHANGED outcomes only; failure completions commit the same set minus the `pages` insert(s). A redirect-chain success commits two `pages` rows in this one transaction — the source's (`final_url_identity` = target identity) and the final target's [R-062]. The insert may leave the extraction-owned columns (`title`, `noindex`, `parse_ok`, `parse_reason`) at their defaults; [T-4] fills them.
 - T-3: Blob write happens BEFORE T-2 commits [R-501]; a crash between them leaves an orphan blob, cleaned by §6.
-- T-4: Extraction-completion transaction (ST-130→ST-140) = {for a parseable HTML/XHTML page, `page_artifacts` upsert for the page's `(payload_sha256, final_url_identity)` [DOC-10 §3], `pages.title` := the final artifact title, `pages.noindex` := (`noindex` was present in the parsed meta directives, independent of any artifact-JSON truncation), `pages.parse_ok`/`pages.parse_reason` := the parse result; for other content types, no page_artifacts write; `urls.state` → ST-140} — single commit. A parse failure commits `parse_ok=false` with the ERR-009 detail and writes no artifacts [DOC-10 §4]. T-4 is idempotent: re-running extraction on resume overwrites the same rows deterministically [R-061], [R-157]; discovered URL ingestions are separate transactions [C1].
+- Hop transfers: the mid-chain per-Host `inflight` release/acquire and the politeness-window advance ([R-131] steps 1 and 4) are **not** part of [T-1]/[T-2]; each is an immediate single-Host-row update, atomic with the window advance it accompanies. Crash-safety of a mid-chain transfer rests on the same [R-060] rebuild as everything else (inflight rebuilt exact-zero at restart; a crashed record's Host unit sat on its most recent request and is not recoverable — 0 is the only sound rebuild).
+- T-4: Extraction-completion transaction (ST-130→ST-140) = {for a parseable HTML/XHTML page, `page_artifacts` upsert for the page's `(payload_sha256, final_url_identity)` [DOC-10 §3], `pages.title` := the final artifact title **as stored** (post-truncation, like `word_count` — the title column holds the stored artifact's title, not the parsed original; truncation-independent fields are exactly those [DOC-10 §3] names, `noindex` among them), `pages.noindex` := (`noindex` was present in the parsed meta directives, independent of any artifact-JSON truncation), `pages.parse_ok`/`pages.parse_reason` := the parse result; for other content types, no page_artifacts write; `urls.state` → ST-140 **only if the record is still ST-130** (a concurrent [R-062] failure upsert may have moved it to ST-150/ST-180 while extraction was pending — extraction artifacts are keyed by the `pages` row, so they commit regardless, but the unconditional `→ ST-140` write MUST NOT resurrect a table-forbidden transition [DOC-07 §2])} — single commit. A parse failure commits `parse_ok=false` with the ERR-009 detail and writes no artifacts [DOC-10 §4]. T-4 is idempotent: re-running extraction on resume overwrites the same rows deterministically [R-061], [R-157]; discovered URL ingestions are separate transactions [C1].
 - T-5: Send-time robots abort transaction [R-054] = {urls.state → ST-190 with `exclude_reason` := `ROBOTS_DISALLOW` (DISALLOW branch), or urls.state → ST-100 with `due_at_mono` := now (UNKNOWN compensation); `urls.attempts−1` (undoing [T-1]'s increment [R-053]); `hosts.inflight−1` for the source Host} — single commit; no `fetch_event` and no `pages` row. The dispatch's in-memory global unit is released atomically with the commit [R-212]. The source Host is the Host of the URL's identity (a send-time abort happens before any hop). The [T-1] politeness advance is retained [R-054].
 
 ## 4. Interfaces for the Downstream Consumer
@@ -171,13 +190,23 @@ Design point: 10M URL records, 5M blobs, single host. All queries above must use
     forever [DOC-14];
   - pages rows whose `fetch_ts` < now − [CFG-027] deleted oldest-first;
     [CFG-027]=0 disables page expiry — keep forever ([DOC-14], [NFR-004]);
-  - a page_artifacts row MAY be deleted only when NO remaining `pages` row
-    references its `(payload_sha256, final_url_identity)` pair; a blob file
-    MAY be deleted only when NO remaining `pages` row references its
-    payload_sha256 (payloads are shared across URL identities via dedup
-    [AC-042] — age alone never justifies deletion) and no fetch attempt is
-    in flight ([R-502]: an in-flight attempt may still commit a pages row
-    referencing the blob);
+  - a page_artifacts row MUST be deleted in the sweep once NO remaining
+    `pages` row references its `(payload_sha256, final_url_identity)` pair,
+    and a blob file MUST likewise be collected in the sweep once NO
+    remaining `pages` row references its payload_sha256 (payloads are
+    shared across URL identities via dedup [AC-042] — age alone never
+    justifies deletion) and no fetch attempt is in flight ([R-502]: an
+    in-flight attempt may still commit a pages row referencing the blob).
+    Collection is mandatory, not permissive: a conforming implementation
+    may not leave unreferenced artifacts/blobs uncollected past the sweep,
+    or the [NFR-004] disk bound is unenforceable. (The no-in-flight
+    condition may defer collection to a later sweep; it never cancels it.)
+  - `hosts` rows are retained for the Crawl Session lineage by design: no
+    sweep deletes them (their count is bounded by distinct Hosts ever seen
+    in the Session, and deleting one would forfeit its robots cache,
+    deferral streak and `consecutive_failures` history — [NFR-011]). A
+    store reset is the only thing that clears them — by definition, not by
+    retention.
   - DEAD/EXCLUDED url records not re-discovered for [CFG-043] days —
     `last_seen_at` when set, else `updated_at` — deleted; [CFG-043]=0
     disables this deletion — keep forever [DOC-14]. Records with

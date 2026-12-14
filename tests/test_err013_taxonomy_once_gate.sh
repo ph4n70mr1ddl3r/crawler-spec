@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Regression test for bug-hunt finding (AC-172):
+# Regression test for bug-hunt finding (AC-177):
 #   The DOC-13 §1 error-taxonomy row for ERR-013 (DECODE_FAILED) was a
 #   bare "[R-140]" — no landing action at all. ERR-013 is one of only
 #   two "yes (once)" classes (with ERR-003 [R-232]); its sibling
@@ -52,7 +52,7 @@ DOC13="$root/spec/14-error-taxonomy-and-retry.md"
 fail=0
 note() { printf '  %s\n' "$1"; }
 
-echo "== ERR-013 taxonomy once-gate regression test (AC-172) =="
+echo "== ERR-013 taxonomy once-gate regression test (AC-177) =="
 
 # 1. normative anchor: DOC-13 §3 budget branch; yes-once gate; gate first
 if grep -Fq 'if outcome class ∈ {ERR-003, ERR-013}' "$DOC13" \

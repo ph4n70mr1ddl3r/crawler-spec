@@ -59,7 +59,7 @@ else
 fi
 
 # 2. normative anchor: DOC-09 §4 header-block row
-if grep -Fq '| Header block > 64 KiB | permanent | reject beyond the fixed 64 KiB cap, ST-180, ERR-016; no payload is persisted; no fetch worker is held [DOC-16 §3] |' "$DOC09"; then
+if grep -Fq "| Header block > 64 KiB | permanent | reject beyond the fixed 64 KiB cap, ST-180 with \`urls.last_error_class='ERR-016'\` and \`urls.next_attempt_mono=NULL\`; no payload is persisted; no fetch worker is held [DOC-16 §3]" "$DOC09"; then
   note "PASS  DOC-09 §4 header-block row (permanent/ST-180/ERR-016, no payload, no worker held)"
 else
   note "FAIL  DOC-09 §4 header-block row anchor missing"
@@ -76,7 +76,8 @@ fi
 
 # 4. normative anchor: DOC-13 §3 PERMANENT landing records the class
 if grep -Fq 'on PERMANENT outcome:' "$DOC13" \
-   && grep -Fq '(`urls.last_error_class` recorded)' "$DOC13"; then
+   && grep -Fq "(\`urls.last_error_class\` recorded," "$DOC13" \
+   && grep -Fq 'next_attempt_mono = NULL' "$DOC13"; then
   note "PASS  DOC-13 §3 PERMANENT landing (ST-180, last_error_class recorded) anchor present"
 else
   note "FAIL  DOC-13 §3 PERMANENT landing anchor missing"

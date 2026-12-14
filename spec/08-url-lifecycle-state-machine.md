@@ -1,7 +1,7 @@
 ---
 id: DOC-07
 title: URL Lifecycle State Machine
-version: 1.33.0
+version: 1.44.0
 ---
 
 # URL Lifecycle State Machine
@@ -11,11 +11,11 @@ version: 1.33.0
 | ID | Name | Meaning |
 |----|------|---------|
 | ST-100 | QUEUED | Passed filters; awaiting scheduling. |
-| ST-110 | SCHEDULED | Dispatched; holding its global unit and at most one Host unit [R-051]. |
+| ST-110 | SCHEDULED | Dispatched; holding its global unit (except during a robots-acquisition await [R-105]) and at most one Host unit [R-051]. |
 | ST-120 | FETCHING | HTTP request in flight. |
 | ST-130 | FETCHED | Payload stored; extraction pending. |
 | ST-140 | DONE | Parsed, extracted, artifacts stored. Fetch cycle complete; may re-enter ST-100 via recrawl [FR-050] or rediscovery refresh [FR-051], or be overwritten by [R-062] upsert. |
-| ST-150 | RETRY_WAIT | Retryable failure; backoff timer running. |
+| ST-150 | RETRY_WAIT | Retryable failure within budget (`attempts < [CFG-020]` [DOC-13 §3]); backoff timer running (`next_attempt_mono` non-NULL only here [DOC-12 §1]). A RETRYABLE outcome at or beyond budget lands ST-180 directly — never ST-150 with a timer [AC-085]. |
 | ST-180 | DEAD | Retries exhausted or permanent error. |
 | ST-190 | EXCLUDED | Not eligible for crawling; reason code required. Not a statement about fetch history: creation-time exclusions have never been fetched, but gate-time exclusions fire after dispatch selection and [R-103] sweeps already-fetched ST-150 records (with a counted attempt [R-053]) here, and a terminal ST-190 record may later be overwritten by the redirect final-target upsert [R-062]. |
 
@@ -42,7 +42,10 @@ State-dependent rules reference specific states by ID; their authoritative defin
 
 ```
 (creation)          ─► ST-100   filters passed [FR-003]
-(creation)          ─► ST-190   scope/trap/blocklist filter failed [FR-004],
+(creation)          ─► ST-190   scope/trap/blocklist filter failed [FR-004]
+                                (OUT_OF_SCOPE only when [CFG-038]=true; with
+                                [CFG-038]=false an out-of-scope candidate is
+                                dropped with no record [FR-004], [R-040]),
                                 [DOC-06 §5], or enqueue-time cap reached [FR-005]
 (creation)          ─► ST-130/ST-150/ST-180
                                 redirect final-target upsert [R-062]: the target
@@ -86,16 +89,20 @@ ST-150 ─► ST-100                backoff elapsed, attempts < [CFG-020]
                                   subsequently encountered same-class RETRYABLE outcome will
                                   be subject to the once-retried-classes gate before the
                                   budget check, potentially resulting in PERMANENT/ST-180.
-ST-150 ─► ST-180                attempts = [CFG-020]
-                              (defensive: unreachable in practice —
-                              the retry budget [CFG-020] is evaluated
-                              at failure time [DOC-13 §3] during fetch
-                              classification, and the invariant [DOC-12 §1]
-                              ensures every ST-150 record holds
-                              attempts < [CFG-020]; `next_attempt_mono`
+ST-150 ─► ST-180                attempts ≥ [CFG-020]
+                              (defensive: unreachable within a single
+                              Run's config — the retry budget [CFG-020] is
+                              evaluated at failure time [DOC-13 §3], and
+                              the invariant [DOC-12 §1] ensures every ST-150
+                              record holds attempts < [CFG-020]; a record
+                              can only reach this edge with attempts >
+                              [CFG-020] if [CFG-020] was *lowered* between
+                              Runs, which makes it live, not defensive.
+                              `last_error_class` retains the class of the
+                              outcome that landed the record in ST-150
+                              (never fabricated here); `next_attempt_mono`
                               cleared (field hygiene — a backoff timer
-                              must not survive outside ST-150
-                              [DOC-12 §1])
+                              must not survive outside ST-150 [DOC-12 §1])
 ST-150 ─► ST-190                host robots-unknown timeout [R-103]
                                 (`ROBOTS_UNKNOWN_TIMEOUT` after ≥ [CFG-040]
                                 continuous deferral of the Host), with
@@ -143,13 +150,23 @@ ST-180 ─► ST-100                operator reset via runtime API [DOC-13 §4]
                                  field effects are: `last_seen_at` updated;
                                  on landings outside ST-150,
                                  `next_attempt_mono` cleared; `last_error_class`
-                                 set to the outcome's class on failure upserts
-                                 and cleared on success upserts [§4], [T-2],
-                                 [AC-061(d)]; `once_retried_classes`
-                                 evaluated per [R-232].
+                                 set to the outcome's class on **failure**
+                                 upserts — including a RETRYABLE upsert
+                                 landing in ST-150, an explicit exception to
+                                 [T-2]'s "ordinary RETRYABLE outcomes leave
+                                 it unchanged" ([DOC-11 §1]) — and cleared on
+                                 success upserts [§4], [T-2], [AC-061(d)];
+                                 `once_retried_classes` evaluated per [R-232].
+                                 (The {ST-110, ST-120} in-flight exemption —
+                                 state, `attempts` and `last_error_class`
+                                 untouched, only `last_seen_at` and any
+                                 `pages` row recorded — is stated in [R-062]
+                                 and §4 and applies to that case only.)
 ```
 
 No other transitions exist. Any observed other transition is a defect.
+
+**Field disposition on edges that do not name changes (retained-by-default rule):** every transition below changes exactly the fields it names and retains all others — with three standing exceptions that complete the hygiene story: (1) entering ST-190 (any edge) sets `exclude_reason` and clears `next_attempt_mono` (already stated per edge), and additionally clears `due_at_mono` := NULL, so an EXCLUDED record never carries a stale scheduler key; its `last_error_class` is retained (it describes the last classified outcome, if any — NULL for a creation-time exclusion that was never fetched). (2) A crash-exhausted ST-180 landing [R-060] clears `due_at_mono` := NULL and leaves `last_error_class` NULL (no class is fabricated); ordinary ST-180 landings retain `last_error_class` as set by the outcome and clear both timers. (3) `once_retried_classes` is cleared exactly where [R-232] says (ST-140→ST-100 via recrawl or refresh, operator reset) and retained everywhere else — notably across ST-150→ST-100 and on entering ST-190.
 
 Note on the robots paths: the robots gate [FR-011(d)] is normally evaluated
 during dispatch selection, while the record is ST-100 (ST-100→ST-190). The
@@ -164,7 +181,13 @@ holds no units and releases none [R-051].
 
 - R-050: Only ST-100 records are visible to the Scheduler.
 - R-051: ST-110/ST-120 records own one global unit each, held from [T-1]
-  until the first transition out of {ST-110, ST-120}, plus at most one
+  until the first transition out of {ST-110, ST-120} — **with one
+  exception**: a fetch task awaiting a robots acquisition verdict
+  ([R-105] follower) releases its global unit for the duration of the wait
+  and re-acquires it atomically before the next hop send (an unstarted
+  acquisition must never wait on a unit its awaiter holds [DOC-08 §2.2]);
+  the "released exactly once" rule below is suspended for that wait and
+  the unit is then held again until the first transition out — plus at most one
   per-Host unit: the Host of their most recent request (initially the
   identity's Host via [T-1]). Host units transfer at redirect hops per
   [R-131]: the previous Host's unit is released when its response is
@@ -233,7 +256,7 @@ holds no units and releases none [R-051].
   ST-100 would (a) exceed the Retry Budget — a record whose final allowed
   attempt was in flight at crash time would be re-dispatched — and (b)
   retry immediately with no per-URL backoff, contradicting [DOC-13 §5].
-  Because dispatch advanced `next_allowed_fetch_at` transactionally
+  Because dispatch advanced `next_allowed_fetch_at_mono` transactionally
   [FR-012], politeness cannot be violated by this reclassification.
   The `once_retried_classes` field is preserved across crash recovery since
   `attempts` is preserved [R-053]; the "yes (once)" gate of [R-232] and
@@ -321,14 +344,20 @@ holds no units and releases none [R-051].
   class. A RETRYABLE-outcome upsert
   lands in ST-150 — with `next_attempt_mono` mirroring the source's (one
   chain, one retry schedule: the source's next attempt re-runs the chain
-  [R-131] and re-upserts) — only when the record's `attempts` <
-  [CFG-020]; a record whose own budget is already exhausted (e.g. a
-  budget-exhausted DEAD record overwritten by the chain) takes ST-180
-  instead. Without this guard the upsert could strand a record in ST-150
-  forever: the ST-150→ST-100 promotion requires `attempts` < [CFG-020]
-  [DOC-12 §1], and the defensive ST-150→ST-180 edge is otherwise
-  unreachable [§2] — so no ST-150 record ever holds `attempts` ≥
-  [CFG-020], preserving the invariant asserted by [DOC-12 §1].
+  [R-131] and re-upserts) — only when **both** the record's `attempts` <
+  [CFG-020] **and** the source itself landed ST-150 with a non-NULL
+  `next_attempt_mono` to mirror. When the source's own budget is exhausted
+  by this attempt (source → ST-180, source timer NULL [DOC-13 §3]) there is
+  no next source attempt to re-run the chain and no timer to mirror, so the
+  target takes ST-180 as well (with `last_error_class` set per above),
+  whatever the target's own `attempts`; a record whose own budget is already
+  exhausted (e.g. a budget-exhausted DEAD record overwritten by the chain)
+  likewise takes ST-180 instead of ST-150. Without both guards the upsert
+  could strand a record in ST-150 with no (or a NULL) timer forever: the
+  ST-150→ST-100 promotion requires `attempts` < [CFG-020] and a non-NULL
+  `next_attempt_mono` [DOC-12 §1], and the defensive ST-150→ST-180 edge is
+  otherwise unreachable [§2] — so no ST-150 record ever holds `attempts` ≥
+  [CFG-020] or a NULL timer, preserving the invariant asserted by [DOC-12 §1].
 
   Yes-once classes ([R-232]) are accounted on the target exactly as on the
   source — one chain, one schedule: a RETRYABLE outcome whose class is

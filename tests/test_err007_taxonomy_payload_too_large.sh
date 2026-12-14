@@ -76,7 +76,7 @@ note() { printf '  %s\n' "$1"; }
 echo "== ERR-007 taxonomy payload-too-large regression test (AC-181) =="
 
 # 1. normative anchor: FR-023 PERMANENT/ERR-007 wire-size cap, no partial persistence
-if grep -Fq 'The system MUST abort and discard a body exceeding [CFG-016], classifying the outcome PERMANENT with error_class ERR-007 [DOC-13 §1]; partial data MUST NOT be persisted.' "$DOC04"; then
+if grep -Fq 'The system MUST abort and discard a body exceeding [CFG-016] — whether the excess is in the wire bytes or in the decoded bytes ([R-310] counts decoded bytes toward the cap) — classifying the outcome PERMANENT with error_class ERR-007 [DOC-13 §1]; partial data MUST NOT be persisted.' "$DOC04"; then
   note "PASS  FR-023 PERMANENT/ERR-007 wire-size anchor"
 else
   note "FAIL  FR-023 anchor missing"
@@ -112,7 +112,7 @@ fi
 
 # 5. normative anchor: DOC-13 §3 PERMANENT landing records the class
 if grep -Fq 'on PERMANENT outcome:' "$DOC13" \
-   && grep -Fq '(`urls.last_error_class` recorded)' "$DOC13"; then
+   && grep -Fq "(\`urls.last_error_class\` recorded," "$DOC13"; then
   note "PASS  DOC-13 §3 PERMANENT landing (ST-180, last_error_class recorded) anchor present"
 else
   note "FAIL  DOC-13 §3 PERMANENT landing anchor missing"

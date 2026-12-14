@@ -84,10 +84,10 @@ echo "== ERR-008 taxonomy unsupported-type regression test (AC-180) =="
 
 # 1. normative anchor: R-143 effective allowed list and missing-Content-Type rule
 if grep -Fq 'Non-HTML types: sniff Content-Type only; payload stored iff' "$DOC09" \
-   && grep -Fq '[CFG-028]=true and the media type is in the fixed set {`image/*`,' "$DOC09" \
-   && grep -Fq '`application/rss+xml`, `application/atom+xml`} — the **effective allowed list** (empty when' "$DOC09" \
+   && grep -Fq "[CFG-028]=true and the media type is in the fixed set {\`image/*\`," "$DOC09" \
+   && grep -Fq "\`application/rss+xml\`, \`application/atom+xml\`} — the **effective allowed list** (empty when" "$DOC09" \
    && grep -Fq '[CFG-028]=false). Types outside the effective allowed list ⇒ ERR-008' "$DOC09" \
-   && grep -Fq 'header is treated as `application/octet-stream`' "$DOC09"; then
+   && grep -Fq "header is treated as \`application/octet-stream\`" "$DOC09"; then
   note "PASS  R-143 fixed set / empty-when-false / missing-Content-Type anchors"
 else
   note "FAIL  R-143 anchor missing"
@@ -104,7 +104,7 @@ fi
 
 # 3. normative anchor: DOC-09 §4 200-299 success vs ERR-008 rows
 if grep -Fq '| 200–299, HTML type or type in the effective allowed list [R-143] | success | store payload [FR-043] → ST-130 |' "$DOC09" \
-   && grep -Fq '| 200–299, non-HTML type outside the effective allowed list [R-143] (e.g. any non-HTML type when [CFG-028]=false) | permanent | payload discarded [FR-041] → ST-180 with ERR-008 [DOC-13 §1], never success/ST-130 [AC-109] |' "$DOC09"; then
+   && grep -Fq "| 200–299, non-HTML type outside the effective allowed list [R-143] (e.g. any non-HTML type when [CFG-028]=false) | permanent | payload discarded [FR-041] → ST-180 with \`urls.last_error_class='ERR-008'\` and \`urls.next_attempt_mono=NULL\` [DOC-13 §1], never success/ST-130 [AC-109] |" "$DOC09"; then
   note "PASS  DOC-09 §4 200-299 in-list ST-130 vs out-of-list ERR-008 rows"
 else
   note "FAIL  DOC-09 §4 200-299 row anchor missing"
@@ -112,7 +112,7 @@ else
 fi
 
 # 4. normative anchor: AC-029 no blob / ERR-008 / ST-180
-if grep -Fq 'fetching a non-HTML type (e.g. `application/pdf`) stores no blob, records error_class=ERR-008, and the URL → ST-180 (the effective allowed list is empty)' "$DOC18"; then
+if grep -Fq "fetching a non-HTML type (e.g. \`application/pdf\`) stores no blob, records error_class=ERR-008, and the URL → ST-180 with \`urls.last_error_class='ERR-008'\` and \`urls.next_attempt_mono=NULL\` (the effective allowed list is empty)" "$DOC18"; then
   note "PASS  AC-029 no-blob / ERR-008 / ST-180 anchor"
 else
   note "FAIL  AC-029 anchor missing"
@@ -128,9 +128,9 @@ else
 fi
 
 # 6. normative anchor: AC-117 out-of-fixed-set discard + DEC-006 HTML carve-out
-if grep -Fq 'a `200` serving a non-HTML type outside the fixed set (e.g. `application/zip`) MUST be the same PERMANENT/`ERR-008` discard [R-143]' "$DOC18" \
-   && grep -Fq 'an HTML `200` (`text/html` or `application/xhtml+xml`) gets full parsing [DEC-006]' "$DOC18" \
-   && grep -Fq '`text/html` and `application/xhtml+xml` get full parsing' "$DOC02"; then
+if grep -Fq "a \`200\` serving a non-HTML type outside the fixed set (e.g. \`application/zip\`) MUST be the same PERMANENT/\`ERR-008\` discard [R-143]" "$DOC18" \
+   && grep -Fq "an HTML \`200\` (\`text/html\` or \`application/xhtml+xml\`) gets full parsing [DEC-006]" "$DOC18" \
+   && grep -Fq "\`text/html\` and \`application/xhtml+xml\` get full parsing" "$DOC02"; then
   note "PASS  AC-117 / DEC-006 out-of-set discard and HTML carve-out anchors"
 else
   note "FAIL  AC-117/DEC-006 anchor missing"
@@ -139,7 +139,8 @@ fi
 
 # 7. normative anchor: DOC-13 §3 PERMANENT landing records the class
 if grep -Fq 'on PERMANENT outcome:' "$DOC13" \
-   && grep -Fq '(`urls.last_error_class` recorded)' "$DOC13"; then
+   && grep -Fq "(\`urls.last_error_class\` recorded," "$DOC13" \
+   && grep -Fq 'next_attempt_mono = NULL' "$DOC13"; then
   note "PASS  DOC-13 §3 PERMANENT landing (ST-180, last_error_class recorded) anchor present"
 else
   note "FAIL  DOC-13 §3 PERMANENT landing anchor missing"

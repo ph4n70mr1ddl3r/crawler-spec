@@ -90,7 +90,8 @@ echo "== ERR-019 taxonomy blocklisted regression test (AC-177) =="
 
 # 1. normative anchor: R-131 URL-blocklist hop refusal
 if grep -Fq 'URL-blocklist check ([CFG-037]: a hop target' "$DOC09" \
-   && grep -Fq 'outcome PERMANENT, error_class ERR-019, source URL → ST-180, target never' "$DOC09" \
+   && grep -Fq "outcome PERMANENT, error_class ERR-019, source URL → ST-180 with" "$DOC09" \
+   && grep -Fq "\`urls.last_error_class='ERR-019'\` and \`urls.next_attempt_mono=NULL\`, target never" "$DOC09" \
    && grep -Fq 'bypassable by redirects' "$DOC09"; then
   note "PASS  R-131 blocklist hop refusal (terminate/PERMANENT/ERR-019/ST-180/no fetch/not bypassable)"
 else
@@ -99,8 +100,8 @@ else
 fi
 
 # 2. normative anchor: FR-021 hop-gate enumeration + landing + not-bypassable invariant
-if grep -Fq '`ERR-019` (URL blocklist [R-131], [AC-056(c)], [AC-067])' "$DOC04" \
-   && grep -Fq 'the source URL → ST-180 with `urls.last_error_class` recorded and `urls.next_attempt_mono=NULL`' "$DOC04" \
+if grep -Fq "\`ERR-019\` (URL blocklist [R-131], [AC-056(c)], [AC-067])" "$DOC04" \
+   && grep -Fq "the source URL → ST-180 with \`urls.last_error_class\` recorded and \`urls.next_attempt_mono=NULL\`" "$DOC04" \
    && grep -Fq 'no URL Record created for the unfetched target [R-062]' "$DOC04" \
    && grep -Fq 'The URL-blocklist gate MUST NOT be bypassable by redirects [R-131]' "$DOC04"; then
   note "PASS  FR-021 ERR-019 hop-gate landing (ST-180 timer/record handling, not bypassable)"
@@ -121,7 +122,7 @@ else
 fi
 
 # 4. normative anchor: DOC-06 §5 ingestion-time ST-190/BLOCKLIST landing
-if grep -Fq 'URL blocklist**: URL matches any [CFG-037] glob pattern → ST-190/`BLOCKLIST`.' "$DOC06"; then
+if grep -Fq "URL blocklist**: URL matches any [CFG-037] glob pattern → ST-190/\`BLOCKLIST\`." "$DOC06"; then
   note "PASS  DOC-06 §5 ingestion-time ST-190/BLOCKLIST anchor present"
 else
   note "FAIL  DOC-06 §5 ST-190/BLOCKLIST anchor missing"
@@ -129,7 +130,7 @@ else
 fi
 
 # 5. normative anchor: AC-056(c)
-if grep -Fq '(c) a hop target matching a [CFG-037] pattern yields outcome=PERMANENT, error_class=ERR-019, source → ST-180, target never fetched, hop recorded in `redirect_chain`.' "$DOC18"; then
+if grep -Fq "(c) a hop target matching a [CFG-037] pattern yields outcome=PERMANENT, error_class=ERR-019, source → ST-180 with \`urls.last_error_class='ERR-019'\` and \`urls.next_attempt_mono=NULL\`, target never fetched, hop recorded in \`redirect_chain\`." "$DOC18"; then
   note "PASS  AC-056(c) PERMANENT/ERR-019/ST-180 anchor present"
 else
   note "FAIL  AC-056(c) anchor missing"
@@ -137,7 +138,7 @@ else
 fi
 
 # 6. normative anchor: AC-067 ingestion/hop split + whole-URL glob matching
-if grep -Fq 'A redirect hop target matching the blocklist terminates the chain PERMANENT/ERR-019, source → ST-180, target never fetched, hop recorded in `redirect_chain` [R-131].' "$DOC18" \
+if grep -Fq "A redirect hop target matching the blocklist terminates the chain PERMANENT/ERR-019, source → ST-180 with \`urls.last_error_class='ERR-019'\` and \`urls.next_attempt_mono=NULL\`, target never fetched, hop recorded in \`redirect_chain\` [R-131]." "$DOC18" \
    && grep -Fq 'matching is against the whole normalized URL, case-sensitively' "$DOC18"; then
   note "PASS  AC-067 hop/ingestion split + whole-normalized-URL matching anchor present"
 else
@@ -146,7 +147,7 @@ else
 fi
 
 # 7. normative anchor: DOC-09 §4 blocklist hop row
-if grep -Fq '| 3xx hop target matches the [CFG-037] blocklist | permanent | chain terminates at that hop; source → ST-180, ERR-019 [R-131] |' "$DOC09"; then
+if grep -Fq "| 3xx hop target matches the [CFG-037] blocklist | permanent | chain terminates at that hop; source → ST-180 with \`urls.last_error_class='ERR-019'\` and \`urls.next_attempt_mono=NULL\` [R-131] |" "$DOC09"; then
   note "PASS  DOC-09 §4 blocklist hop row anchor present"
 else
   note "FAIL  DOC-09 §4 blocklist-hop-row anchor missing"
@@ -172,7 +173,8 @@ fi
 
 # 10. normative anchor: DOC-13 §3 PERMANENT landing records the class
 if grep -Fq 'on PERMANENT outcome:' "$DOC13" \
-   && grep -Fq '(`urls.last_error_class` recorded)' "$DOC13"; then
+   && grep -Fq "(\`urls.last_error_class\` recorded," "$DOC13" \
+   && grep -Fq 'next_attempt_mono = NULL' "$DOC13"; then
   note "PASS  DOC-13 §3 PERMANENT landing (ST-180, last_error_class recorded) anchor present"
 else
   note "FAIL  DOC-13 §3 PERMANENT landing anchor missing"

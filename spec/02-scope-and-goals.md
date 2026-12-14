@@ -1,7 +1,7 @@
 ---
 id: DOC-01
 title: Scope, Goals, Non-Goals
-version: 1.33.0
+version: 1.44.0
 ---
 
 # Scope and Goals
@@ -29,17 +29,20 @@ A general-purpose, polite, resumable web crawler that:
 
 - G-1: Correctness over speed; every rule below is verifiable.
 - G-2: Crash-safe and resumable: killing the process at any instant never loses
-  discovered URLs nor causes policy violations on restart (see NFR-010..NFR-012).
+  *committed* discoveries (in-flight extraction work is redone idempotently
+  [R-061]) nor causes policy violations on restart (see NFR-010..NFR-012).
 - G-3: Politeness is guaranteed, not best-effort: hard caps enforced in code paths,
   not advisory ([DOC-08]).
 - G-4: Bounded resource use under all inputs, including adversarial ones
   (traps, huge files, infinite redirects) [DOC-16].
-- G-5: Deterministic re-runs: identical config + identical web content ⇒ identical
-  stored state modulo timestamps.
+- G-5: Deterministic re-runs: identical config + captured network fixture +
+  identical initial Metadata Store state ⇒ identical fetch-decision sequences
+  [NFR-006] (live-web determinism is not claimed: timeouts and
+  wall-clock-dependent headers make outcomes clock-dependent).
 
 ## In scope (v1)
 
-- HTTP/1.1 and HTTP/2 over TLS; `http` and `https` schemes only.
+- HTTP/1.1 mandatory; HTTP/2 optional via ALPN where offered [DOC-09 §1]; `http` and `https` schemes only.
 - HTML/XHTML parsing, link extraction, basic content extraction [DOC-10].
 - robots.txt (RFC 9309) fetching, caching, enforcement [DOC-08].
 - URL normalization, scope filtering, trap mitigation [DOC-06], [DOC-16].
@@ -62,4 +65,4 @@ A general-purpose, polite, resumable web crawler that:
 
 ## Success criteria
 
-The crawler v1 is complete when every AC-### criterion in [DOC-17] passes.
+The crawler v1 is complete when every non-retired AC-### criterion in [DOC-17] passes (retired criteria are retained as tombstones and cannot pass or fail).

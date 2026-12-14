@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Regression test for bug-hunt finding (AC-169):
+# Regression test for bug-hunt finding (AC-174):
 #   The DOC-13 §1 error-taxonomy row for ERR-006 (HTTP_5XX) was blank
 #   ("yes" with no Notes), omitting the entire budget-conditioned landing
-#   contract that its sibling ERR-005 row (fixed in AC-168), ERR-001,
+#   contract that its sibling ERR-005 row (fixed in AC-173), ERR-001,
 #   ERR-003, ERR-010 and ERR-018 all state, and that the normative
 #   DOC-13 §3 procedure, the DOC-09 §4 5xx row [AC-106]/[AC-136]/[AC-138],
 #   R-112 (ERR-006 is in the consecutive_failures increment set on either
@@ -36,11 +36,11 @@ DOC13="$root/spec/14-error-taxonomy-and-retry.md"
 fail=0
 note() { printf '  %s\n' "$1"; }
 
-echo "== ERR-006 taxonomy budget-conditioning regression test (AC-169) =="
+echo "== ERR-006 taxonomy budget-conditioning regression test (AC-174) =="
 
 # 1. normative anchor: DOC-13 §3 budget branch and separate Retry-After branch
 if grep -Fq 'if attempts ≥ CFG-020' "$DOC13" \
-   && grep -Fq 'if Retry-After present' "$DOC13"; then
+   && grep -Fq 'if outcome is 429, or ERR-006 with http_status 503' "$DOC13"; then
   note "PASS  DOC-13 §3 has budget-exhaustion branch and separate Retry-After branch"
 else
   note "FAIL  DOC-13 §3 anchors missing"

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Regression test for bug-hunt finding (AC-170):
+# Regression test for bug-hunt finding (AC-175):
 #   The DOC-13 §1 error-taxonomy row for ERR-002 (CONNECT_TIMEOUT /
 #   CONN_REFUSED / NET_UNREACH) was blank ("yes" with no Notes), omitting
 #   the entire budget-conditioned landing contract that its sibling
@@ -16,8 +16,8 @@
 #   next_attempt_mono=NULL (rather than re-arming a timer in ST-150,
 #   violating [AC-085]), and no statement that
 #   hosts.consecutive_failures is incremented on either landing [R-112].
-#   (The ERR-002 row was already named in AC-168 as one of the rows
-#   stating no landing action at all; ERR-006 was fixed in AC-169.)
+#   (The ERR-002 row was already named in AC-173 as one of the rows
+#   stating no landing action at all; ERR-006 was fixed in AC-174.)
 #
 # What this test checks (all must hold; the test fails if any does not):
 #   1. DOC-13 §3 budget branch, and the yes-once gate naming only
@@ -40,7 +40,7 @@ DOC13="$root/spec/14-error-taxonomy-and-retry.md"
 fail=0
 note() { printf '  %s\n' "$1"; }
 
-echo "== ERR-002 taxonomy budget-conditioning regression test (AC-170) =="
+echo "== ERR-002 taxonomy budget-conditioning regression test (AC-175) =="
 
 # 1. normative anchor: DOC-13 §3 budget branch; yes-once gate is ERR-003/ERR-013 only
 if grep -Fq 'if attempts ≥ CFG-020' "$DOC13" \

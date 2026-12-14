@@ -90,7 +90,7 @@ echo "== ERR-014 taxonomy HTTP-permanent regression test (AC-179) =="
 # 1. normative anchor: R-144 cache-miss refetch bound and double-304 outcome
 if grep -Fq 'cache miss: refetch with a full unconditional GET and store a fresh' "$DOC09" \
    && grep -Fq 'a new request completing the same' "$DOC09" \
-   && grep -Fq 'fetch attempt (no additional `attempts` increment)' "$DOC09" \
+   && grep -Fq "fetch attempt (no additional \`attempts\` increment)" "$DOC09" \
    && grep -Fq 'If the unconditional refetch also returns 304,' "$DOC09" \
    && grep -Fq 'the outcome is PERMANENT with error_class ERR-014' "$DOC09" \
    && grep -Fq 'guard bounds the refetch to one per attempt' "$DOC09"; then
@@ -102,10 +102,10 @@ fi
 
 # 2. normative anchor: R-121 usable-payload vs cache-miss 304 split
 r121="$(grep -E '^- R-121:' "$DOC08" || true)"
-if printf '%s' "$r121" | grep -Fq 'A `304` received when a usable stored payload exists is classified as success-unchanged' \
+if printf '%s' "$r121" | grep -Fq "A \`304\` received when a usable stored payload exists is classified as success-unchanged" \
    && printf '%s' "$r121" | grep -Fq 'the crawler performs exactly one unconditional refetch in the same attempt' \
    && printf '%s' "$r121" | grep -Fq "the outcome is PERMANENT with \`error_class='ERR-014'\`" \
-   && printf '%s' "$r121" | grep -Fq 'Only the first sub-case resets host `consecutive_failures`'; then
+   && printf '%s' "$r121" | grep -Fq "Only the first sub-case resets host \`consecutive_failures\`"; then
   note "PASS  R-121 usable-payload/cache-miss 304 split and counter reset"
 else
   note "FAIL  R-121 anchor missing"
@@ -113,7 +113,7 @@ else
 fi
 
 # 3. normative anchor: AC-059 exactly one refetch in the same attempt
-if grep -Fq 'triggers exactly one full unconditional refetch completing the same fetch attempt (no extra `attempts` increment)' "$DOC18" \
+if grep -Fq "triggers exactly one full unconditional refetch completing the same fetch attempt (no extra \`attempts\` increment)" "$DOC18" \
    && grep -Fq 'first-fetch 304 (no validators sent) — if the refetch also returns 304, the outcome is PERMANENT/ERR-014 [R-144]' "$DOC18"; then
   note "PASS  AC-059 exactly-one-refetch / first-fetch double-304 anchor"
 else
@@ -131,8 +131,8 @@ else
 fi
 
 # 5. normative anchor: AC-104(b) double-304 landing with unchanged counter
-if grep -Fq 'unconditional refetch returning `304` MUST produce OUTCOME=PERMANENT' "$DOC18" \
-   && grep -Fq '`fetch_events.http_status=304`, and leave `hosts.consecutive_failures` unchanged [R-112]' "$DOC18"; then
+if grep -Fq "unconditional refetch returning \`304\` MUST produce OUTCOME=PERMANENT" "$DOC18" \
+   && grep -Fq "\`fetch_events.http_status=304\`, and leave \`hosts.consecutive_failures\` unchanged [R-112]" "$DOC18"; then
   note "PASS  AC-104(b) double-304 landing / unchanged counter anchor"
 else
   note "FAIL  AC-104(b) anchor missing"
@@ -140,10 +140,10 @@ else
 fi
 
 # 6. normative anchor: DOC-09 §4 4xx and 304 classification rows
-if grep -Fq '| 401, 403 | permanent | ST-180, ERR-014 (status recorded in fetch_events.http_status); do NOT retry |' "$DOC09" \
-   && grep -Fq '| 404, 410 | permanent | ST-180, ERR-014 |' "$DOC09" \
-   && grep -Fq '| 418, 451 | permanent | ST-180, ERR-014 |' "$DOC09" \
-   && grep -Fq '| other 4xx | permanent | ST-180, ERR-014 |' "$DOC09" \
+if grep -Fq "| 401, 403 | permanent | ST-180 with \`urls.last_error_class='ERR-014'\` and \`urls.next_attempt_mono=NULL\` (status recorded in fetch_events.http_status); do NOT retry |" "$DOC09" \
+   && grep -Fq "| 404, 410 | permanent | ST-180 with \`urls.last_error_class='ERR-014'\` and \`urls.next_attempt_mono=NULL\` |" "$DOC09" \
+   && grep -Fq "| 418, 451 | permanent | ST-180 with \`urls.last_error_class='ERR-014'\` and \`urls.next_attempt_mono=NULL\` |" "$DOC09" \
+   && grep -Fq "| other 4xx | permanent | ST-180 with \`urls.last_error_class='ERR-014'\` and \`urls.next_attempt_mono=NULL\` |" "$DOC09" \
    && grep -Fq '| 304 | success-unchanged, or permanent on double-304 cache miss |' "$DOC09"; then
   note "PASS  DOC-09 §4 4xx / 304 rows (permanent ERR-014, 304 split)"
 else
@@ -153,7 +153,8 @@ fi
 
 # 7. normative anchor: DOC-13 §3 PERMANENT landing records the class
 if grep -Fq 'on PERMANENT outcome:' "$DOC13" \
-   && grep -Fq '(`urls.last_error_class` recorded)' "$DOC13"; then
+   && grep -Fq "(\`urls.last_error_class\` recorded," "$DOC13" \
+   && grep -Fq 'next_attempt_mono = NULL' "$DOC13"; then
   note "PASS  DOC-13 §3 PERMANENT landing (ST-180, last_error_class recorded) anchor present"
 else
   note "FAIL  DOC-13 §3 PERMANENT landing anchor missing"

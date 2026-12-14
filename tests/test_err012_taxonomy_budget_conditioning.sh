@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Regression test for bug-hunt finding (AC-171):
+# Regression test for bug-hunt finding (AC-176):
 #   The DOC-13 §1 error-taxonomy row for ERR-012 (TIMEOUT_HEADERS /
 #   TIMEOUT_TOTAL) was blank ("yes" with no Notes), omitting the entire
 #   budget-conditioned landing contract that its sibling ERR-001,
@@ -21,8 +21,8 @@
 #   response-header timer (interim 1xx blocks do not satisfy it) and
 #   the [CFG-015] total-transfer timer, which resets at each redirect
 #   hop and does NOT span the whole chain [DOC-09 §2].
-#   (The ERR-012 row was already named in AC-168 as one of the rows
-#   stating no landing action at all; ERR-002 was fixed in AC-170.)
+#   (The ERR-012 row was already named in AC-173 as one of the rows
+#   stating no landing action at all; ERR-002 was fixed in AC-175.)
 #
 # What this test checks (all must hold; the test fails if any does not):
 #   1. DOC-13 §3 budget branch, and the yes-once gate naming only
@@ -46,7 +46,7 @@ DOC13="$root/spec/14-error-taxonomy-and-retry.md"
 fail=0
 note() { printf '  %s\n' "$1"; }
 
-echo "== ERR-012 taxonomy budget-conditioning regression test (AC-171) =="
+echo "== ERR-012 taxonomy budget-conditioning regression test (AC-176) =="
 
 # 1. normative anchor: DOC-13 §3 budget branch; yes-once gate is ERR-003/ERR-013 only
 if grep -Fq 'if attempts ≥ CFG-020' "$DOC13" \

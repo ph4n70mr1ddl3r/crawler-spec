@@ -66,7 +66,7 @@ note() { printf '  %s\n' "$1"; }
 echo "== ERR-015 taxonomy out-of-scope regression test (AC-175) =="
 
 # 1. normative anchor: R-030 redirect leaving scope
-if grep -Fq 'A redirect leaving scope terminates the chain at that hop with outcome PERMANENT and error_class ERR-015; no fetch of the target occurs.' "$DOC06"; then
+if grep -Fq "A redirect leaving scope terminates the chain at that hop with outcome PERMANENT and error_class ERR-015; the source URL → ST-180 with \`urls.last_error_class='ERR-015'\` and \`urls.next_attempt_mono=NULL\`; no fetch of the target occurs." "$DOC06"; then
   note "PASS  R-030 redirect-leaving-scope rule (terminate/PERMANENT/ERR-015/no fetch)"
 else
   note "FAIL  R-030 anchor missing"
@@ -85,7 +85,7 @@ else
 fi
 
 # 3. normative anchor: AC-068
-if grep -Fq "terminates that hop with outcome=PERMANENT and error_class=ERR-015; the source URL → ST-180, the out-of-scope target is never fetched, and the refused hop appears in the source's \`redirect_chain\` [R-030], [DOC-09 §4]" "$DOC18"; then
+if grep -Fq "terminates that hop with outcome=PERMANENT and error_class=ERR-015; the source URL → ST-180 with \`urls.last_error_class='ERR-015'\` and \`urls.next_attempt_mono=NULL\`, the out-of-scope target is never fetched, and the refused hop appears in the source's \`redirect_chain\` [R-030], [DOC-09 §4]" "$DOC18"; then
   note "PASS  AC-068 PERMANENT/ERR-015/ST-180 anchor present"
 else
   note "FAIL  AC-068 anchor missing"
@@ -94,7 +94,8 @@ fi
 
 # 4. normative anchor: DOC-13 §3 PERMANENT landing records the class
 if grep -Fq 'on PERMANENT outcome:' "$DOC13" \
-   && grep -Fq '(`urls.last_error_class` recorded)' "$DOC13"; then
+   && grep -Fq "(\`urls.last_error_class\` recorded," "$DOC13" \
+   && grep -Fq 'next_attempt_mono = NULL' "$DOC13"; then
   note "PASS  DOC-13 §3 PERMANENT landing (ST-180, last_error_class recorded) anchor present"
 else
   note "FAIL  DOC-13 §3 PERMANENT landing anchor missing"

@@ -1,83 +1,215 @@
 ---
 id: DOC-18
 title: Changelog
-version: 1.33.0
+version: 1.44.0
 ---
 
 # Changelog
 
-## Unreleased — 2026-11-24 (bug hunt: 429 Retry-After + budget exhaustion interaction test and AC-024/AC-136 verification)
+## 1.44.0 — 2026-12-14 (review pass: branch reconciliation — merge of `bug-hunt/new-issue` into `main`)
+
+### Correctness / completeness fixes
+
+- **Branch reconciliation.** `main` (v1.33.0, last commit `28fa7d6`) and `bug-hunt/new-issue` (v1.43.0, forked at `057c77d`) had diverged: the branch carried 60 commits (reviews 1.34.0–1.43.0) while `main` carried 15 (the DOC-13 §1 ERR-row landing-contract series, AC-168–AC-182 in `verify_spec_test.md` only). The branch is merged into `main`; both lines' work is preserved.
+- **[DOC-13 §1] taxonomy table (merge conflict resolution).** The 19 ERR rows are reconciled: `main`'s fuller producer/citation wording is kept as base, with the branch's additions folded in — ERR-004's initial-fetch `suspicious=true` carve-out (no referring hop ⇒ no Host flagged [DOC-09 §4]), ERR-010's either-Host `consecutive_failures` exclusion with rationale [R-112], and ERR-013's corrupt/truncated-body decode-failure producer [DOC-09 §4]. ERR-018's floor now names `target_host.next_allowed_fetch_at_mono` (the column name [DOC-11 §1] defines).
+- **AC numbering collision resolved.** The branch owns AC-168–AC-172 (parse-failure landing, FR-020 headers, R-400 mapped/deny rejection, DOC-09 §4 row order, ST-150 gloss/PERMANENT rows); `main`'s five criteria that reused those numbers are renumbered to AC-173–AC-177, and its remaining criteria keep AC-178–AC-182. The DOC-17 header's numbering note is extended accordingly; **AC-173–AC-182 are now defined in [DOC-17]** (previously AC-173–AC-177 existed only as `verify_spec_test.md` sections, and AC-178–AC-182 had no canonical DOC-17 definitions at all).
+- **[AC-144] count.** 162 → **173 defined criteria** (001–182 minus the nine retired numbers AC-037, AC-038, AC-039, AC-044–AC-049; AC-165's tombstone line counts as defined). `spec/README.md`'s Operations band moves AC-050–AC-172 → AC-050–AC-182.
+- **[DOC-13 §1] RETRYABLE rows.** ERR-001/002/003/005/006/010/012/013/018 now state the budget-exhausted landing in the adjacent form `` `urls.last_error_class='ERR-nnn'` and `next_attempt_mono=NULL` `` (comma/`urls.`-prefixed variants normalized), pinned by `tests/test_doc13_retryable_rows_carry_landing.py`.
+- **Test suite reconciliation.** The 15 `main`-only shell tests (`test_err002/004/005/006/007/008/011/012/013/014/015/016/017/018/019_*.sh`) are kept and their anchors updated to the merged spec text where the branch strengthened the wording (DOC-09 §4 field pairs, §3 `next_attempt_mono = NULL` on the PERMANENT branch, R-405's "only" scoping, the `next_allowed_fetch_at_mono` rename); renumbered AC-168–172 references now cite AC-173–177. All other `main` tests pass unchanged.
+- All twenty `version:` frontmatter fields and the KB version move from 1.43.0 to 1.44.0. No default, range, transition, or landing changed in this pass — the renumbering touches criterion IDs only, and every pre-existing citation outside the five renumbered criteria is unchanged.
+
+## 1.43.0 — 2026-12-11 (review pass: consistency, unambiguity, correctness, completeness, efficiency, effectiveness)
+
+### Correctness / unambiguity fixes
+
+- **[DOC-07 §1] ST-150 gloss ([AC-172]).** The state table's ST-150 meaning read "Retryable failure; backoff timer running" unconditionally. [DOC-13 §3] conditions every RETRYABLE landing on the budget — ST-150 only when `attempts < [CFG-020]`, otherwise ST-180 with `urls.next_attempt_mono=NULL` — so the gloss licensed landing a budget-exhausted record in ST-150 with a timer, exactly the defect [AC-085] pins. The gloss now conditions ST-150 on `attempts < [CFG-020]` and names the timer hygiene (`next_attempt_mono` non-NULL only in ST-150 [DOC-12 §1]).
+- **[DOC-13 §1] PERMANENT-class rows ([AC-172]).** ERR-007/011/014/016 named no landing at all, and ERR-008/015/017/019 named ST-180 without the field-level landing (`urls.last_error_class` set, `urls.next_attempt_mono=NULL`) their RETRYABLE siblings (ERR-001/002/003/005/006/010/012/013/018) and every [DOC-09 §4] row state. Each PERMANENT row now states the field-level landing (with `redirect_chain` recording and no-target-record for the hop classes [R-133], [R-062]). No landing changed — the taxonomy summaries now match the classification table they are a summary of.
+- **[R-232] [CFG-033] claim ([DOC-13 §3]).** "cannot be affected by [CFG-033] retention" overstated: [CFG-033] deletes `fetch_events` rows only ([DOC-11 §6]), so the gate (which reads `urls.once_retried_classes`, never event history) is indeed unaffected by event retention — but a [CFG-043] URL-record deletion ends the cycle with the record. The sentence now scopes both halves.
+- **[DOC-11] monotonic unit.** The schema intro defined all monotonic values merely as "integers"; it now states the millisecond unit on the single counter [DEC-012] [DOC-08 §2.1] and the seconds-valued conversion rule, matching [DOC-08 §2.1]'s definition the storage columns rely on.
+- **Grammar.** "a gate-verified fetch record that progress ST-180→…" (AC-122, duplicated into the 1.34.0 changelog entry) reads "that progresses ST-180→ST-130"; the historical changelog occurrence is preserved.
+
+### Completeness / housekeeping
+
+- **[DOC-14] thin rows.** CFG-020 (budget evaluation point, [R-232] precedence, defensive-edge liveness), CFG-024 (jitter band seeded by `hash(url_identity, attempt)`, applied before the [CFG-035] clamp), and CFG-007 (millisecond base term of Effective Delay [DOC-08 §4]) carried bare ranges while every sibling row states its normative rule; each now states it.
+- **AC-172** pins the [DOC-07 §1] gloss and [DOC-13 §1] PERMANENT-row landings [AC-085], [AC-106]. [AC-144]'s count moves 161 → 162 defined criteria (001–172 minus the ten retired numbers); `spec/README.md`'s Operations band moves AC-050–AC-171 → AC-050–AC-172; `verify_spec_test.md` gains the missing AC-146 section (defined since 1.35.0 with no mirror) and the AC-172 section, and states the 162 count.
+- `tests/test_ac_presence.py` now COMPUTES its criterion set from DOC-17 (every `- AC-nnn:` entry minus the documented retirements) instead of a hardcoded list that silently stopped growing at AC-171 — AC-172 was defined yet never required by the suite. Seven new guards in `tests/test_consistency_guards.py` pin the taxonomy landings, the ST-150 gloss, the CFG-020/024/007 rows, the [DOC-11] ms unit, the [R-232] scoping, consecutive AC numbering, and verify coverage. Suite: 69 → 76 tests.
+- All twenty `version:` frontmatter fields and the KB version move from 1.42.0 to 1.43.0. No default, range, transition, or landing changed in this pass.
+
+## 1.42.0 — 2026-12-11 (review pass: consistency, unambiguity, correctness, completeness, efficiency, effectiveness)
+
+### Correctness / unambiguity fixes
+
+- **[DOC-09 §4] pre-response row order ([AC-171]).** The response-classification table is evaluated top-down, first match wins, but the transport-failure row ("DNS timeout/failure … TLS handshake failure") sat **above** the NXDOMAIN row (`ERR-001` PERMANENT [R-403]) and the TLS certificate-verification row (`ERR-003` PERMANENT, no `once_retried_classes` append [DOC-13 §1]). Both PERMANENT subcases match the transport row's wording, so a literal first-match implementation classified NXDOMAIN and certificate failures as RETRYABLE (ST-150 with backoff, `consecutive_failures` incremented) and the two PERMANENT rows were unreachable dead rows — contradicting [AC-113] and [AC-114], which pin exactly those landings and the no-increment rule [R-112]. The NXDOMAIN and certificate rows now precede the transport row; the transport row's Status cell carries both carve-outs ("other than NXDOMAIN" / "other than certificate verification failure"); a new scope rule (3) states the precedence. Transient DNS/TLS timeouts still classify under the transport row. No class, landing, or counter rule changed — only the matching order that makes the already-normative PERMANENT landings reachable. The certificate row's Class cell "permanent (once-class excepted)" is dropped as opaque (the yes-once retryability of ERR-003 [R-232] applies only to transient handshake failures).
+- **[DOC-09 §4] header-cap receipt qualifier ([AC-171], [AC-063]).** Scope rule (1) grouped the header cap with the body-cap/decode rows ("preempt only the `200–299` success rows, never an error-status row"), but the header row itself landed PERMANENT/`ERR-016` unconditionally — for a `503` whose header block exceeded 64 KiB, the scope rule and the row disagreed. The row now states its receipt-stage qualifier: an unreceivable (>64 KiB) header block classifies `ERR-016` regardless of the status it would have carried (the status is unknowable without the block), while a within-cap block carrying an error status keeps its status classification. Scope rule (1) now says the same.
+- **[NFR-001] [CFG-007] unit notation.** The throughput row restated the default as "[CFG-007]=5 s". [CFG-007] is millisecond-valued (`politeness_delay_ms`, default 5000 [DOC-14]); a bare "`=5 s`" restatement invites a literal config value of 5 (milliseconds) — the exact 1000× under-wait [DOC-08 §2.1] warns against ("5 ≠ 5000"). The row now reads "[CFG-007]=5000 ms (5 s ×1000 — [CFG-007] is millisecond-valued, [DOC-08 §2.1])". The throughput arithmetic (10/s needs ≥50 hosts at 5 s spacing; 50/s needs ≥250) is unchanged.
+- **[DOC-00] fetch-cycle synonym scope.** The **Fetch cycle** entry claimed the synonym is "Used in [FR-050] and [NFR-004]'s one-shot bound" only, but it is also used in the ST-140 gloss [DOC-07 §1] and in [AC-072], [AC-086], [AC-135] — a reader could take the glossary's usage list as exhaustive and treat the other occurrences as a distinct span. Both cycle entries now state that **Attempt cycle is canonical** (the [R-232] gate and [NFR-004] generation bound are stated per attempt cycle) and "fetch cycle" never denotes a different span; the Fetch cycle entry lists all current usages.
+
+### Completeness / housekeeping
+
+- **AC-171** pins the [DOC-09 §4] row-order fix (NXDOMAIN/certificate precedence, `ERR-016` receipt qualifier) [AC-113], [AC-114], [AC-063]. [AC-144]'s count moves 160 → 161 defined criteria (001–171 minus the ten retired numbers); `spec/README.md`'s Operations band moves AC-050–AC-170 → AC-050–AC-171; `verify_spec_test.md` gains the AC-171 section, states the 161 count, and renumbers its two [DOC-09 §4] row citations (Row 14 → 16, Row 17 → 19) for the +2 shift.
+- Five new guards in `tests/test_consistency_guards.py` pin the fixes above ([DOC-09 §4] row precedence + carve-outs + dropped class cell, header receipt qualifier, [NFR-001] ms notation, glossary canonical term, [AC-144] count). `tests/test_ac_presence.py` gains AC-171; `tests/test_ac_verification.py`'s live count moves 160 → 161. Suite: 64 → 69 tests.
+- All twenty `version:` frontmatter fields and the KB version move from 1.41.0 to 1.42.0. No default, range, transition, or landing changed in this pass.
+
+## 1.41.0 — 2026-12-11 (review pass: consistency, unambiguity, correctness, completeness, efficiency, effectiveness)
+
+### Correctness fixes
+
+- **[R-405] ports carve-out scope ([DOC-16 §2]).** The rule read "[CFG-042]=true relaxes R-400.2 **only as follows**: loopback and RFC 1918 … Every other R-400.2 rejection **remains blocked** … It also relaxes R-401 (non-default ports permitted …)". The trailing "It also relaxes R-401" fell inside the "only as follows" enumeration, so a literal reader could take the ports permission as part of the R-400.2 list that "remains blocked" — i.e. that [CFG-042]=true permits loopback/RFC 1918 only and still blocks non-default ports, contradicting the [CFG-042] row ("and [R-401] non-default ports [R-405]"). The rule now enumerates the two relaxations explicitly — "(i) R-400.2 permits loopback and RFC 1918 …; (ii) R-401 permits non-default ports" — with every other R-400.2 rejection still blocked, matching the parameter row. The R-404 tombstone also now precedes [R-405] (numeric order, as in every other ID block).
+- **Initial-fetch SSRF flags no Host ([DOC-09 §4], [DOC-13 §1] ERR-004, [R-402]).** The §4 row "Initial fetch fails SSRF/egress policy" said "the referring Host is flagged `suspicious=true` [R-402]", but [R-402] defines the flag only for a redirect hop — the Host of the hop that supplied the offending `Location` (the referring hop). An initial fetch has no referring hop, so the row licensed flagging the blocked Host itself (or an undefined Host). The row now states that no Host is flagged on an initial fetch; [R-402] gains the same sentence, and the ERR-004 taxonomy row (which already scoped the flag to redirect hops) now says so explicitly. Hop-block flagging is unchanged [AC-069].
+- **[CFG-005] upsert exemption scope ([FR-005], [AC-076], [AC-081]).** [FR-005(1)(A)] blanket-claimed "the system-wide total of non-EXCLUDED records never exceeds [CFG-005], whose count excludes redirect final-target upserts", and [AC-076]/[AC-081] restated the exemption as permanent ("do not count toward [CFG-005] at enqueue time" / "remain exempt from the count"). That contradicted the 1.40.0 [CFG-005] row: the exemption covers only the upsert's own enqueue check, the created record thereafter counts like any other non-EXCLUDED record, and an upsert may transiently push the total above [CFG-005]. [FR-005] now states the transient-excess rule (and drops the "never exceeds" blanket); [AC-076] now asserts the 4th discovery IS capped once 3 upsert-created records bring the total to [CFG-005] (with a further upsert still creating its record transiently above the cap); [AC-081]'s closing sentence is scoped the same way. No admission behavior changed — the acceptance criteria now test the row's stated semantics.
+- **AC-161 false scope rationale ([DOC-17], `verify_spec_test.md`).** AC-161 (and its verify section) justified the [CFG-021] no-store row by claiming the refresh path "preserves scope integrity" / that never re-crawling under [CFG-021]=false would "permanently shrink[] the Crawl Scope set". That is false: the Scope set is derived from retained `is_seed=true` records [FR-006], [CFG-021] governs only the refresh re-admission, and seed records are [CFG-043]-exempt from deletion however stale [AC-043] — the record stays ST-140 in place, so scope cannot shrink. The rationale is corrected in both files (including the verify scenario row that read "scope permanently shrunk"); the pinned requirement (the row must state the no-store refresh partition [R-221]/[AC-072]) is unchanged.
+- **AC-043 blob wording ([DOC-17]).** "Retention job deletes pages older than CFG-027 **including blobs**" read as if a blob aged out with its referencing row. It now states the [DOC-11 §6]/[R-502] rule: blobs/artifacts are collected in the same sweep only once no remaining `pages` row references them and no fetch attempt is in flight — the unreferenced-only rule the criterion's second clause already asserted.
+
+### Housekeeping (efficiency/effectiveness)
+
+- **[DOC-03] component diagram.** The 1.37.0 diagram patch left a duplicated EXTRACTOR-box tail (`back to INGESTOR path` plus an orphaned box-bottom edge below the "back to INGESTOR" label, and a split `│blob │pre-`/`T-2` label straddling the box border). The diagram is repaired: one "back to INGESTOR" edge, the blob/`pre-T-2` label on a single row inside the box.
+- **[DOC-11 §1] `runs` comment.** "finalized (finished_at := crash-detection time)" named a detection event no rule defines; it now matches [DOC-03]'s Deployment model verbatim (finished_at := the finalizing process's startup wall-clock time, no heartbeat specified).
+- **`verify_spec_test.md` drift.** The AC-139 section still claimed the [R-144] cache-miss refetch has an "UNCHANGED branch" twice (the 1.39.0 pass removed that phrase from [DOC-12 §4] and DOC-17 but left these two verify occurrences); both now state successor outcomes (SUCCESS / PERMANENT-ERR-014). The AC-166 section quoted [DOC-13 §3]'s pre-1.39.0 unconditional `if Retry-After present` line as current normative text in three places; all three now state the 429/503-scoped form. The AC-166/AC-167 sections are swapped into numeric order (AC-167 preceded AC-166).
+- Seven new guards in `tests/test_consistency_guards.py` pin the fixes above ([R-405] enumeration, initial-fetch no-flag, [CFG-005] creation-only exemption, AC-161 rationale absence, AC-043 unreferenced-only collection, verify [R-144]/ordering, [DOC-03] diagram). Suite: 57 → 64 tests.
+- All twenty `version:` frontmatter fields and the KB version move from 1.40.0 to 1.41.0. No default, range, or transition changed in this pass.
+
+## 1.40.0 — 2026-12-11 (review pass: consistency, unambiguity, correctness, completeness, efficiency, effectiveness)
+
+### Correctness / unambiguity fixes
+
+- **Controlled vocabulary ([DOC-00]).** Two normatively used terms had no glossary meaning: **store reset** (used in [DOC-03]'s Deployment model, [DOC-11 §6] and the Crawl Session definition itself) and **fetch cycle** (used in [FR-050]/[NFR-004]'s one-shot bound, glossed in prose alternately as "per fetch cycle" with no definition). Both are now defined: a store reset is the operator deleting/reinitializing the stores (an action outside the process, not a retention step); fetch cycle is a synonym for **Attempt cycle**, and the One-shot record entry now reads "per attempt cycle" with the fetch-cycle synonym noted. This closes [DOC-00]'s own rule that every document MUST use these terms with exactly these meanings — previously an implementer could not tell whether "fetch cycle" meant the attempt cycle or a distinct recrawl generation.
+- **Determinism precondition.** [NFR-006] requires identical initial Metadata Store state (persisted `attempts`, `once_retried_classes`, host counters, robots streaks, the `is_seed` set) for replay determinism, but its two summary restatements omitted it: G-5 ("identical config + captured network fixture") and [DOC-12 §6] ("identical config and a recorded network fixture"). Both now carry the identical-initial-store precondition, matching [NFR-006] — a replay from a different store state was previously licensed to diverge by the goal/topic statements that cite [NFR-006] as authority.
+- **[DOC-13 §3] Retry-After HTTP-date.** The pseudocode comment read "HTTP-date (minus response time)", naming no anchor; [R-111] anchors the conversion on the response's own `Date` header when present, else the local receive wall-clock. §3 now states that anchor explicitly (minus the response's Date header, else local receive time, per [R-111]), so the two statements of the same conversion agree word-for-word in substance.
+- **Fetch log fields ([DOC-15 §2], [NFR-007], AC-133).** The one-line-per-attempt fetch log folds redirect hops in via `final_url_identity` ([DOC-09 §6] FetchResult, [R-133]), but [DOC-15 §2]'s required fetch fields and [NFR-007]'s enumeration omitted the field, while AC-133(d) named it only in prose ("and the final URL"). `final_url_identity` is now in both field lists and in AC-133's first-completion list and (d) clause; `verify_spec_test.md`'s AC-133 section carries the same correction. No field was removed; the log line now names every FetchResult field it folds hops through.
+- **[CFG-005] row.** The authoritative parameter row advertised an unconditional "system-wide cap on all non-EXCLUDED URL Records" with no mention of [FR-005(1)(A)]'s redirect-upsert exemption, so the one table an implementer consults for the tunable contradicted the enqueue-time rule it cites. The row now scopes the exemption to the enqueue check (a [R-062] upsert may transiently exceed the total; the created record counts toward subsequent enqueue checks), matching [FR-005] and [AC-076]/[AC-081].
+
+### Housekeeping (efficiency/effectiveness)
+
+- Five new guards in `tests/test_consistency_guards.py` pin the fixes above (glossary definitions, determinism preconditions, §3 HTTP-date anchor, `final_url_identity` log field in [DOC-15]/[NFR-007]/[DOC-17]/verify, [CFG-005] exemption scope). Suite: 52 → 57 tests.
+- All twenty `version:` frontmatter fields and the KB version move from 1.39.0 to 1.40.0.
+
+## 1.39.0 — 2026-12-11 (review pass: consistency, unambiguity, correctness, completeness, efficiency, effectiveness)
+
+### Correctness fixes
+
+- **Units (1000× schedule bugs).** [DOC-12 §4]'s recrawl formula added the seconds-valued [CFG-025] raw to the millisecond `fetch_complete_mono` — the default (7 d) scheduled recrawl after ~10 minutes. The formula now computes `interval_ms = 1000 × interval_s` (multiplier doubling capped at 4× **before** jitter, jitter applied last, uniform draw pinned), and [CFG-025] joins the seconds-valued list at [DOC-08 §2.1]. [R-211]'s wake target `robots_deferred_since_mono + [CFG-040]` gains the ×1000 conversion.
+- **[DOC-13 §3] Retry-After.** `if Retry-After present: delay = max(delay, Retry-After as a delta)` honored the header on **every** RETRYABLE outcome, with no unit conversion and no parse rule. Restricted to `429` and `503` (ERR-006 with status 503) per [R-111], delta-seconds ×1000 or HTTP-date minus response time, unparseable values ignored — matching [DOC-09 §4]'s 5xx row, which already said only 429/503 carry the honoring.
+- **[DOC-17] AC-055** blanket-landed ERR-018 aborts in ST-150 (`next_attempt_mono` floored) with no budget guard — contradicting [DOC-13 §3]/[AC-085] and stranding budget-exhausted records in ST-150 with a floored timer. Now budget-conditioned (ST-150+floor within budget; ST-180 with `last_error_class='ERR-018'`, timer NULL, at exhaustion). **AC-061(a)** lacked [R-062]'s dual guard (ST-150 only when the target's `attempts` < [CFG-020] **and** the source landed ST-150 with a timer to mirror); added. **AC-093** dangling `,.` removed.
+- **[DOC-09 §4] gaps.** Added the missing classification rows — transport failures before any final status (ERR-001/002/003/012, budget-conditioned, counter-incremented), NXDOMAIN PERMANENT (ERR-001, [R-403]), TLS certificate verification failure PERMANENT (ERR-003), initial-fetch SSRF ERR-004 — and two scope rules: the body-cap/decode transfer rows preempt only the 200–299 success rows (an oversize 503 stays retryable ERR-006, not ERR-007), and hop-gate precedence is now stated once (DNS+SSRF → scope → robots → blocklist → politeness) identically in [R-131] and §4. Counter sentences added to the ERR-013/010/018 rows. [R-143] now defines **HTML type** = {`text/html`, `application/xhtml+xml`}; a missing Content-Type (e.g. bodyless 204) classifies ERR-008 by design. FetchResult fields `http_status`/`content_type`/`payload_size` are now nullable-per-outcome (UNCHANGED reports the reused stored hash/size). [R-142] gains XML-declaration precedence for XML-parsed XHTML and the `pages.charset`=NULL rule for binary stored types.
+- **Taxonomy rows.** [DOC-13 §1] ERR-002/005/006/010/012/013 carried blank or bare Notes (no landing, no [R-112] counter semantics) and ERR-004 omitted its landing and [R-402] `suspicious` effect; ERR-018 omitted the [R-144] refetch trigger. All now state the budget-conditioned landing and counter behavior their hardened siblings (ERR-001/003) state.
+- **[DOC-07] defensive edge** fired at `attempts = [CFG-020]` (equality) and never set `last_error_class`; a lowered [CFG-020] between Runs could strand a record with attempts above budget. Now `attempts ≥ [CFG-020]`, retaining the landed outcome's class. [R-051] gains the [R-105] follower release/re-acquire exception to "held until first transition out"; §2 gains a retained-by-default field-disposition rule (ST-190 entry clears `due_at_mono`; crash-exhausted ST-180 clears it too). [T-4] commits `→ ST-140` only if the record is still ST-130, and `pages.title` is defined as the stored (post-truncation) title.
+- **Residual summaries (DOC-00–05).** DEC-004/INV-1 qualified to chains that actually sent to their final target; C3 no longer executes [T-2] serially ([T-1] only, [R-212]); C5's pool size decoupled from the [CFG-010] unit counter; INV-3's release timing restated per hop; INV-5 gains the [FR-006] `is_seed` exception; the startup rebase enumeration adds `last_fetch_mono` (DEC-012 likewise scoped). FR-021 enumerates the followable set {301,302,303,307,308}; FR-023 covers decoded bytes; FR-024 gains the ERR-013 failure path; FR-040 reads media types case-insensitively with parameters stripped; FR-042 names the depth source (the source record) for redirect-onto-pre-existing cases; FR-043/044 scoped to stored/parseable payloads and pages; FR-052 restates [DOC-13 §3]'s gate order, landings, and hygiene; FR-013 pins creation-time priority computation (a fresh seed is 600, not the schema default 500); FR-020 cites [DOC-09 §1] values verbatim. NFR-001/002/003/005 bounds scoped (fixture topology, measurement window, frontier/Host counts); NFR-004's generation bound scoped to the recrawl path (refresh/reset/crash fetches are swept, not generation-bounded); NFR-006 gains identical initial store state as an input; NFR-007 lists the base log fields; NFR-012 carves out the [CFG-021] refresh refetch; NFR-014 names the RFC 9309 deviations; NFR-015 defines a loop iteration. Glossary: Page (two rows on redirect success; 304 reuse), Filtering (not "never crawled"), Politeness Delay vs Effective Delay disambiguated (+ ceil rounding), Global Concurrency's follower exception, Retry Budget per attempt cycle, plus new entries **Attempt cycle**, **HTML type**, **One-shot record**. DOC-01: HTTP/2 is optional via ALPN; success criteria read "every non-retired AC".
+- **[DOC-08] robots precision.** [R-105]'s blanket await scoped: expiry-OK queries use stale rules without awaiting ([R-104] governs); [R-100] equal-length group tie-break is first-in-file (and the combine-vs-select deviation documented, cf. [NFR-014]); [R-101] percent-matching rule documented (match the normalized identity literally; `Disallow: /a%2fb` never matches); §2.3 gains a catch-all row (SSRF/header-cap/type/cert/short-body ⇒ UNKNOWN) and the [CFG-016]-vs-500 KiB reconciliation; §3 exempts `/robots.txt` itself (RFC 9309 implicit allow); [R-111]'s "computed" operand defined (completion-time recomputation with the post-increment counter; HTTP-date converts against the response `Date` header). `Crawl Session`'s "store reset" is used but not separately defined — see the glossary (one-shot/attempt-cycle entries added alongside).
+- **[DOC-06] normalization input classes.** Non-empty host required ([R-001]); trailing root dot stripped; empty labels/underscores/percent-encoded hosts are parse failures; IDNA2008 non-transitional (ß→`ss`); IPv4 literals canonicalized to dotted-quad (one address, one identity — previously `0177.0.0.1`/`2130706433`/`127.1` split); IPvFuture/zone-ids rejected; numeric port comparison (`:0443` removed for https), empty/>65535 ports are parse failures, [R-401] rejection pinned to fetch time; `%2F` decode applies to the query too; raw non-ASCII path/query is UTF-8-percent-encoded-and-accepted, C0/whitespace is a parse failure. [R-010] scoped to resolved absolute inputs. [R-031]/[R-032] gain the [R-062]-upsert and pre-existing-`is_seed` carve-outs.
+- **[DOC-11] retention.** Artifact/blob collection in the §6 sweep is now **mandatory** (MUST) once unreferenced (was MAY — a conforming implementation could never collect, defeating [NFR-004]); `hosts` rows retained for the Session lineage by explicit design; `host_key` comment corrected to *effective* port; [T-2] gains the {ST-110, ST-120} upsert exception; hop transfers' atomicity (outside [T-1]/[T-2], crash-safety via [R-060]) stated. [DOC-10]: `srcset` per the WHATWG parser (invalid candidates skipped deterministically); meta-refresh delay is metadata-only; the main_text cap is 1 MiB of UTF-8 **bytes**.
+- **[DOC-15]/[DOC-16].** The `urls_discovered_total` partition domain is now defined (ingestion candidates **plus** [R-062] upserts — upserts are not [FR-003]/[FR-004] ingestions); "three record-creating transitions" corrected to three classes (five edges); aborted-body byte counting defined (wire-received pre-abort). [R-405] enumerates exactly what [CFG-042]=true relaxes (loopback + RFC 1918, and [R-401] ports) — link-local/metadata, CGNAT, ULA, multicast, documentation, benchmarking, reserved and [CFG-041] stay blocked; [DOC-16 §3] gains the [CFG-029]/[CFG-037]/[CFG-004] trap-cap rows; **R-404 was never issued** (documented in place).
+- **[DOC-14] rows.** CFG-001 (load-time filtering + re-ingestion), CFG-005 (all-non-EXCLUDED counting set), CFG-006 (successes+inflight set, dispatch gate, upsert exemption/transient excess), CFG-011/CFG-022/CFG-023 (dynamic-backoff second use), CFG-027 (pages-rows-only domain), CFG-028 (ERR-008/ST-180 consequence), CFG-042 ([R-405] enumeration) hardened to match their normative sources. [CFG-002] is now cited by ID at every use site ([DOC-06 §4], AC-004/005/057/058, CFG-039 row, [V-4]) per [DOC-14]'s "referenced only by its CFG id" convention.
+
+### Completeness
+
+- `verify_spec_test.md` drift repaired: AC-124's scenario table showed the shape counter stuck at 3 while exclusions rose 1→2→3 (every ST-190 record counts — now 4, then 5, matching [R-042]/[AC-087]); AC-139's duplicate reset rows merged and the count-vs-multiplier cap clarified; AC-161's false rationale ("config seeds are not re-ingested at startup", a [CFG-021]=0 sweep row conflating [CFG-043]) corrected ([FR-006] re-ingests config seeds every start; the loss is runtime-injected seeds' refresh path); AC-144 restated as the standing invariant with the correct **160** count (superseding the stale 158 narration); encroaching AC-087/AC-084 bullets removed from the once-gate section; duplicated AC-093 paragraphs merged; the [R-144] "UNCHANGED branch" phrase removed from [DOC-12 §4] and verify (the refetch has no UNCHANGED outcome — SUCCESS or PERMANENT/ERR-014); compact sections added for **AC-168/169/170**, which previously had none. [DOC-12 §4]'s trigger likewise no longer cites a nonexistent [R-144] UNCHANGED branch.
+
+### Housekeeping (efficiency/effectiveness)
+
+- Test suite strengthened and made cwd-independent: `test_ac_verification.py` now checks **all 160** AC bodies bounded per entry (was: first 20, greedy match to EOF) and pins the AC-144 count/well-formedness invariant; the dead assertion in `test_ac036_perhost_unit_column.py` replaced with the actual `hosts.inflight INT` schema check; every Python test resolves spec paths from `__file__` (the suite previously passed only from the repo root; `test_ac004/005` updated for the `[CFG-002]=` form, `test_retry_after_503_consistency.sh` for the §3 scoping). New `tests/test_consistency_guards.py` (12 tests) pins the invariants that had no automated coverage: §3 Retry-After scoping, §4 `interval_ms`, §4 transport rows and cap scoping, ERR-015/017/019 hop carve-outs, AC-055/061 budget conditioning, CFG-005/006 counting sets, the [R-406] loopback partition, [R-405]'s enumeration, mandatory retention collection, the `≥` defensive edge, the [R-051] follower exception, and verify's AC-168/169/170 sections + false-claim absence. Suite: 39 → 52 tests, green from repo root and from `tests/`.
+- All twenty `version:` frontmatter fields and the KB version move from 1.38.0 to 1.39.0.
+
+## 1.38.0 — 2026-12-11 (review pass: consistency, unambiguity, correctness, completeness, efficiency)
+
+### Correctness fixes
+
+- [DOC-09 §4]'s `429` and `5xx` rows stated their budget-exhausted landings with `urls.last_error_class` "recorded" but never named the class: the `429` row now records `urls.last_error_class='ERR-005'` and the `5xx` row `'ERR-006'` on the ST-180 landing, matching every other row of the same table and the [DOC-13 §1] taxonomy. No landing changes.
+- `verify_spec_test.md`'s AC-139 scenario table labeled UNCHANGED `304` completions "RETRYABLE" and showed `consecutive_unchanged` as `[] (cleared by [R-052])` — the outcome name of a different path and the shape of a different column (`once_retried_classes`). UNCHANGED is a successful outcome [R-121]; the counter is an INT reset to 0 by any full (non-304) 2xx SUCCESS completion [DOC-11 §1], [T-2], and the 4× cap bounds the interval multiplier, not the count. The rows now state the outcome, the counter, and the cap correctly.
+- `verify_spec_test.md`'s "AC-165" section presented the retired criterion as live ("AC-165 extends the precedence guarantee…; AC-165 closes that last gap"), contradicting DOC-17's numbering note and its tombstone line. The section is now a retirement tombstone pointing at the surviving [AC-167] (with [AC-093]/[AC-095] for the two fetch paths); the `CFG-020=1` edge scenarios are retained as AC-167 evidence. No requirement changed.
+### Test-suite fixes (effectiveness)
+
+- `tests/test_ac036_perhost_unit_column.sh` still asserted the phantom `hosts.per_host_unit` invariant ("non-NULL only in {ST-110, ST-120}", "cleared on every exit from ST-110/ST-120") that the spec removed in 1.36.0 — the suite's one failing test, contradicting its own Python twin. The shell test now pins the [AC-036] invariant as stated over the `hosts.inflight` counter (held only while a fetch task is in-flight, released exactly once on the first transition out of {ST-110, ST-120} [R-051]) and asserts neither file affirms a `hosts.per_host_unit` column outside the tombstone explanation.
+- Nine Python test files were never collected by pytest (module-level code or `main()` under a `__main__` guard with no `test_` function): `python3 -m pytest tests/` reported "21 passed" while silently skipping them, including the duplicate-block guards (AC-168/169/170, verify no-dup) and the crash-exhausted `next_attempt_mono` pins (AC-030/129/131/132/133, AC-136). Each now exposes a `test_` entry point while remaining runnable standalone. `tests/test_shell_regressions.py` additionally runs every `tests/*.sh` under pytest, so one pytest invocation exercises the whole suite.
+- `tests/test_ac165_once_retried_classes_cf020_edge.sh` asserted the retired AC-165 as a live criterion in `verify_spec_test.md`; it now asserts the tombstone (RETIRED heading, pointer to AC-167, retained `CFG-020=1` evidence, no live-criterion claims).
+### Housekeeping (efficiency)
+
+- All twenty `version:` frontmatter fields and the KB version move from 1.37.0 to 1.38.0. No normative requirement, default, or transition changed in this pass.
+
+## 1.37.0 — 2026-12-11 (review pass: architecture/glossary drift, DOC-00–03)
+
+### Correctness fixes
+
+- [DOC-03]'s INV-3 counted "in-flight fetches to a Host NEVER exceed[ing] Per-Host Concurrency" — false for every redirect chain: Per-Host Concurrency meters units held by tasks [DOC-00], [R-051], and one task makes several sequential requests to one Host while holding one unit (transferred at hops [R-131]). INV-3 is restated over units held, released exactly once. INV-4 ("Two fetches ... separated by ≥ Effective Delay") governed the wrong subject: the spacing rule applies to successive *requests* (page requests, hops, [R-144] refetches, robots.txt exchanges [R-110], [DOC-08 §2.2]) and is further delayed by `Retry-After` [R-111]; restated accordingly. INV-5's "refreshes scheduling only if configured" dropped [FR-051]'s ST-140 qualifier, licensing refresh of DEAD/EXCLUDED records; scoped to ST-140 + [CFG-021]=true.
+- [DOC-03]'s C1 contract ("only component that writes new URL Records with state ST-100") left the other two creation edges unowned: ST-190 audit records (ingestion) and ST-130/ST-150/ST-180 final-target records ([R-062]/[T-2]). C1 now owns both ingestion edges, C3 owns [T-1]/[T-2] execution, C6 owns [T-4]; the component diagram no longer routes blobs through EXTRACTOR (blob writes precede [T-2] on the fetch/completion path [T-3]/[R-501] — an extract-then-store reading violates INV-2). C4's contract now states the verdict is a function of `robots_state` [R-106] with atomic stale-while-revalidate replacement [R-104] and single-flight awaits [R-105]. C5's "never parses bodies beyond content-type sniffing" understated the mandatory transport decode duties [FR-024], [R-310]; restated.
+- DEC-006's first clause still read "parsed only for metadata headers" — a parsing step [FR-041]/[T-4] explicitly deny (the residual AC-117 was written against) — and led with "(if under caps)", re-dropping the [CFG-028]+fixed-set gate. Restated: stored only when [CFG-028]=true and in the [R-143] set and under [CFG-016]; **not parsed**, Content-Type/length only, no `page_artifacts` row. DEC-011's "versioned" promised a config version [DOC-14] never defines (and unknown-keys-errors would reject one); restated as a single validated document whose parameter set is the version. DEC-008's "per-host virtual clocks" contradicted [DOC-12 §1]'s single monotonic counter; restated, with the startup epoch rebase (one per-store offset applied uniformly to every persisted monotonic column) added to [DOC-03]'s Deployment model. A crashed Run's `finished_at` ("crash-detection time") is now defined as the finalizing process's startup time (no heartbeat is specified).
+- [DOC-00] violated its own controlled-vocabulary rule: **Crawler** carried two referents (system; also process instance) with no qualification — split into **Crawler** / **Crawler Instance**. **Downstream Consumer**, **Operator**, and **Ingestion** were used normatively with no glossary entries ([DOC-11 §4], [FR-045], [DOC-03 C1]) — added. **Crawl Session**'s "fresh (empty) store" test was unsupported (no `session_id` column; a fully retention-pruned store is "empty" in `urls` but not a new Session): "fresh" is now defined as "no `runs` rows". **Host** now states the `host_key` derivation (re-insert scheme default when the identity carries none). G-2's "never loses discovered URLs" scoped to *committed* discoveries; G-5's determinism scoped to captured fixtures [NFR-006] (live-web timeouts/`Retry-After` HTTP-dates are clock-dependent).
+
+### Housekeeping (efficiency)
+
+- Added `tests/test_inv345_units.py` pinning the INV-3/4/5 unit basis, DEC-006's not-parsed clause, and the monotonic-ms definition. All nineteen `version:` fields and the KB version move from 1.36.0 to 1.37.0.
+
+## 1.36.0 — 2026-12-11 (review pass: consistency, unambiguity, correctness, completeness, efficiency)
+
+### Correctness fixes
+
+- [DOC-09 §4]'s response-classification table had no rows for a body exceeding [CFG-016] mid-stream (`ERR-007`, PERMANENT [FR-023]/[R-310]) or a body-decode failure (`ERR-013`, retryable-once [R-232]): both matched the `200–299` success row first under the table's top-down evaluation and would have been stored as successes. Two pre-success rows now state their landings (`ERR-007` → ST-180 with `urls.last_error_class='ERR-007'`, `urls.next_attempt_mono=NULL`; `ERR-013` first occurrence → ST-150 or ST-180 at budget exhaustion, second → PERMANENT/ST-180), and every permanent row now carries its field-level landing (`urls.last_error_class` recorded, `urls.next_attempt_mono=NULL`) exactly as the retryable rows already did [AC-022], [AC-101], [AC-109].
+- [R-062]'s RETRYABLE-upsert ST-150 landing was guarded only on the target's own `attempts` < [CFG-020], but the installed timer is the source's mirrored `next_attempt_mono`: when the source's budget was exhausted by the same attempt (source → ST-180, timer NULL) the target landed ST-150 with a NULL timer and no next source attempt to re-run the chain — stranded forever, the exact failure the guard claimed to prevent. The landing is now conditioned on both the target's budget headroom and the source having landed ST-150 with a non-NULL timer; otherwise the target takes ST-180.
+- [AC-126]'s fixture excluded the remaining ST-150 record at the 2nd dispatch with successes=1 < [CFG-006]=2, contradicting the [FR-011(e)] gate (exclusion only at successes+inflight ≥ [CFG-006]) and [AC-007]/[AC-008]/[AC-100]'s live-sum sequence. The fixture now admits dispatch 2 (successes→2) and excludes dispatch 3.
+- [AC-144] narrated a defect that does not exist in the committed file (five entries with stray `+` diff markers, "5 of the 139 defined ACs"): zero lines begin with `+`, all criteria parse under `^- AC-nnn:`, and the defined count was 158, not 139. The criterion is restated as the positive invariant with the correct count (160 defined of 001–170, ten retired).
+- [AC-060] swept every validation rule [V-1]–[V-7] into "aborts startup", including [V-3], which requires the config hash to be recorded in every `runs` row — a row created only after validation succeeds, so a V-3 violation cannot abort startup. The criterion is restricted to the abort-capable rules ([V-1], [V-2], [V-4]–[V-7]) with [V-3]'s exclusion stated.
+- [AC-036] (and `verify_spec_test.md`'s copy) named a `hosts.per_host_unit` column as "non-NULL only in {ST-110, ST-120}": the [DOC-11 §1] schema defines no such column. The unit is an accounting concept over the `hosts.inflight` INT counter; the criterion is restated over that counter.
+- [AC-165] duplicated [AC-167] in substance and falsely linked the [R-062] upsert landing to [AC-052]'s `urls_discovered_total` partition (which upsert landings never move [AC-098]); it is retired to a tombstone line. The same false linkage is removed from [AC-093] and [AC-167]. [AC-166] narrated a stale changelog defect with no fixture; it is restated as the executable pin (`503` + oversized `Retry-After` honored unclamped into ST-150 [R-111], [AC-024], [AC-156]).
+- A fetch task awaiting an in-flight target-Host robots acquisition ([R-105] follower) held its [T-1] global unit while waiting, but the acquisition needs a global unit acquired before sending ([DOC-08 §2.2]): with the pool saturated the awaiter blocks the very unit the exchange needs — deadlock, contradicting §2.2's no-deadlock claim. The await is now unit-free (global unit released for the wait, re-acquired atomically before the next hop send).
+
+### Consistency fixes
+
+- The schema column is `hosts.next_allowed_fetch_at_mono` [DOC-11 §1] but 23 normative references in 10 documents spelled it `next_allowed_fetch_at` (dropping `_mono`, unlike sibling `due_at_mono`/`next_attempt_mono`). All 28 sites now use the schema spelling.
+- The monotonic unit was never fixed anywhere: [DOC-13 §3] adds ms delays to `now` while [DOC-08 §2.3]/[R-103]/[R-111] added seconds-valued [CFG-040]/[CFG-044]/`Retry-After` raw to `*_mono` timestamps (a literal reading under-waits 1000×). [DOC-08 §2.1] now defines the monotonic unit as milliseconds once, and the three use sites carry their ×1000 conversions.
+- [DOC-14]'s [CFG-039] row omitted the segment-boundary matching rule ("an entry path of `/foo` matches every path beneath it" would have admitted `/foobar`); the row now states the [DOC-06 §4] predicate (equal, or prefix followed by `/`).
+- [DOC-07 §2]'s authoritative creation→ST-190 edge omitted the [CFG-038] condition: with [CFG-038]=false an out-of-scope candidate is dropped with no record. The edge now carries the qualifier.
+- The `runs` table claim in [DOC-15 §4] ("durable aggregate record" with counts by state/error class) described columns the [DOC-11 §1] `runs` schema does not store; §4 now states `run_summary` events are log-only and `runs` carries configuration/lifecycle only. [R-402]'s `suspicious=true` lifetime (permanent until operator-cleared; no rule clears it) is now stated, so `suspicious_hosts` counts ever-flagged Hosts by definition.
+- [R-400]'s operative predicate "global-unicast" was undefined and its enumeration missed IPv4-mapped IPv6 forms (`::ffff:127.0.0.1`, `::ffff:a9fe:a9fe`): mapped/6to4/NAT64 embeddings are now unwrapped and checked as the embedded IPv4 address, the predicate is anchored to the IANA special-purpose registries, and 198.18.0.0/15, 240.0.0.0/4, 192.0.0.0/24 are enumerated.
+- [V-3]'s "canonical serialization" was defined nowhere (sole KB occurrence), leaving `config_hash` and every hash-seeded deterministic choice ([DOC-12 §4] jitter) irreproducible across implementations: [DOC-14] now fixes the canonical form (sorted keys, compact separators, list order preserved, shortest round-trip numbers).
+- [DOC-17]'s Politeness section listed AC-034/AC-035/AC-036 interrupting numeric order (AC-034 before AC-010); the section is now numerically ordered. [README]'s AC category ranges (001–006, 050–059, …) no longer matched the section layout (AC-007/008 in Ingestion, AC-034–036 in Politeness, AC-062 in Extraction & storage, AC-063+ under Operations); the conventions text now describes the actual grouping. `verify_spec_test.md`'s three identically-titled `## AC-001/AC-096:` sections (three distinct normalization defects) are retitled distinctly, and its trailing AC-036 section moved into numeric position. [R-133] now records unacceptable hop targets (non-http(s)/userinfo) as resolved absolute strings, since they have no URL Identity to record [AC-056(b)].
+
+### Completeness additions
+
+- New [AC-168] pins the post-fetch parse-failure landing (`pages.parse_ok=false`, `parse_reason`=ERR-009 detail, no artifacts row, outcome still SUCCESS [T-4]) — the one error class with no landing criterion. New [AC-169] pins [FR-020] request headers (exact `User-Agent`=[CFG-018], `Accept-Encoding`, `From`, no cookies). New [AC-170] pins [R-400] rejection of IPv4-mapped non-global addresses and [CFG-041] deny entries (`ERR-004`, never connected).
+
+### Housekeeping (efficiency)
+
+- Consolidated twelve one-file-per-criterion presence tests (`test_ac001…`–`test_ac167…`, each asserting the identical exists-and-length template) into `tests/test_ac_presence.py`, preserving every assertion and adding AC-168/169/170. Substantive per-criterion tests (AC-004/005/006/007 key elements, AC-036 invariants, AC-037 retirement, AC-085/095/130/136/161/163–170 regressions) are unchanged. `tests/test_ac_verification.py` now asserts instead of returning booleans (pytest `PytestReturnNotNoneWarning` eliminated). All nineteen `version:` frontmatter fields and the KB version move from 1.35.0 to 1.36.0.
+
+## 1.35.0 — 2026-12-11 (review pass: consistency, correctness, completeness)
+
+### Correctness fixes
+
+- The 1.34.0 `Clarification fixes` section contained a spliced bullet: the [DOC-09 §4] response-classification entry's opening line appeared twice (lines 61–62) and its tail (the UNKNOWN/`ERR-010` subcase discussion) resumed only after three unrelated bullets ([AC-125], [AC-126], [AC-128]) inserted mid-sentence — the continuation lines (`  hop refusal, but it is false …`) appeared as a dangling indented block with no bullet head. The bullet is reconstructed as one continuous entry, the three displaced bullets are restored to their own top-level items ahead of it, and a stray tab at `ST-150\t→` in the [AC-128] bullet is replaced with a space.
+- `verify_spec_test.md` still described the [DOC-06 §2] normalization vector set as "50-case" in five places (the `## AC-096` heading, its narrative, the `AC-096` compliance check, the combined-normalization summary, and the hex-lowercase section), although the 1.34.0 entry at line 975 records that false claim as corrected to the eight-case set (a)–(h) in [DOC-06 §2] and [AC-001]. All five sites now read "eight-case", matching [DOC-06 §2], [AC-001] and [AC-146]'s own historical narration of the defect.
+- `verify_spec_test.md`'s §3 once-retried-classes section attributed the two-consecutive-`ERR-003` outcome to [AC-024] in three places ("AC-024 compliance check", "AC-024 compliance verification" and the section's bullet list). [AC-024] is the `429`/`Retry-After` budget criterion; its own body mentions the double-`ERR-003` outcome only as a trailing cross-reference. The direct-fetch scenario is [AC-095] (`DOC-13 §1` ERR-003 row) and the redirect-upsert scenario is [AC-093], so the citations now name those criteria, leaving the genuine [AC-024] `429` compliance checks untouched.
+
+### Consistency fixes
+
+- Two rows in `verify_spec_test.md`'s `AC-096` normalization tables carried a surplus fifth cell against a four-column header (the "Fragment removal with combined normalization" and "Fragment removal in combined normalization" rows), rendering the trailing note as an unnamed column. The notes are folded into the `Normalized?` cell of each row, so every row in both tables has exactly four cells.
+- The acceptance-criterion numbering gaps in [DOC-17] (AC-037, AC-038, AC-039, AC-044–AC-049) are now documented in the document header: AC-037 duplicated [AC-035], AC-038/AC-039 duplicated [AC-014]/[AC-015], and AC-044–AC-049 duplicated [AC-060] and [AC-059]–[AC-066] respectively; the surviving criteria keep their numbers so existing cross-references remain stable, and the retired numbers MUST NOT be reused.
+- `spec/README.md`'s `last-updated` (2026-10-29) lagged the 1.34.0 release date (2026-12-11); it now reads 2026-12-11. All nineteen `version:` frontmatter fields and the KB version move from 1.34.0 to 1.35.0.
+
+### Housekeeping
+
+- Added `tests/test_no_false_50case_claim.py`, `tests/test_no_spliced_changelog_bullets.py`, `tests/test_ac_numbering_gaps_documented.py` and `tests/test_table_cell_counts.py` regression tests pinning the fixes above, and a `.gitignore` for `__pycache__/` and `.pytest_cache/` (the test suite is run with `python3 -m pytest tests/` from the repo root; every test also runs standalone via `python3 tests/test_*.py`).
+
+## 1.34.0 — 2026-12-11 (review pass: consistency, deduplication, changelog consolidation)
 
 ### Clarification fixes
 
 - The [DOC-09 §4] response-classification table's `429` and `5xx` retryable rows both state budget-conditioned landings with `urls.next_attempt_mono=NULL` when the retry budget is exhausted, as required by AC-106 and AC-136. The `429` row additionally specifies it honors `Retry-After` [R-111] unclamped within budget [DOC-13 §3]. A literal implementation re-arming a backoff timer on budget-exhausted 429 landings would strand records in ST-150 with `attempts ≥ [CFG-020]`, violating the "non-NULL `next_attempt_mono` only in ST-150" field-hygiene invariant [AC-085] and the AC-024 assertion that three consecutive `429` outcomes reach DEAD at the third occurrence. New verification in [verify_spec_test.md] documents the 429 Retry-After + budget exhaustion interaction across three consecutive responses, confirming that `Retry-After` is honored only within budget and not on the budget-exhausted ST-180 landing.
-
-## Unreleased — 2026-11-24 (bug hunt: DOC-12 §4 recrawl formula "On success" trigger left the UNCHANGED 304 outcome uncovered, and AC-139 test)
-
-### Clarification fixes
-
 - [DOC-12 §4]'s freshness/recrawl formula still read "On success, a page's next recrawl time:", a v1.0.0 trigger scoped to the SUCCESS outcome, although its own 304-multiplier clause ("interval doubles per consecutive 304, capped at 4 × base_interval", with the count persisted as `urls.consecutive_unchanged` [DOC-11 §1]) is defined only for the UNCHANGED outcome of a `304` with a usable stored payload [R-121], and its "any full (non-304) 2xx success resets it (and the multiplier) to 0/1" comment names the reset boundary. [T-2] is outcome-blind ("a successful completion" commits `due_at_mono` and `consecutive_unchanged` for SUCCESS|UNCHANGED), and [AC-072]'s "or an UNCHANGED `304`" parenthetical already pins that the UNCHANGED completion installs the recrawl due time and returns the record to ST-100 when due [FR-050] — yet the authoritative formula those rules cite as the definition of a recrawl due time never qualified its "On success" trigger to the UNCHANGED outcome, and under [R-000] an implementer reading the formula literally could schedule recrawl for SUCCESS completions only: the UNCHANGED completion of [R-121] installs no due time, the ST-140→ST-100 due-time promotion [DOC-12 §1] has no trigger, the URL is never recrawled, and `urls.consecutive_unchanged` grows unboundedly without ever driving the 304 multiplier — a deterministic schedule divergence [NFR-006], [AC-033]. The trigger now reads "On a successful completion — outcome SUCCESS (2xx) or UNCHANGED (a `304` with a usable stored payload [R-121], including the UNCHANGED branch of the [R-144] cache-miss refetch)", covering both successful outcomes and excluding PERMANENT ones (the [R-144] double-304 cache miss [AC-059], [AC-101] installs no recrawl due time).
 - New [AC-139] pins that the [DOC-12 §4] formula covers the UNCHANGED outcome: an UNCHANGED `304` completion under [CFG-025]>0 installs `due_at_mono` with the 304 multiplier (doubling per consecutive UNCHANGED, capped at 4 × [CFG-025]) and the ST-140→ST-100 promotion refetches the URL exactly as a plain 2xx success does [AC-072], [AC-033], while a PERMANENT outcome ([R-144] double-304 cache miss) lands ST-180 with `due_at_mono` NULL — the "Otherwise" branch of the §4 formula applies only to successful completions. An implementation of the former SUCCESS-only trigger that skips UNCHANGED completions fails this test even though it handles plain 2xx recrawl and the [R-144] PERMANENT case correctly. This is the same residual-summary defect [AC-089], [AC-104]–[AC-138] corrected elsewhere, left in the §4 formula whose own 304-multiplier comment names the outcome the "On success" trigger never covered.
-
-## Unreleased — 2026-11-24 (bug hunt: AC-137 cited the undefined [R-009] rule, and AC-138 test for the [R-112] host-counter increment on budget-exhausted 429/5xx landings)
-
-### Clarification fixes
-
 - [DOC-17]'s [AC-137] case (a) — the [CFG-009]=1 3-hop-same-Host redirect fixture of the [DOC-00] Per-Host Concurrency entry — stated that a per-request metering implementation "would see 3 concurrent requests against H, violate [R-009], [FR-011(a)] and INV-3". No rule [R-009] exists in the KB: the R-0xx block is exhausted at [R-001]–[R-003] ([DOC-06 §1]), and [DOC-06 §2]'s rules run R-010/R-011, so R-004–R-009 are unassigned — every document is required to use the controlled vocabulary "exactly", and an acceptance criterion must not cite a rule that resolves to nothing. The citation now names the existing authorities for the same violation: [R-051] (a task holds at most one Host unit), [FR-011(a)] (the per-Host concurrency gate) and INV-3 (in-flight fetches to a Host never exceed Per-Host Concurrency).
 - New [AC-138] pins the [R-112] host-counter consequence of the [DOC-09 §4] `429` and `5xx` rows that [AC-106] and [AC-136] state: the `hosts.consecutive_failures` increment fires on *either* landing — with [CFG-020]=2 a second consecutive `429` lands ST-180 with `urls.last_error_class='ERR-005'`, `urls.next_attempt_mono=NULL`, and the host counter incremented (backoff doubling [DOC-08 §4]) — and that a [R-062] redirect final-target upsert applies *no* host-counter effect to its pre-existing target, all host-side effects attributing to the Host of the exchange that produced the outcome [R-112], [AC-116]. An implementation that ties the increment to the ST-150 landing skips it on budget-exhausted 429/5xx landings, understating the host's dynamic backoff; one that applies the source attempt's counters to the upsert target double-attributes them.
-
-## Unreleased — 2026-11-24 (bug hunt: DOC-00 Per-Host Concurrency defined in requests, contradicting the task/unit basis of [R-051], [R-131], [R-212], [AC-011]/[AC-035], and AC-137 test)
-
-### Clarification fixes
-
 - [DOC-00]'s controlled-vocabulary entry for **Per-Host Concurrency** still read "Max simultaneous in-flight HTTP requests to one Host (initial requests, redirect hops [R-131], robots.txt exchanges)". The sibling **Global Concurrency** entry in the same table was already task-based ("Max simultaneous in-flight HTTP tasks across all Hosts", a fetch task's single unit [T-1]..[T-2] spanning its hops [R-131] plus robots exchanges), and the normative rules agree: [R-051] "a task never holds two Host units", [R-131]'s release-before-acquire protocol (step 1: the responding Host's unit is released when its response arrives, so a multi-hop chain occupies at most one Host unit at a time), [R-212]'s unit accounting, and [T-2]'s single `hosts.inflight−1` per attempt. [AC-011] and [AC-035] pin it explicitly: "per-host inflight counts concurrent tasks, not individual HTTP requests". The entry is now defined in tasks/units, naming the same components (the task's per-Host unit [R-051] — transferred sequentially across redirect hops [R-131] — and robots.txt exchanges [DOC-08 §2.2]) while stating they are metered as units, not individual requests. An implementation following the former wording meters [CFG-009] in individual HTTP requests: a [CFG-009]=1 task following a 3-hop same-Host chain would see 3 concurrent requests against that Host and abort or serialize the chain, violating [R-051], [R-131], [R-212], [FR-011(a)] and INV-3 [AC-035] even though it handles single-request fetches and robots exchanges correctly. This is the same residual-summary defect [AC-089], [AC-104]–[AC-136] corrected in [R-051], [R-131], [R-212] and [AC-011]/[AC-035], left in the [DOC-00] entry every document is required to use "exactly". New [AC-137] pins the task/unit basis with the [CFG-009]=1 3-hop-same-Host case (a) and the two-task case (b).
-
-## Unreleased — 2026-11-24 (bug hunt: DOC-09 §4 429 row missing urls.next_attempt_mono=NULL, contradicting AC-106 and [R-131])
-
-### Clarification fixes
-
 - [DOC-09 §4]'s response-classification table: the `429` and `5xx` retryable rows were missing the `urls.next_attempt_mono=NULL` specification when the retry budget is exhausted, contradicting AC-106 and the normative [DOC-13 §3] procedure (the `3xx hop delayed` row already included this). Both rows now read "ST-180 with `urls.last_error_class` recorded and `urls.next_attempt_mono=NULL` when the retry budget is exhausted", aligning them with the `ERR-018` row and [R-131] step-3 narration. An implementation omitting `urls.next_attempt_mono=NULL` would re-arm a backoff timer on budget-exhausted records, stranding records in ST-150 with `attempts >= [CFG-020]` and violating the "non-NULL `next_attempt_mono` only in ST-150" field-hygiene invariant [AC-085], even though it correctly honors `Retry-After` and the host-counter increment within budget.
-
 - New [AC-106] pins that the [DOC-09 §4] response-classification table's retryable rows MUST state the landing conditioned on the retry budget exactly like the [R-131] ERR-018 row and the normative [DOC-13 §3] procedure: a `429` and a `5xx` land the record in ST-150 when `attempts < [CFG-020]` (the `429` honoring `Retry-After` unclamped [R-111]), but land it in ST-180 with `urls.last_error_class` recorded and `urls.next_attempt_mono=NULL` when the retry budget is exhausted [FR-052], [AC-024], [AC-085].
-## Unreleased — 2026-11-23 (bug hunt: DOC-12 §4 recrawl formula "Otherwise" blanket-installed a due time for every success with [CFG-025]>0, contradicting [R-221]'s no-store `due_at_mono` = NULL one-shot carve-out, and AC-135 test)
-
-### Clarification fixes
-
 - [DOC-12 §4]'s freshness/recrawl formula still read "If [CFG-025]=0 the URL is never scheduled for recrawl (one-shot fetch). Otherwise: … `due_at_mono = fetch_complete_mono + interval`", a v1.1.0 blanket whose sole stated carve-out was [CFG-025]=0. The `Cache-Control: no-store` carve-out was added later in v1.31.0 to [R-221], mechanically restated in [T-2] and the [DOC-11 §1] `urls.due_at_mono` schema comment ("NULL for one-shot records ([CFG-025]=0, [R-221] no-store)"), and pinned by [AC-072], but §4 — the authoritative place an implementer computes a recrawl due time — was never qualified: its "Otherwise" branch prescribes `fetch_complete_mono + interval` for a no-store success with [CFG-025]>0, while [R-221] prescribes `due_at_mono` = NULL for that very completion. Per [R-000], the specific [R-221] rule wins over the level-4 §4 prose. The formula now names both one-shot carve-outs ([CFG-025]=0 and [R-221] no-store) before its "Otherwise" branch.
 - New [AC-135] pins that a `200 OK` with `Cache-Control: no-store` under [CFG-025]>0 is fetched/stored/extracted normally [FR-043], [T-4] but leaves `urls.due_at_mono` NULL, suppresses the ST-140→ST-100 due-time promotion [DOC-12 §1] and stays terminal until a rediscovery refresh [FR-051], [R-052]; by contrast a plain 2xx/UNCHANGED-304 success installs the jittered due time and returns to ST-100 when due [FR-050], [AC-033], [AC-072]. An implementation following the former §4 "Otherwise" branch literally computes a due time for the no-store success, promotes and refetches it, contradicting [R-221], [T-2], the [DOC-11 §1] schema comment, [NFR-004]/[AC-086] and [AC-072] even though it handles [CFG-025]=0 and ordinary successes correctly. This is the same residual-summary defect [AC-089], [AC-104]–[AC-134] corrected elsewhere, left in the §4 formula those rules cite as the definition of a recrawl due time.
-
-## Unreleased — 2026-11-23 (bug hunt: DOC-11 §1 `last_seen_at` "most recent rediscovery" contradicted the [R-062] upsert that also updates it without being a rediscovery, and AC-134 test)
-
-### Clarification fixes
-
 - [DOC-11 §1]'s `urls.last_seen_at` schema comment still read "most recent rediscovery [FR-051], [INV-5]", a v1.0.0 gloss that became incomplete when [R-062]'s redirect final-target completion upsert was qualified as explicitly **not** a rediscovery that nonetheless updates this column. The note was added to [INV-5] [DOC-03] and to [R-062] [DOC-07 §4] — twice, in the 1.32.0 and 1.33.0 changelog entries — yet the column's authoritative definition in the same [DOC-11 §1] table was never qualified, even though its three sibling comments were: `urls.last_error_class` [AC-089], `hosts.pages_crawled` [AC-116] and `urls.registrable_domain` [AC-119]. Per [R-000], the topic-doc rules [R-062]/[INV-5] override the stale column gloss. The comment now defines the column as a most-recent-sighting timestamp updated both by every rediscovery [FR-051] and by a [R-062] upsert onto a pre-existing record (which is not a rediscovery but still updates it), states that it is not a claim a rediscovery occurred, and recalls its retention-basis role [DOC-11 §6].
 - New [AC-134] pins that a [R-062] upsert onto a pre-existing, never-rediscovered terminal record (ST-180/`ERR-014` or ST-190/`CAP_REACHED`) — reached through a gate-verified redirect chain [R-131] — MUST update that record's `last_seen_at` to the chain-completion sighting time, with all other field effects exactly those [R-062]/[T-2] name and no rediscovery `attempts`/`priority` reset [R-052]. Ordinary rediscovery still updates the column only [FR-051], [AC-058], and the column remains the retention basis when set [DOC-11 §6]. An implementation following the former comment literally skips the update for the non-rediscovery upsert, contradicting [R-062]'s "field effects are: `last_seen_at` updated" and [INV-5]'s "is not a rediscovery: it updates `last_seen_at`", failing [AC-026], [AC-083] and [AC-120] even though it handles ordinary rediscovery correctly. This is the same residual-summary defect [AC-089], [AC-104]–[AC-133] corrected in the sibling schema comments of the very same [DOC-11 §1] table, left in the `last_seen_at` column definition those rules cite.
-
-## Unreleased — 2026-11-23 (bug hunt: NFR-007 "every fetch writes a structured log line" contradicted the crash/send-time-abort rules [R-060]/[T-5] — a counted attempt emits no fetch log — and AC-133 test)
-
-### Clarification fixes
-
 - [DOC-05]'s NFR-007 still read "every fetch writes a structured log line [DOC-15]", a v1.0.0 general-doc blanket that the two immediately preceding bug hunts left untouched: [FR-025] [AC-131] and [DOC-09 §6] [AC-132] were qualified to attempts that reach a classified outcome, but NFR-007 — the general-doc observability target those topic docs implement — kept the unqualified "every fetch". The [DOC-15 §2] fetch-log fields (`outcome`, `error_class`, `http_status`, `timings_ms`) only exist for an attempt that reached a classified outcome: a crash mid-fetch counts the attempt at dispatch [T-1], [R-053] but produces none of them before the process dies, and [R-060], [DOC-13 §5] and [DOC-09 §6] forbid synthesizing them (the crash-exhausted ST-180 keeps `urls.last_error_class=NULL` [AC-121], [AC-089]); a send-time robots abort [R-054], [T-5] sends no request and is not a counted attempt [R-053], and a robots.txt exchange yields a gate verdict, not a page fetch [DOC-08 §2.2]. NFR-007 is now qualified to every fetch that reaches a classified outcome, with redirect hops [R-131] and the same-attempt [R-144] refetch folded into that one log line [R-133]; [DOC-15 §2] is qualified the same way.
 - New [AC-133] pins the four cases: no synthesized fetch log at crash recovery, none for a send-time robots abort, none for a robots exchange, and exactly one for a chain/refetch attempt (never extra log lines). An implementation following the former NFR-007 clause literally invents an `outcome`, `error_class`, `http_status`, and `timings_ms` for an attempt that never reached a classification, reopening the defect [AC-131]/[AC-132] closed even though it emits correct lines for ordinary completions. This is the same residual-summary defect [AC-104]–[AC-132] corrected in [FR-025] and [DOC-09 §6], left in the general-doc observability target.
-
-## Unreleased — 2026-11-23 (bug hunt: DOC-09 §6 "Every attempt returns exactly" contradicted the crash/send-time-abort rules [R-060]/[T-5] — a counted attempt yields no FetchResult — and AC-132 test)
-
-### Clarification fixes
-
 - [DOC-09 §6]'s FetchResult contract still read "Every attempt returns exactly:", a v1.0.0 blanket that the immediately preceding [FR-025] fix [AC-131] cites as the definition of "a classified FetchResult" while leaving the qualifier unstated in the contract itself. A crash mid-fetch counts the attempt at dispatch [T-1], [R-053] but produces no outcome before the process dies: [R-060], [DOC-13 §5] forbid fabricating a FetchResult, an `http_status`, timings, or an ERR-nnn class (the crash-exhausted ST-180 keeps `last_error_class=NULL` [AC-121], [AC-089]), and [T-2]/[FR-025] write no `fetch_events` row for it [AC-131]. A send-time robots abort [R-054], [T-5] likewise sends no request and writes no row (and is not a counted attempt [R-053]), and a robots.txt exchange yields a gate verdict rather than a URL FetchResult [DOC-08 §2.2]. The contract is now qualified to attempts that reach a classified outcome, with redirect hops [R-131] and the same-attempt [R-144] refetch folded into that single result [R-133]; [DOC-03]'s C5 FETCHER contract is qualified the same way.
 - New [AC-132] pins the four cases: no synthesized FetchResult at crash recovery, none for a send-time robots abort, none for a robots exchange, and exactly one for a chain/refetch attempt (never extra results or `attempts` increments). An implementation following the former clause literally invents an outcome, status, timings, and error class for an attempt that never reached a classification, reopening the defect [AC-131] closed even though it emits correct results for ordinary completions.
-
-## Unreleased — 2026-11-23 (bug hunt: FR-025 "record every attempt as a fetch_event" contradicted the crash rule [R-060]/[DOC-13 §5] — a counted attempt writes no row — and AC-131 test)
-
-### Clarification fixes
-
 - [DOC-04]'s FR-025 still read "The system MUST record every attempt as a fetch_event ...", a blanket obligation that cannot hold for an attempt interrupted by a crash: [T-1] counts the attempt [R-053], [DOC-13 §2], but the process dies before [T-2] can commit a `fetch_event`, and [R-060]/[DOC-13 §5] explicitly state that the crash wrote no fetch_event and no ERR-nnn class is fabricated (hence the classless crash-exhausted ST-180 [AC-121], [AC-089]). Per [R-000], the topic-doc crash rules [R-060], [DOC-13 §5] override the general-doc FR. FR-025 is now qualified to every attempt that reaches a classified FetchResult [DOC-09 §6], with the crash case, the send-time robots abort [R-054]/[T-5] (which rolls back the increment and is not a counted attempt [R-053]), and the one-row-per-attempt accounting for redirect chains [R-133] and same-attempt [R-144] refetches spelled out.
 - New [AC-131] pins the crash case: a kill -9 in ST-110/ST-120 leaves `attempts` incremented but produces no `fetch_events` row, and startup recovery [R-060] must not fabricate a row or an error class; the first attempt that actually completes writes exactly one row. It also pins the send-time robots abort (no row, no counted attempt [AC-016]) and the redirect-chain/refetch one-row-per-attempt invariant. An implementation following the former FR-025 clause either invents an audit row and error class for a crashed attempt or writes a contentless placeholder, corrupting the `fetch_events` trail [DOC-11 §1].
-
-## Unreleased — 2026-11-23 (bug hunt: DOC-07 §1 ST-190 "Never crawled" gloss contradicted the [R-103] ST-150→ST-190 sweep and the [R-062] ST-190 overwrite, and AC-130 test)
-
-### Clarification fixes
-
 - [DOC-07 §1]'s ST-190 meaning cell still read "Never crawled", a v1.0.0 gloss
   that predates two later rules. [R-103] sweeps ST-150 records — each with at
   least one counted fetch attempt [R-053] — into ST-190/`ROBOTS_UNKNOWN_TIMEOUT`,
@@ -95,11 +227,6 @@ version: 1.33.0
   stored page — preserved, and remains overwritable by [R-062]. An
   implementation that skips ST-150 in the [R-103] sweep because "those were
   already crawled" fails [DOC-07 §2]'s `ST-150 ─► ST-190` edge.
-
-## Unreleased — 2026-11-23 (bug hunt: NFR-011 "inflight counts rebuilt conservatively" contradicted [R-060]'s exact-zero restart rebuild, and AC-129 test)
-
-### Clarification fixes
-
 - [DOC-05] NFR-011 still required `inflight` counts to be "rebuilt conservatively"
   on restart, but [R-060] [DOC-07 §4] mandates a precise rebuild to exactly 0
   for every Host — "exact, not merely conservative". A conservative over-count
@@ -112,23 +239,14 @@ version: 1.33.0
   ST-110 fetches plus one in-flight robots exchange at kill -9 leave every
   `hosts.inflight = 0` after recovery, politeness preserved, and fresh dispatches
   admitted immediately; a conservative non-zero rebuild fails.
-
-## Unreleased — 2026-11-22 (bug hunt: DOC-09 §4 robots-hop row still blanket-labeled every robots-based hop refusal PERMANENT/ERR-017/ST-180, contradicting the UNKNOWN/deferred RETRYABLE/ERR-010 landing of [R-131], and AC-123 test)
-
-### Clarification fixes
-
 - The [DOC-11 §1] `hosts.pages_crawled` schema comment cross-reference: the column comment now explicitly reinforces [AC-116] prohibition against reading it as "lifetime successful page fetches on this host"; the comment's attribution per [R-112] to the final hop's Host for cross-chain attribution is now explicitly called out, preventing misinterpretation that could grant undeserved priority bonuses [DOC-12 §2] or perturb dispatch ordering [FR-010].
-
+- New [AC-125] pins the deterministic shape-counter rebuild at startup from URL Records via `host_key` index [R-042], verifying that excluded ST-190/`TRAP_PATH_BUDGET` records are included in the counter just as ST-100 records are, and that the global cap [CFG-005] correctly excludes ST-190 from the non-EXCLUDED count.
+- New [AC-126] pins the enqueue-time global-cap vs per-domain-cap dualism with ST-100/ST-150 coexistence: the global cap [CFG-005] counts non-EXCLUDED states inclusive of ST-100 and ST-150, while the per-domain check [CFG-006] and dispatch-time gate [FR-011(e)] exclude both ST-100 and ST-150 from successes(D)+inflight(D) evaluation, making the gate authoritative only after records transition into {ST-130,ST-140}.
+- New [AC-128] pins the once_retried_classes field clearing on DEAD → ST-100 operator reset: the runtime API clears `once_retried_classes` when `attempts` resets to 0 [R-232], resetting the yes-once gate for subsequent retries; the ST-150 → ST-100 backoff-elapsed transition [AC-127] preserves the field, creating a distinct field-hygiene invariant between the two exits.
 - [DOC-09 §4]'s response-classification table evaluated top-down, first
-
-- [DOC-09 §4]'s response-classification table evaluated top-down, first
-## Unreleased — 2026-11-22 (bug hunt: CFG-030/CFG-005 ST-190 counting disjointness and AC-124 test and AC-125 test and AC-126 test)
   matching row applying, and its `3xx hop blocked by target Host robots` row
   read `permanent | chain terminates at that hop; source → ST-180, ERR-017
   [R-131]`. That is a blanket class→action mapping for *every* robots-based
-- New [AC-125] pins the deterministic shape-counter rebuild at startup from URL Records via `host_key` index [R-042], verifying that excluded ST-190/`TRAP_PATH_BUDGET` records are included in the counter just as ST-100 records are, and that the global cap [CFG-005] correctly excludes ST-190 from the non-EXCLUDED count.
-- New [AC-126] pins the enqueue-time global-cap vs per-domain-cap dualism with ST-100/ST-150 coexistence: the global cap [CFG-005] counts non-EXCLUDED states inclusive of ST-100 and ST-150, while the per-domain check [CFG-006] and dispatch-time gate [FR-011(e)] exclude both ST-100 and ST-150 from successes(D)+inflight(D) evaluation, making the gate authoritative only after records transition into {ST-130,ST-140}.
-- New [AC-128] pins the once_retried_classes field clearing on DEAD → ST-100 operator reset: the runtime API clears `once_retried_classes` when `attempts` resets to 0 [R-232], resetting the yes-once gate for subsequent retries; the ST-150	 → ST-100 backoff-elapsed transition [AC-127] preserves the field, creating a distinct field-hygiene invariant between the two exits.
   hop refusal, but it is false for the UNKNOWN/deferred subcase: [R-131]
   distinguishes a target whose robots verdict is DISALLOW (PERMANENT,
   `ERR-017`, source → ST-180, target never fetched) from a target whose verdict
@@ -154,20 +272,10 @@ version: 1.33.0
   is the same residual-summary defect [AC-104]–[AC-122] corrected in the
   `304`, `429`, `5xx` and `200`–`299` rows of the very same [DOC-09 §4] table.
 
-## Unreleased — 2026-11-22 (bug hunt: DOC-13 §4 dead-letter summary residual clause and AC-122 test)
-
 ### Correctness fixes
 
 - The [DOC-13 §4] dead-letter summary's two-lawful-exits clause ("An operator MAY reset a URL to ST-100 via the runtime API" and "the redirect final-target completion upsert [R-062]") MUST be understood as complementary, not exclusive: both paths operate independently — the operator reset is an audited manual action, the upsert is an automatic gate-verified chain completion. An implementation that treats the upsert as "forbidden automated re-activation" or that refuses to move a pre-existing ST-180 record out of ST-180 without an audited operator action violates [R-062], [FR-051], [R-052] and [AC-026], [AC-061], [AC-079], [AC-087], [AC-093], [AC-120], [AC-121] — the DEAD set is not uniformly class-bearing or uniformly exit-restricted. This expands on [AC-121]'s pin of the classless crash-exhausted landing, ensuring the two named exits of §4 are the only automation-permitted exit routes, and neither blocks the other.
-
 - AC-122: The [DOC-13 §4] dead-letter summary names exactly two exits from ST-180, and both are necessary for a conformant implementation. (a) An audited operator MAY reset a URL to ST-100 via the runtime API — this clears `attempts` to 0, sets `due_at_mono` := now, clears `last_error_class` and any stale `next_attempt_mono`, and recomputes priority per [DOC-12 §2]. (b) The redirect final-target completion upsert [R-062] overwrites a pre-existing terminal record (ST-180 or ST-190) with the fetch-outcome state (ST-130, ST-150, or ST-180) once the chain reached that target and its gates were re-checked per hop [R-131]; this is not "automated re-activation" but a gate-verified fetch record that progress ST-180→ST-130→ST-140→ST-100 via ordinary recrawl/rediscovery paths. Both exits are required: omitting the upsert path leaves ST-180 records permanently stuck when a redirect chain's final target completes successfully, and omitting the operator-reset path leaves no mechanism for audited manual recovery [DOC-13 §4]. This test pins the two-exit model against implementations that interpret §4's summary as either a blanket "retain last error class" or a flat "forever DEAD" prohibition.
-
-### Correctness fixes
-
-## Unreleased — 2026-11-21 (bug hunt: DOC-13 §4 dead-letter summary still held "ST-180 records retain last error class", contradicting the classless crash-exhausted ST-180 of [R-060], and AC-121 test)
-
-### Correctness fixes
-
 - [DOC-13 §4]'s dead-letter summary opened with the blanket claim that
   "ST-180 records retain last error class." That clause was written in
   v1.0.0. When crash classification was introduced (v1.8.0), [R-060]
@@ -190,11 +298,6 @@ version: 1.33.0
   corrected in [R-060], [DOC-13 §5], the [DOC-11 §1] schema comment and
   [AC-089] when the crash-classification reclassification was introduced:
   the dead-letter summary those rules cite as authority was left blanket.
-
-## Unreleased — 2026-11-21 (bug hunt: DOC-13 §4 dead-letter summary still held ST-180 "excluded from scheduling forever" with operator reset as the sole exit, contradicting the redirect final-target upsert [R-062], and AC-120 test)
-
-### Correctness fixes
-
 - [DOC-13 §4]'s dead-letter summary read: ST-180 records "are excluded from
   scheduling forever, except: an operator MAY reset a URL to ST-100" and
   "Automated re-activation of DEAD URLs is forbidden." That was written in
@@ -219,11 +322,6 @@ version: 1.33.0
   cases. This is the same residual-summary defect [AC-089], [AC-104]–[AC-119]
   corrected in the narrative rules that cite this section, but left in the
   dead-letter summary they cite.
-
-## Unreleased — 2026-11-21 (bug hunt: DOC-11 §1 `registrable_domain` schema comment still blanket-defined the column as eTLD+1, contradicting the IP-literal canonical-literal definition of [DOC-00]/[R-003], and AC-119 test)
-
-### Correctness fixes
-
 - [DOC-11 §1]'s `urls.registrable_domain` schema comment described the column
   as "eTLD+1; per-domain success cap key [FR-005]". Read as the column's
   definition, that computes a Public Suffix List eTLD+1 for *every* Host. But
@@ -249,11 +347,6 @@ version: 1.33.0
   [AC-089], [AC-104]–[AC-118] corrected in the sibling `urls.last_error_class`,
   `urls.due_at_mono` and `hosts.pages_crawled` schema comments of the very
   same [DOC-11 §1] table.
-
-## Unreleased — 2026-11-21 (bug hunt: [AC-017]/[AC-070] acceptance tests still blanket-landed the URL-level `ERR-010` abort in ST-150, contradicting the budget-conditioned ST-150/ST-180 landing of [DOC-13 §3]/[AC-112]/[AC-115], and AC-118 test)
-
-### Correctness fixes
-
 - [DOC-17]'s `AC-017` and the UNKNOWN branch of `AC-070` — the authoritative
   acceptance tests for the URL-level `ERR-010` (robots-deferred hop) abort —
   stated that "the source → ST-150" unconditionally. Read literally, that
@@ -286,11 +379,6 @@ version: 1.33.0
   added to [DOC-13 §3] and propagated to the class-definition tables and
   narrations, but the two criteria cited as its authority kept their
   unconditional landing wording.
-
-## Unreleased — 2026-11-21 (bug hunt: binding decision [DOC-02] `DEC-006` still claimed non-HTML types "are stored (if under caps)", contradicting the [R-143]/[FR-041]/`ERR-008` allow-list store-or-discard rule, and AC-117 test)
-
-### Correctness fixes
-
 - [DOC-02]'s `DEC-006` — a *binding* design decision ([DOC-02] §intro: "Each
   decision is binding unless explicitly revised") — stated that "non-HTML
   types are stored (if under caps) but parsed only for metadata headers."
@@ -318,11 +406,6 @@ version: 1.33.0
   for the *parsing* clause, so its blanket storage clause was never
   qualified when the `CFG-028`/`R-143` allow-list and its `ERR-008` discard
   were introduced.
-
-## Unreleased — 2026-11-21 (bug hunt: DOC-11 §1 `pages_crawled` schema comment still claimed fetches were counted "on this host", contradicting the cross-host final-hop attribution of [R-112]/[T-2], and AC-116 test)
-
-### Correctness fixes
-
 - [DOC-11 §1]'s `hosts.pages_crawled` schema comment described the column as
   "lifetime successful page fetches (SUCCESS|UNCHANGED) on this host". Read as
   the column's definition, that attributes a successfully committed `pages`
@@ -344,11 +427,6 @@ version: 1.33.0
   of the same [DOC-11 §1] table — that comment was qualified with its
   [R-062]/[T-2] exceptions while this one was left with its blanket
   "on this host" wording.
-
-## Unreleased — 2026-11-21 (bug hunt: DOC-09 §3 R-131 ERR-010 narration still mandated an unconditional ST-150 landing, ignoring the budget-exhausted ST-180 landing, and AC-115 test)
-
-### Correctness fixes
-
 - [DOC-09 §3]'s R-131 first paragraph narrated the URL-level `ERR-010`
   (redirect hop whose target Host is robots-deferred, robots verdict
   UNKNOWN) abort as "source URL → ST-150 under normal retry accounting
@@ -377,11 +455,6 @@ version: 1.33.0
   `Retry-After` and no [ERR-018] target-Host-window floor — and new
   [AC-115] pins both landings and documents how the former blanket
   stranded and double-dispatched the record.
-
-## Unreleased — 2026-11-21 (bug hunt: DOC-13 §1 ERR-003 `Retryable=yes (once)` cell contradicted the cert-verification-failure PERMANENT subcase in its own Notes, and AC-114 test)
-
-### Correctness fixes
-
 - [DOC-13 §1]'s error taxonomy table listed `ERR-003` (TLS_ERROR)
   with `Retryable = yes (once)`. That cell is the class→action mapping
   an implementation consults for a TLS failure, but it is false for one
@@ -414,11 +487,6 @@ version: 1.33.0
   the same residual-summary defect [AC-104]–[AC-113] corrected in the
   DOC-09 §4, DOC-07 §2 and DOC-08 §2.3 summary tables and in [FR-003],
   left in the `Retryable` cell of the [DOC-13 §1] taxonomy table.
-
-## Unreleased — 2026-11-21 (bug hunt: DOC-13 §1 ERR-001 `Retryable=yes` cell contradicted the security-level NXDOMAIN PERMANENT mandate [R-403], and AC-113 test)
-
-### Correctness fixes
-
 - [DOC-13 §1]'s error taxonomy table listed `ERR-001` (DNS_FAILURE)
   with `Retryable = yes`. That cell is the class→action mapping an
   implementation consults for a DNS failure, but it is false for one
@@ -446,11 +514,6 @@ version: 1.33.0
   defect [AC-104]–[AC-112] corrected in the DOC-09 §4, DOC-07 §2 and
   DOC-08 §2.3 summary tables and in [FR-003], left in the `Retryable`
   cell of the [DOC-13 §1] taxonomy table.
-
-## Unreleased — 2026-11-21 (bug hunt: DOC-13 §1 ERR-010 `Retryable=n/a` cell contradicted its URL-level RETRYABLE/ST-150 landing, and AC-112 test)
-
-### Correctness fixes
-
 - [DOC-13 §1]'s error taxonomy table listed `ERR-010` (ROBOTS_DEFERRED)
   with `Retryable = n/a`. The Notes column already records the URL-level
   case — "URL-level only as the redirect-hop abort class [R-131]" — but
@@ -477,11 +540,6 @@ version: 1.33.0
   residual-summary defect [AC-104]–[AC-111] corrected in the DOC-09 §4,
   DOC-07 §2 and DOC-08 §2.3 summary tables and in [FR-003], left in the
   [DOC-13 §1] taxonomy table.
-
-## Unreleased — 2026-11-20 (bug hunt: FR-003 blanket-created ST-100 for every in-scope URL, contradicting trap-filter and enqueue-time-cap ST-190 exclusions, and AC-111 test)
-
-### Correctness fixes
-
 - [FR-003] (DOC-04 §Ingestion & scope) read "For every normalized URL
   passing the Scope predicate ([DOC-06 §4]) the system MUST create a URL
   Record in state ST-100." "Passing the Scope predicate" (IN_SCOPE) is not
@@ -504,11 +562,6 @@ version: 1.33.0
   [CFG-005] global-cap case (IN_SCOPE discovery ⇒ ST-190/`CAP_REACHED`,
   non-EXCLUDED count unchanged), and documents how the former blanket
   clause enqueued and fetched both.
-
-## Unreleased — 2026-11-20 (bug hunt: DOC-08 §2.3 `2xx` bullet blanket-claimed a 2xx robots body never yields UNKNOWN, contradicting the body-decode-failure UNKNOWN landing, and AC-110 test)
-
-### Correctness fixes
-
 - The [DOC-08 §2.3] status-interpretation table maps a robots.txt final
   response to a verdict, and its verdict feeds the Host's `robots_state`
   gate [R-106]. A later review pass (recorded above) deliberately reserved
@@ -532,11 +585,6 @@ version: 1.33.0
   [AC-110] pins both the decodable-2xx ALLOW/OK case and the decode-failed
   2xx UNKNOWN/DEFERRED case, and documents how the former blanket clause
   re-opens the fail-closed defect.
-
-## Unreleased — 2026-11-20 (bug hunt: DOC-09 §4 200–299 row blanket-labeled every 2xx success/store-payload, contradicting R-143/ERR-008/FR-041's PERMANENT/ERR-008 discard of disallowed non-HTML types, and AC-109 test)
-
-### Correctness fixes
-
 - The [DOC-09 §4] response-classification table is evaluated top-down with
   the first matching row applying, and its `Class` column feeds the
   `FetchResult` outcome and completion landing [DOC-09 §6]. The bug hunts
@@ -559,11 +607,6 @@ version: 1.33.0
   effective allowed list (`permanent`, `ERR-008`, payload discarded,
   ST-180) — and new [AC-109] pins both the ordinary success case and the
   disallowed-type PERMANENT case.
-
-## Unreleased — 2026-11-20 (bug hunt: DOC-09 §4 304 row Class cell still blanket-labeled every 304 success-unchanged, contradicting the row's own PERMANENT/ERR-014 double-304 Action, and AC-108 test)
-
-### Correctness fixes
-
 - The bug hunts that qualified the [DOC-09 §4] 304 row's Action cell, [R-121]
   [DOC-08 §5], the [R-130] parenthetical [DOC-09 §3], the [DOC-13 §1]
   `ERR-014` definition, and the [DOC-07 §2] transition table for the [R-144]
@@ -588,11 +631,6 @@ version: 1.33.0
   'success-unchanged row'. New [AC-108] pins the row's classification in both
   the ordinary UNCHANGED case and the double-304 PERMANENT case, including the
   host-counter side effect.
-
-## Unreleased — 2026-11-20 (bug hunt: DOC-07 §2 transition table still sent every 304 to ST-130/UNCHANGED, contradicting the R-144 double-304 PERMANENT/ERR-014 landing, and AC-107 test)
-
-### Correctness fixes
-
 - The bug hunt that qualified [R-121] [DOC-08 §5] and the [DOC-09 §4] 304
   row for the [R-144] double-304 cache-miss outcome, and added [AC-104],
   fixed the normative honesty rule and the response-classification table but
@@ -615,11 +653,6 @@ version: 1.33.0
   edge. New [AC-107] pins the transition table's agreement with the normative
   304 treatment in both the ordinary UNCHANGED case and the double-304
   PERMANENT case, including the host-counter side effect.
-
-## Unreleased — 2026-11-20 (bug hunt: DOC-09 §4 429 and 5xx rows mandated unconditional ST-150, ignoring the retry-budget ST-180 landing, and AC-106 test)
-
-### Correctness fixes
-
 - The [DOC-09 §4] response-classification table states a landing state in
   every row, and the [R-131] `ERR-018` row was qualified in an earlier bug
   hunt so a budget-exhausted hop abort lands in ST-180 with a NULL timer
@@ -640,11 +673,6 @@ version: 1.33.0
   since the outcome stays RETRYABLE); new [AC-106] pins the table's agreement
   with [DOC-13 §3] and [AC-024] in both the within-budget and
   budget-exhausted cases.
-
-## Unreleased — 2026-11-19 (bug hunt: R-121 said all 304 responses count as success, contradicting the R-144 double-304 PERMANENT/ERR-014 outcome, and AC-104 test)
-
-### Correctness fixes
-
 - The bug hunt that broadened `ERR-014` [DOC-13 §1] to cover the [R-144]
   double-304 cache-miss outcome, and added [AC-101], fixed the taxonomy row
   and the [DOC-09 §4] 304 row but never touched the normative honesty rule
@@ -667,13 +695,7 @@ version: 1.33.0
   at both sub-cases instead of asserting that every 304 is
   success-unchanged. New [AC-104] pins both the ordinary UNCHANGED/304 case
   and the double-304 PERMANENT case, including the host-counter side effect.
-
 - [AC-105] The `state_transitions_total` metric correctly distinguishes creation events from state-transition events involving ST-190 records: it emits `{from=creation,to=ST-190}` exclusively for ingestion-time ST-190 creation (scope/trap/blocklist filter failure [FR-004] or enqueue-time cap reached [FR-005]), and emits `{from=ST-100,to=ST-190}`, `{from=ST-110,to=ST-190}`, or `{from=ST-150,to=ST-190}` for later ST-190 state transitions (robots re-check [R-054], robots-unknown timeout sweep [R-103], dispatch-time domain-cap gate [FR-011(e)]). It emits no `{from=creation,to=ST-190}` for ST-190 record overwrites via [R-062] upserts (those overwrite existing records and are not record-creating transitions). An implementation that emits `{from=creation,to=ST-190}` for later transitions or upsert overwrites, or that fails to distinguish creation from transition, violates [AC-052] and [AC-098].
-
-## Unreleased — 2026-11-19 (bug hunt: R-121 said all 304 responses count as success, contradicting the R-144 double-304 PERMANENT/ERR-014 outcome, and AC-104 test)
-
-### Correctness fixes
-
 - The bug hunt that added `[AC-102]` qualified the two `ERR-018`
   class-definition summaries — the `[DOC-13 §1]` taxonomy row and the
   `[DOC-09 §4]` classification row — so the hop-abort politeness floor on
@@ -696,11 +718,6 @@ version: 1.33.0
   `next_attempt_mono=NULL`, and new `[AC-103]` pins the step-3 narration's
   agreement with `[DOC-13 §3]` in both the within-budget and
   budget-exhausted cases.
-
-## Unreleased — 2026-11-19 (bug hunt: ERR-018 class summaries still mandated unconditional ST-150 and a DEAD-record backoff floor, and AC-102 test)
-
-### Correctness fixes
-
 - The earlier bug hunt that fixed the `ERR-018` hop-abort floor (changelog
   entry "ERR-018 backoff floor on ST-180") re-indented the `[DOC-13 §3]`
   pseudocode so the `max(next_attempt_mono,
@@ -721,11 +738,6 @@ version: 1.33.0
   lands in ST-180 with `next_attempt_mono=NULL`, and new `[AC-102]` pins the
   agreement of the two summaries with the `[DOC-13 §3]` procedure in both the
   within-budget and budget-exhausted cases.
-
-## Unreleased — 2026-11-19 (bug hunt: ERR-014 defined as 4xx-only but mandated for the double-304 outcome, and AC-101 test)
-
-### Correctness fixes
-
 - [DOC-13 §1] defined `ERR-014` as `HTTP_4XX_PERMANENT`, 'non-retryable
   client errors (401/403/404/410/418/451/other 4xx)'. But [R-144] — added
   later — mandates `ERR-014` for a different case: when a 304 with no usable
@@ -742,11 +754,6 @@ version: 1.33.0
   `fetch_events.http_status`; the [DOC-09 §4] 304 row now states the
   PERMANENT/`ERR-014` landing explicitly, and new [AC-101] pins the outcome
   and the broadened taxonomy definition.
-
-## Unreleased — 2026-11-19 (bug hunt: AC-008 said the dispatch-time domain-cap gate does not trigger on the first five dispatch attempts, and AC-100 test)
-
-### Correctness fixes
-
 - [AC-008] asserted, for a domain with 5 ST-100 records and [CFG-006]=2, that
   "the dispatch-time gate [FR-011(e)] check does NOT trigger on the first 5
   dispatch attempts (since ST-100 is excluded from the per-domain check and the
@@ -768,11 +775,6 @@ version: 1.33.0
   explicitly, and new [AC-100] pins the step-by-step sum, the ST-100→ST-190 /
   `CAP_REACHED` landing of the third attempt, and the failure mode of the
   former clause.
-
-## Unreleased — 2026-11-19 (bug hunt: R-021 resolves relative page links against the final URL instead of a valid `<base href>`, and AC-099 test)
-
-### Correctness fixes
-
 - [R-021] opens by stating that a valid `<base href>` overrides the final URL
   as the resolution base, and [FR-042]/[AC-040] resolve the page's relative
   links against that extraction base. Its middle sentence, however, read "A
@@ -794,11 +796,6 @@ version: 1.33.0
   and the invalid-base fallback, and records that a literal implementation of
   the former clause fails the valid-base case while still passing the
   invalid-base case.
-
-## Unreleased — 2026-11-19 (bug hunt: robots exclusions mislabeled as ingestion/creation events in metrics and AC-098 test)
-
-### Correctness fixes
-
 - Commit `138d934` (the `state_transitions_total`/`AC-052` clarification) and
   the earlier `exclusions_total` mapping fix added `robots DISALLOW` to the
   `creation→ST-190` filter-outcome list and to the `urls_discovered_total{excluded}`
@@ -827,20 +824,6 @@ version: 1.33.0
   events move no `urls_discovered_total` bucket, and that a literal
   implementation of the former enumeration fails both the transition-label
   check and the partition check.
-
-### Completeness fixes
-
-- Commit `5f707c1` announced "New [AC-091]" but appended its text to [AC-090]
-  rather than defining a standalone `- AC-091:` criterion, leaving [AC-091]
-  cited by [AC-052], [AC-090], [AC-092], [AC-094] and this new [AC-098] with no
-  definition to resolve to. The exact-partition assertion is restored as a real
-  [AC-091] criterion (with the gate-time robots exclusion carved out per
-  [AC-098]), and [AC-090] now points to it instead of duplicating its body.
-
-## Unreleased — 2026-11-19 (bug hunt: RFC 5952 leading-zero suppression missing from IPv6 normalization step 3 and AC-097 test)
-
-### Correctness fixes
-
 - The v1.33.0 fix that made [DOC-06 §2] step 3 canonicalize IPv6 literals
   enumerated only three operations — lowercase every hex digit, compress the
   longest zero run, and retain the brackets — and so still omitted RFC 5952
@@ -860,11 +843,6 @@ version: 1.33.0
   sub-step with a fully expanded literal that has no compressible zero run,
   so it fails only on leading zeros even when compression is implemented —
   distinct from [AC-096]'s combined compression case.
-
-## Unreleased — 2026-11-19 (bug hunt: IPv6 RFC 5952 canonicalization missing from normative normalization §2 and AC-096 test)
-
-### Correctness fixes
-
 - The [DOC-06 §2] "Normalization algorithm (normative)" — the exhaustive
   procedure [AC-001]'s normalization vector and every URL-Identity computation
   follow — lowercased the hostname (step 3) but never canonicalized IPv6
@@ -885,11 +863,6 @@ version: 1.33.0
   [AC-096] pins an expanded mixed-case literal and its compressed form to one
   identity/record/Host/domain key, and records why [AC-057]'s case-only
   example is insufficient.
-
-## Unreleased — 2026-11-19 (bug hunt: R-232 once-retried gate missing from normative §3 retry procedure and AC-095 test)
-
-### Correctness fixes
-
 - The [DOC-13 §3] "Retry decision procedure (normative)" — the procedure that
   [FR-052] and every ordinary retry landing point to — had no check of
   `urls.once_retried_classes`. Its `on RETRYABLE outcome` block went straight
@@ -912,11 +885,6 @@ version: 1.33.0
   the class and lands ST-150, second ERR-003 with budget remaining is
   PERMANENT/ST-180, a plain class retries normally, and a successes-driven
   `attempts` reset clears the list so one retry is available again.
-
-## Unreleased — 2026-11-19 (bug hunt: ingested/duplicate is_seed contradiction and AC-094 test)
-
-### Correctness fixes
-
 - The [DOC-15 §1] `ingested` bucket definition contained a residual clause that
   listed "an existing record's `is_seed` flag updated idempotently" as an
   `ingested` event. That operation is exactly seed re-injection [FR-006] /
@@ -931,11 +899,6 @@ version: 1.33.0
   pins this: re-ingestion onto an existing identity increments `duplicate`
   exactly once, while creation of a new record (including an [R-062] upsert that
   creates its target) remains `ingested`.
-
-## Unreleased — 2026-11-18 (bug hunt: urls_discovered_total bucket pins lost in simplification)
-
-### Correctness fixes
-
 - The [DOC-15 §1] `urls_discovered_total` definition lost four load-bearing
   pins when commit `5ac463b` (2026-11-15, "Review fixes: ... Broke down
   `urls_discovered_total` into four concise buckets") replaced the detailed
@@ -963,7 +926,6 @@ version: 1.33.0
   recording nothing, and a seed re-injection onto an existing identity
   increments `duplicate`, so a literal implementation of the former bullets
   fails and AC-052's exact-partition assertion is again testable.
-
 - New [AC-091] verifies the four-bucket partition is exact and that
   `excluded` and `dropped` are disjoint: `excluded` captures URLs producing
   an ST-190 audit record with a reason code, while `dropped` captures URLs
@@ -972,11 +934,6 @@ version: 1.33.0
   per-page candidate-cap overflow per [R-159]); the four buckets partition
   every ingestion event exactly, each event increments exactly one bucket,
   and no event increments more than one bucket or zero buckets.
-
- ## Unreleased — 2026-11-18 (bug hunt: exclusions_total metric mapping)
-
-### Correctness fixes
-
 - The [DOC-15 §1] `exclusions_total` metric was ambiguous in its relationship
   to the `urls_discovered_total{excluded}` bucket and the `OUT_OF_SCOPE` handling
   under [CFG-038]. A literal implementation could miscount reason codes or
@@ -987,19 +944,7 @@ version: 1.33.0
   record and are excluded from `exclusions_total`, being counted only by
   `urls_discovered_total{dropped}` [FR-004]. This prevents the class of
   divergences seen in v1.18.0–v1.19.0 where counter semantics were unspecified.
-
-## Unreleased — 2026-11-18 (bug hunt: once_retried_classes evaluation precedence and AC-093 test)
-
-### Correctness fixes
-
 - New [AC-093] pins the exact interaction between the once-retried-classes check and the retry budget during redirect final-target upserts: if the class is already listed in `once_retried_classes`, the outcome is PERMANENT (ST-180) regardless of [CFG-020]; if the class is not yet listed, it is appended per [R-232] and the normal budget check applies (ST-150 when `attempts` < [CFG-020], ST-180 otherwise). This evaluation order — once-retried-classes check first, budget check second — is now explicitly stated in [R-062] and prevents divergent implementations where RETRYABLE outcomes are landed in ST-150 even when the class is already listed, which would contradict [R-232] and violate [R-062]'s accounting; new [AC-093] tests this behavior and ensures [AC-052]'s four-bucket partition exactness is preserved.
-
-  ## Unreleased — 2026-11-18 (bug hunt: last_error_class schema comment ST-180-only)
-
-## Unreleased — 2026-11-18 (bug hunt: last_error_class schema comment ST-180-only)
-
-### Correctness fixes
-
 - The [DOC-11 §1] `urls.last_error_class` schema comment described the column
   as "error class to record on ST-180 per [DOC-13 §3]", implying a non-NULL
   class only ever accompanies a DEAD record. That is false under the spec's
@@ -1023,11 +968,6 @@ version: 1.33.0
   leaves a non-NULL class in ST-150 until the target's own success clears it,
   so a literal implementation of the former comment fails [AC-084] and
   [R-062].
-
-## Unreleased — 2026-11-18 (bug hunt: NFR-015 starvation bound ignores global-unit pool)
-
-### Correctness fixes
-
 - [DOC-05 NFR-015] promised "every due URL whose gates pass is dispatched
   within one scheduling-loop iteration of becoming due [R-210]" — an absolute
   one-iteration guarantee. [DOC-12 R-210] is explicitly narrower: dispatch is
@@ -1056,11 +996,6 @@ version: 1.33.0
   iteration and the second stays ST-100 until the completion wake releases the
   unit, so a literal implementation of the former unconditional NFR-015 that
   dispatches both fails [FR-011(b)]/[AC-011].
-
-## Unreleased — 2026-11-18 (bug hunt: path-shape trap cap counted records)
-
-### Correctness fixes
-
 - [DOC-06 §5] filter 3 and [DOC-14 CFG-030] both summarized the path-shape
   guard as "at most [CFG-030] URLs may share one shape per Host." That bound
   is false under the spec's own counting rule: once [CFG-030] records share a
@@ -1088,11 +1023,6 @@ version: 1.33.0
   shape (six records on one shape), so a literal implementation of the former
   "at most [CFG-030] URLs may share one shape" clause that suppresses those
   records or drops them from the counter fails.
-
-## Unreleased — 2026-11-18 (bug hunt: NFR-004 one-shot fetch bound)
-
-### Correctness fixes
-
 - The [DOC-05 §NFR-004] `CFG-025=0` case asserted "each URL is fetched at
   most once — a single generation per URL." Read literally, this forbids a
   second fetch of a URL identity under *any* configuration, but the spec
@@ -1121,11 +1051,6 @@ version: 1.33.0
   rediscovery performs the second fetch (upserting the same-run `pages` row)
   while a never-rediscovered one-shot record stays terminal, so a literal
   implementation of the former "at most once" clause fails.
-
-## Unreleased — 2026-11-18 (bug hunt: ERR-018 backoff floor on ST-180)
-
-### Correctness fixes
-
 - The [DOC-13 §3] retry-decision pseudocode applied the ERR-018 hop-abort
   floor (`next_attempt_mono = max(next_attempt_mono,
   target_host.next_allowed_fetch_at)`) as a top-level `if outcome is
@@ -1148,11 +1073,6 @@ version: 1.33.0
   [AC-085] asserts a budget-exhausted ERR-018 abort reaches ST-180 with a
   NULL `next_attempt_mono` while a within-budget abort still floors it on
   ST-150, so a literal implementation of the former top-level clause fails.
-
-## Unreleased — 2026-11-18 (bug hunt: R-062 upsert `last_error_class`)
-
-### Correctness fixes
-
 - The field-effects summary appended to the [DOC-07 §2] upsert transition
   diagram claimed that on "state changes outside ST-180" the upsert
   "clears `last_error_class`". A RETRYABLE redirect-chain upsert lands in
@@ -1167,11 +1087,6 @@ version: 1.33.0
   the bad edit that introduced the clause. New [AC-084] asserts a
   RETRYABLE upsert leaves a non-NULL class until the target's own success
   clears it, so a literal implementation of the former summary fails.
-
-## Unreleased — 2026-11-18 (bug hunt: R-052 ST-140→ST-100 reset)
-
-### Correctness fixes
-
 - [R-052] was garbled by an earlier review edit that inserted the note "the
   redirect final-target completion upsert [R-062] is not a rediscovery":
   the insertion consumed the original rule subject "ST-140→ST-100
@@ -1189,11 +1104,6 @@ version: 1.33.0
   New [AC-083] exercises an upsert onto a pre-existing ST-140 record and
   asserts `attempts`, priority, and `once_retried_classes` are preserved,
   contrasting with the genuine recrawl/rediscovery promotions.
-
-## Unreleased — 2026-11-18 (bug hunt: gate-time robots unit release)
-
-### Correctness fixes
-
 - [R-051] listed "the robots paths [FR-031], [R-054]" among the transitions
   out of {ST-110, ST-120} that release held Host/global units, but [FR-031]
   is the selection-time robots DISALLOW exclusion, which fires on an ST-100
@@ -1211,21 +1121,6 @@ version: 1.33.0
   termination argument against the correct cap gate, and distinguishes the
   send-time [R-054] path. New [AC-082] asserts no counter change on the
   gate-time path and exactly one release on the send-time path.
-
-## Unreleased — 2026-11-22 (bug hunt: DOC-13 §4 dead-letter summary residual clause and AC-122 test)
-
-### Correctness fixes
-
-- The [DOC-13 §4] dead-letter summary's two-lawful-exits clause ("An operator MAY reset a URL to ST-100 via the runtime API" and "the redirect final-target completion upsert [R-062]") MUST be understood as complementary, not exclusive: both paths operate independently — the operator reset is an audited manual action, the upsert is an automatic gate-verified chain completion. An implementation that treats the upsert as "forbidden automated re-activation" or that refuses to move a pre-existing ST-180 record out of ST-180 without an audited operator action violates [R-062], [FR-051], [R-052] and [AC-026], [AC-061], [AC-079], [AC-087], [AC-093], [AC-120], [AC-121] — the DEAD set is not uniformly class-bearing or uniformly exit-restricted. This expands on [AC-121]'s pin of the classless crash-exhausted landing, ensuring the two named exits of §4 are the only automation-permitted exit routes, and neither blocks the other.
-
-- AC-122: The [DOC-13 §4] dead-letter summary names exactly two exits from ST-180, and both are necessary for a conformant implementation. (a) An audited operator MAY reset a URL to ST-100 via the runtime API — this clears `attempts` to 0, sets `due_at_mono` := now, clears `last_error_class` and any stale `next_attempt_mono`, and recomputes priority per [DOC-12 §2]. (b) The redirect final-target completion upsert [R-062] overwrites a pre-existing terminal record (ST-180 or ST-190) with the fetch-outcome state (ST-130, ST-150, or ST-180) once the chain reached that target and its gates were re-checked per hop [R-131]; this is not "automated re-activation" but a gate-verified fetch record that progress ST-180→ST-130→ST-140→ST-100 via ordinary recrawl/rediscovery paths. Both exits are required: omitting the upsert path leaves ST-180 records permanently stuck when a redirect chain's final target completes successfully, and omitting the operator-reset path leaves no mechanism for audited manual recovery [DOC-13 §4]. This test pins the two-exit model against implementations that interpret §4's summary as either a blanket "retain last error class" or a flat "forever DEAD" prohibition.
-
-### Correctness fixes
-
-## Unreleased — 2026-11-18 (bug hunt: global cap scope)
-
-### Correctness fixes
-
 - [FR-005(1)(A)] had scoped the enqueue-time global cap [CFG-005] to "domain D
   (the candidate's Registrable Domain)", making a config named `max_urls_total`
   and tabled as a "total records" resource cap [DOC-16 §3] behave as a second
@@ -1242,6 +1137,23 @@ version: 1.33.0
   enforcement.
 - Removed stray `+` diff markers accidentally committed onto the start of
   [AC-077], [AC-079], and [AC-080], which broke their markdown list items.
+
+### Completeness fixes
+
+- Commit `5f707c1` announced "New [AC-091]" but appended its text to [AC-090]
+  rather than defining a standalone `- AC-091:` criterion, leaving [AC-091]
+  cited by [AC-052], [AC-090], [AC-092], [AC-094] and this new [AC-098] with no
+  definition to resolve to. The exact-partition assertion is restored as a real
+  [AC-091] criterion (with the gate-time robots exclusion carved out per
+  [AC-098]), and [AC-090] now points to it instead of duplicating its body.
+
+### Housekeeping
+
+- Consolidated 54 duplicate `## Unreleased` changelog blocks into this single §1.34.0 section (every bullet preserved verbatim, grouped by category); the changelog now has exactly one version heading per release.
+
+- Removed duplicate acceptance criterion AC-037 (89% identical to AC-035, asserting the same per-host unit transfer claim with no additional case); AC-035/AC-036 retain the normative content.
+
+- Corrected the false "50-case" normalization vector-set claim: DOC-06 §2 enumerates eight cases (a)–(h), now named the eight-case vector set [§2‑50]; AC-001 updated to match. The §2‑50 anchor is preserved.
 
 ## 1.33.0 — 2026-10-29 (review pass v33: correctness, completeness, consistency)
 

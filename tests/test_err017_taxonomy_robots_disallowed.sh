@@ -79,7 +79,7 @@ note() { printf '  %s\n' "$1"; }
 echo "== ERR-017 taxonomy robots-disallowed regression test (AC-176) =="
 
 # 1. normative anchor: R-131 DISALLOW hop refusal
-if grep -Fq 'A hop target that fails the target Host'\''s robots gate terminates the chain identically to [R-030]: outcome PERMANENT, error_class ERR-017, source URL → ST-180, target never fetched, hop recorded in `redirect_chain`.' "$DOC09"; then
+if grep -Fq "A hop target that fails the target Host's robots gate terminates the chain identically to [R-030]: outcome PERMANENT, error_class ERR-017, source URL → ST-180 with \`urls.last_error_class='ERR-017'\` and \`urls.next_attempt_mono=NULL\`, target never fetched, hop recorded in \`redirect_chain\`." "$DOC09"; then
   note "PASS  R-131 DISALLOW hop refusal (terminate/PERMANENT/ERR-017/ST-180/no fetch/redirect_chain)"
 else
   note "FAIL  R-131 DISALLOW anchor missing"
@@ -105,10 +105,10 @@ else
 fi
 
 # 4. normative anchor: FR-021 hop-gate enumeration + landing + UNKNOWN carve-out
-if grep -Fq '`ERR-017` (robots DISALLOW [R-131], [AC-015])' "$DOC04" \
-   && grep -Fq 'the source URL → ST-180 with `urls.last_error_class` recorded and `urls.next_attempt_mono=NULL`' "$DOC04" \
+if grep -Fq "\`ERR-017\` (robots DISALLOW [R-131], [AC-015])" "$DOC04" \
+   && grep -Fq "the source URL → ST-180 with \`urls.last_error_class\` recorded and \`urls.next_attempt_mono=NULL\`" "$DOC04" \
    && grep -Fq 'no URL Record created for the unfetched target [R-062]' "$DOC04" \
-   && grep -Fq 'An UNKNOWN robots verdict (Host deferred [DOC-08 §2.3]) instead aborts the chain RETRYABLE/`ERR-010`' "$DOC04"; then
+   && grep -Fq "An UNKNOWN robots verdict (Host deferred [DOC-08 §2.3]) instead aborts the chain RETRYABLE/\`ERR-010\`" "$DOC04"; then
   note "PASS  FR-021 ERR-017 hop-gate landing (ST-180 timer/record handling, UNKNOWN/ERR-010 split)"
 else
   note "FAIL  FR-021 ERR-017 anchor missing"
@@ -116,7 +116,7 @@ else
 fi
 
 # 5. normative anchor: AC-015
-if grep -Fq "terminates the chain with outcome=PERMANENT and error_class=ERR-017; the source URL → ST-180; the target is never fetched; the hop appears in the source's \`redirect_chain\` [R-131]" "$DOC18"; then
+if grep -Fq "terminates the chain with outcome=PERMANENT and error_class=ERR-017; the source URL → ST-180 with \`urls.last_error_class='ERR-017'\` and \`urls.next_attempt_mono=NULL\`; the target is never fetched; the hop appears in the source's \`redirect_chain\` [R-131]" "$DOC18"; then
   note "PASS  AC-015 PERMANENT/ERR-017/ST-180 anchor present"
 else
   note "FAIL  AC-015 anchor missing"
@@ -124,7 +124,7 @@ else
 fi
 
 # 6. normative anchor: AC-061(c) no target Record for an aborted chain
-if grep -Fq '(c) a chain aborted before sending to its final target (e.g. an ERR-017 robots-blocked hop) creates no target URL Record — the failure and `redirect_chain` are recorded on the source only' "$DOC18"; then
+if grep -Fq "(c) a chain aborted before sending to its final target (e.g. an ERR-017 robots-blocked hop) creates no target URL Record — the failure and \`redirect_chain\` are recorded on the source only" "$DOC18"; then
   note "PASS  AC-061(c) no-target-Record anchor present"
 else
   note "FAIL  AC-061(c) anchor missing"
@@ -140,7 +140,7 @@ else
 fi
 
 # 8. normative anchor: DOC-09 §4 DISALLOW row scoped away from UNKNOWN
-if grep -Fq '| 3xx hop blocked by target Host robots (verdict DISALLOW) | permanent | chain terminates at that hop; source → ST-180, ERR-017 [R-131]; do NOT apply this row to an UNKNOWN verdict — the next row governs it [AC-123] |' "$DOC09"; then
+if grep -Fq "| 3xx hop blocked by target Host robots (verdict DISALLOW) | permanent | chain terminates at that hop; source → ST-180 with \`urls.last_error_class='ERR-017'\` and \`urls.next_attempt_mono=NULL\` [R-131]; do NOT apply this row to an UNKNOWN verdict — the next row governs it [AC-123] |" "$DOC09"; then
   note "PASS  DOC-09 §4 DISALLOW row (UNKNOWN explicitly excluded) anchor present"
 else
   note "FAIL  DOC-09 §4 DISALLOW-row anchor missing"
@@ -149,7 +149,8 @@ fi
 
 # 9. normative anchor: DOC-13 §3 PERMANENT landing records the class
 if grep -Fq 'on PERMANENT outcome:' "$DOC13" \
-   && grep -Fq '(`urls.last_error_class` recorded)' "$DOC13"; then
+   && grep -Fq "(\`urls.last_error_class\` recorded," "$DOC13" \
+   && grep -Fq 'next_attempt_mono = NULL' "$DOC13"; then
   note "PASS  DOC-13 §3 PERMANENT landing (ST-180, last_error_class recorded) anchor present"
 else
   note "FAIL  DOC-13 §3 PERMANENT landing anchor missing"

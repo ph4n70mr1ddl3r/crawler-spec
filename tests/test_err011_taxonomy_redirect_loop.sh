@@ -112,8 +112,8 @@ echo "== ERR-011 taxonomy redirect-loop regression test (AC-178) =="
 if grep -Fq 'Follow 301, 302, 303, 307, 308 up to [CFG-017] hops' "$DOC09" \
    && grep -Fq 'is not an acceptable absolute http(s) URL after resolution (disallowed' "$DOC09" \
    && grep -Fq 'PERMANENT and error_class ERR-011 (unacceptable target)' "$DOC09" \
-   && grep -Fq 'outside the followable set (e.g. `300`) likewise terminates the attempt' "$DOC09" \
-   && grep -Fq 'PERMANENT/ERR-011, with or without a `Location`' "$DOC09" \
+   && grep -Fq "outside the followable set (e.g. \`300\`) likewise terminates the attempt" "$DOC09" \
+   && grep -Fq "PERMANENT/ERR-011, with or without a \`Location\`" "$DOC09" \
    && grep -Fq 'PERMANENT/ERR-014 on the [R-144] double-304 cache-miss' "$DOC09"; then
   note "PASS  R-130 followable set / unacceptable target / non-followable 3xx / 304 carve-out"
 else
@@ -125,7 +125,7 @@ fi
 if grep -Fq 'a hop target whose identity equals the' "$DOC09" \
    && grep -Fq 'original identity or repeats any earlier hop target' "$DOC09" \
    && grep -Fq 'stop, ERR-011 (the check fires at the first such repetition' "$DOC09" \
-   && grep -Fq 'A→B→A is caught when the second hop target `A` is seen' "$DOC09"; then
+   && grep -Fq "A→B→A is caught when the second hop target \`A\` is seen" "$DOC09"; then
   note "PASS  R-132 loop detection at first repetition (A→B→A)"
 else
   note "FAIL  R-132 loop anchor missing"
@@ -134,7 +134,7 @@ fi
 
 # 3. normative anchor: R-133 redirect_chain recording nuances
 if grep -Fq 'redirect-cap exhaustion, an unfollowable final 3xx status, or an unacceptable resolved target' "$DOC09" \
-   && grep -Fq 'each recorded when its parsable `Location` yields an identity; a `Location` missing or too broken to yield an identity leaves nothing to record' "$DOC09" \
+   && grep -Fq "each recorded when its parsable \`Location\` yields an identity (a non-http(s) or userinfo target has no URL Identity [R-001], [R-002], so for those the resolved absolute URL *string* is recorded in its place [AC-056(b)])" "$DOC09" \
    && grep -Fq 'a loop-refused hop target that happens to equal the original identity is still recorded' "$DOC09"; then
   note "PASS  R-133 redirect_chain recording (parsable recorded, broken nothing, loop-back recorded)"
 else
@@ -143,7 +143,7 @@ else
 fi
 
 # 4. normative anchor: AC-020 cap exhaustion
-if grep -Fq '6-hop redirect chain with CFG-017=5 stops at hop 5; outcome=PERMANENT with error_class=ERR-011 recorded [R-130]; the un-followed 6th `Location` target is recorded in the source' "$DOC18"; then
+if grep -Fq "6-hop redirect chain with CFG-017=5 stops at hop 5; outcome=PERMANENT with error_class=ERR-011 recorded [R-130]; the un-followed 6th \`Location\` target is recorded in the source" "$DOC18"; then
   note "PASS  AC-020 cap exhaustion (PERMANENT/ERR-011, un-followed 6th in redirect_chain)"
 else
   note "FAIL  AC-020 anchor missing"
@@ -159,7 +159,7 @@ else
 fi
 
 # 6. normative anchor: AC-028 missing/unparsable Location
-if grep -Fq 'A 3xx response with a missing or unparsable `Location` header yields outcome=PERMANENT with error_class=ERR-011; no follow occurs [DOC-09 §4].' "$DOC18"; then
+if grep -Fq "A 3xx response with a missing or unparsable \`Location\` header yields outcome=PERMANENT with error_class=ERR-011; no follow occurs [DOC-09 §4]." "$DOC18"; then
   note "PASS  AC-028 missing/unparsable Location (PERMANENT/ERR-011, no follow)"
 else
   note "FAIL  AC-028 anchor missing"
@@ -167,7 +167,7 @@ else
 fi
 
 # 7. normative anchor: AC-056(b) unacceptable scheme/userinfo
-if grep -Fq '(b) a `Location` with a non-http(s) scheme or userinfo yields outcome=PERMANENT, error_class=ERR-011, no follow, and the refused target appears in the source' "$DOC18"; then
+if grep -Fq "(b) a \`Location\` with a non-http(s) scheme or userinfo yields outcome=PERMANENT, error_class=ERR-011, no follow, and the refused target appears in the source" "$DOC18"; then
   note "PASS  AC-056(b) non-http(s)/userinfo (PERMANENT/ERR-011, no follow, in redirect_chain)"
 else
   note "FAIL  AC-056(b) anchor missing"
@@ -175,9 +175,9 @@ else
 fi
 
 # 8. normative anchor: DOC-09 §4 ERR-011 rows
-if grep -Fq '| 3xx non-followable (loop/cap/out-of-scope) | per cause | ERR-011, or ERR-015 for out-of-scope targets [R-030] |' "$DOC09" \
-   && grep -Fq '| 3xx without parsable `Location` | permanent | ST-180, ERR-011 (missing, unparsable, or non-http(s) target [R-130]) |' "$DOC09" \
-   && grep -Fq '| 3xx outside the followable set (e.g. 300) | permanent | ST-180, ERR-011, with or without a `Location` [R-130];' "$DOC09"; then
+if grep -Fq "| 3xx non-followable (loop/cap/out-of-scope) | per cause | ERR-011, or ERR-015 for out-of-scope targets [R-030]; source → ST-180 with \`urls.last_error_class\` set to the cause's class and \`urls.next_attempt_mono=NULL\` |" "$DOC09" \
+   && grep -Fq "| 3xx without parsable \`Location\` | permanent | ST-180 with \`urls.last_error_class='ERR-011'\` and \`urls.next_attempt_mono=NULL\` (missing, unparsable, or non-http(s) target [R-130]) |" "$DOC09" \
+   && grep -Fq "| 3xx outside the followable set (e.g. 300) | permanent | ST-180 with \`urls.last_error_class='ERR-011'\` and \`urls.next_attempt_mono=NULL\`, with or without a \`Location\` [R-130];" "$DOC09"; then
   note "PASS  DOC-09 §4 ERR-011 rows (non-followable per-cause, missing Location, outside followable set)"
 else
   note "FAIL  DOC-09 §4 ERR-011-row anchor missing"
@@ -195,7 +195,7 @@ else
 fi
 
 # 10. normative anchor: AC-061(c) aborted chain creates no target Record
-if grep -Fq 'a chain aborted before sending to its final target (e.g. an ERR-017 robots-blocked hop) creates no target URL Record — the failure and `redirect_chain` are recorded on the source only' "$DOC18"; then
+if grep -Fq "a chain aborted before sending to its final target (e.g. an ERR-017 robots-blocked hop) creates no target URL Record — the failure and \`redirect_chain\` are recorded on the source only" "$DOC18"; then
   note "PASS  AC-061(c) aborted-chain no-target-Record anchor present"
 else
   note "FAIL  AC-061(c) anchor missing"
@@ -212,7 +212,8 @@ fi
 
 # 12. normative anchor: DOC-13 §3 PERMANENT landing records the class
 if grep -Fq 'on PERMANENT outcome:' "$DOC13" \
-   && grep -Fq '(`urls.last_error_class` recorded)' "$DOC13"; then
+   && grep -Fq "(\`urls.last_error_class\` recorded," "$DOC13" \
+   && grep -Fq 'next_attempt_mono = NULL' "$DOC13"; then
   note "PASS  DOC-13 §3 PERMANENT landing (ST-180, last_error_class recorded) anchor present"
 else
   note "FAIL  DOC-13 §3 PERMANENT landing anchor missing"

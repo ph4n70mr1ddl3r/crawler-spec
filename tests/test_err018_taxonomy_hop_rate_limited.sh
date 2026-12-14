@@ -123,7 +123,7 @@ else
 fi
 
 # 4. normative anchor: DOC-13 §3 floor is max(backoff, window), ST-150 only
-if grep -Fq 'next_attempt_mono = max(next_attempt_mono, target_host.next_allowed_fetch_at)' "$DOC13" \
+if grep -Fq 'next_attempt_mono = max(next_attempt_mono, target_host.next_allowed_fetch_at_mono)' "$DOC13" \
    && grep -Fq 'if attempts ≥ CFG-020:' "$DOC13"; then
   note "PASS  DOC-13 §3 ERR-018 max() floor anchor"
 else
@@ -143,7 +143,7 @@ fi
 
 # 6. normative anchor: AC-085 budget-exhausted ST-180 records ERR-018, NULL timer
 if grep -Fq "sends the source URL to ST-180 with \`urls.last_error_class='ERR-018'\`" "$DOC17" \
-   && grep -Fq 'floor on `next_attempt_mono` applies only to a RETRYABLE landing in ST-150, never to a budget-exhausted landing in ST-180' "$DOC17"; then
+   && grep -Fq "floor on \`next_attempt_mono\` applies only to a RETRYABLE landing in ST-150, never to a budget-exhausted landing in ST-180" "$DOC17"; then
   note "PASS  AC-085 budget-exhausted ERR-018 landing anchor"
 else
   note "FAIL  AC-085 anchor missing"
@@ -216,7 +216,7 @@ else
   check '[R-133]'                                                          'R-133 citation for redirect_chain recording'
   check 'RETRYABLE under the ordinary [§3] procedure'                      'ordinary §3 retry procedure'
   check 'backoff `next_attempt_mono` floored at the target Host'           'backoff floored at the target window opening (ST-150)'
-  check 'max(next_attempt_mono, target_host.next_allowed_fetch_at)'        'floor is max(backoff, target window opening)'
+  check 'max(next_attempt_mono, target_host.next_allowed_fetch_at_mono)'        'floor is max(backoff, target window opening)'
   check "urls.last_error_class='ERR-018'"                                  'last_error_class recorded on ST-180 landing'
   check 'urls.next_attempt_mono=NULL'                                      'next_attempt_mono=NULL on budget-exhausted landing'
   check 'the floor never applies to a DEAD record'                         'floor never lands on a DEAD record'

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Regression test for bug-hunt finding (AC-168):
+# Regression test for bug-hunt finding (AC-173):
 #   The DOC-13 §1 error-taxonomy row for ERR-005 (HTTP_429) stated only
 #   "honor Retry-After [R-111]" with Retryable = "yes" — no retry-budget
 #   conditioning. That contradicts the normative DOC-13 §3 procedure, where
@@ -33,11 +33,11 @@ DOC13="$root/spec/14-error-taxonomy-and-retry.md"
 fail=0
 note() { printf '  %s\n' "$1"; }
 
-echo "== ERR-005 taxonomy budget-conditioning regression test (AC-168) =="
+echo "== ERR-005 taxonomy budget-conditioning regression test (AC-173) =="
 
 # 1. normative anchor: DOC-13 §3 budget branch before the Retry-After branch
 if grep -Fq 'if attempts ≥ CFG-020' "$DOC13" \
-   && grep -Fq 'if Retry-After present' "$DOC13"; then
+   && grep -Fq 'if outcome is 429, or ERR-006 with http_status 503' "$DOC13"; then
   note "PASS  DOC-13 §3 has budget-exhaustion branch and separate Retry-After branch"
 else
   note "FAIL  DOC-13 §3 anchors missing"
