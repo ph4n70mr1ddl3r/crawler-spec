@@ -1,7 +1,7 @@
 ---
 id: DOC-18
 title: Changelog
-version: 1.50.0
+version: 1.51.0
 ---
 
 # Changelog
@@ -11,6 +11,26 @@ version: 1.50.0
 > for auditability; where an old entry states a rule that a later entry
 > corrected (e.g. "capped at 4 × base_interval"), the later entry governs.
 > Only entries cited by [R-000] are normative; the rest is history.
+
+## 1.51.0 — 2026-12-14 (review pass: consistency, unambiguity, correctness, completeness, efficiency, effectiveness)
+
+### Correctness / unambiguity fixes
+
+- **[DOC-09 §4] scope-rule numbering was out of order.** The preamble presented its four scope rules as (1), (4), (2), (3) — the robots-exchange rule (4), added in v1.49.0, was spliced between rules (1) and (2) instead of appended after (3). Rule (4) (robots.txt exchanges are not page fetches: every non-status terminal outcome ⇒ UNKNOWN/deferral with no FetchResult and no URL landing) now follows rule (3); no rule text changed. New [AC-191] pins the numeric presentation order.
+- **[FR-011(d)] / [FR-030] dropped the `/robots.txt` exemption.** [DOC-08 §3](a) declares a fetch whose normalized path is exactly `/robots.txt` (query disregarded) implicitly allowed, fetched without a robots verdict at dispatch selection — but the [DOC-04] summaries stated the gate and the INITIAL-defer rule unconditionally ("robots gate = ALLOW … [DOC-08 §3]"; "UNKNOWN ⇒ defer, never fetch"), so a literal [DOC-04] implementation excluded or forever-deferred the exempt fetch. Gate (d) and [FR-030] now carry the carve-out, and the exemption is scoped to dispatch selection only (a redirect hop target to `/robots.txt` remains gated [R-131]). The [DOC-12 §3] dispatch-loop pseudocode and its prose carry the same exemption. New [AC-192] pins the partition. This is the same residual-summary defect [AC-142]/[AC-143] corrected in [FR-031]/[FR-004], left in the [FR-011](d)/[FR-030] summaries.
+
+### Acceptance-criteria fixes ([DOC-17])
+
+- **[AC-191]–[AC-192]** added (see above); the header numbering note records them.
+- **[AC-144] count.** 183 defined criteria (001–192 minus the eleven retired numbers; AC-165/AC-078 tombstones counted as defined; 181 live).
+
+### Hygiene
+
+- README Operations band AC-050–AC-190 → AC-050–AC-192. All twenty `version:` frontmatter fields and the KB version move from 1.50.0 to 1.51.0.
+
+### Deliberately not changed
+
+- No landing, gate, transition, or numeric outcome changed for any previously-defined case: the §4 reorder is presentational (rule (4)'s text is verbatim); the `/robots.txt` carve-outs restate [DOC-08 §3](a)'s already-normative exemption at the summaries that had dropped it.
 
 ## 1.50.0 — 2026-12-14 (review pass: consistency, unambiguity, correctness, completeness, efficiency, effectiveness)
 

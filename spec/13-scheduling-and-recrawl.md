@@ -1,7 +1,7 @@
 ---
 id: DOC-12
 title: Scheduling, Priority, and Recrawl
-version: 1.50.0
+version: 1.51.0
 ---
 
 # Scheduling and Recrawl
@@ -80,7 +80,10 @@ loop:
       // a–c are per-Host gates; (d) is the robots gate; during the scan,
       // candidates whose robots verdict is DISALLOW are immediately moved
       // to ST-190/`ROBOTS_DISALLOW` [FR-031] and excluded from this wait,
-      // so only candidates with ALLOW robots verdict are considered;
+      // so only candidates with ALLOW robots verdict are considered — plus
+      // a candidate whose normalized path is exactly `/robots.txt` (query
+      // disregarded), which gate (d) does not apply to [FR-011(d)],
+      // [DOC-08 §3](a);
       // (e) is not a wait condition — see below
   pick c = highest-priority gate-passing candidate (ties: lexicographically smallest identity)
   if gate [FR-011](e) fails for c:              // registrable-domain cap [FR-005]
@@ -97,7 +100,9 @@ loop:
 ```
 
 Robots verdicts evaluated while scanning for a gate-passing candidate are
-acted on immediately: a due record whose verdict is DISALLOW moves
+acted on immediately (a due record whose normalized path is exactly
+`/robots.txt` is gate-passing at selection regardless of verdict
+[FR-011(d)]): a due record whose verdict is DISALLOW moves
 ST-100→ST-190/`ROBOTS_DISALLOW` [FR-031] — exclusion, not deferral (same
 termination argument as gate (e): ST-190 leaves candidacy (scheduling-terminal;
 the [R-062] upsert overwrite excepted [DOC-07 §2]), so each exclusion shrinks

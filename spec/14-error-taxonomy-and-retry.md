@@ -1,7 +1,7 @@
 ---
 id: DOC-13
 title: Error Taxonomy and Retry Policy
-version: 1.50.0
+version: 1.51.0
 ---
 
 # Errors and Retry

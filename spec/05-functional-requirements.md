@@ -1,7 +1,7 @@
 ---
 id: DOC-04
 title: Functional Requirements
-version: 1.50.0
+version: 1.51.0
 ---
 
 # Functional Requirements
@@ -32,7 +32,7 @@ reason code applies). A runtime seed violating [V-4] MUST be rejected with an er
 - FR-010: The Frontier MUST make dispatch candidates (ST-100 records with `due_at_mono ≤ now`) selectable in `(priority DESC, url_identity ASC)` order; `due_at_mono` determines candidacy, never the ordering of already-due work [DOC-12 §1], [DOC-12 §3].
 - FR-011: The Scheduler MUST NOT dispatch a fetch to a Host unless all hold:
   (a) host inflight < [CFG-009]; (b) global inflight < [CFG-010];
-  (c) monotonic now ≥ host.next_allowed_fetch_at_mono; (d) robots gate = ALLOW for that URL [DOC-08 §3];
+  (c) monotonic now ≥ host.next_allowed_fetch_at_mono; (d) robots gate = ALLOW for that URL [DOC-08 §3] — gate (d) does not apply to a fetch whose normalized path is exactly `/robots.txt` (query disregarded for this exemption only), which [DOC-08 §3](a) declares implicitly allowed; the exemption applies at dispatch selection only, never to a redirect hop target under [FR-021];
   (e) registrable-domain budget [FR-005]: successes(D) + inflight(D) < [CFG-006] — failure ⇒ ST-190/`CAP_REACHED` (exclusion, not deferral).
 - FR-012: On dispatch, the system MUST atomically set the URL Record to ST-110,
   increment `urls.attempts` by one (so the attempt is counted even if the process
@@ -52,7 +52,7 @@ reason code applies). A runtime seed violating [V-4] MUST be rejected with an er
 
 ## Robots & politeness (C4)
 
-- FR-030: While a Host's `robots_state` = INITIAL (i.e., before any authoritative verdict exists for that Host [R-106]), the system MUST obtain an authoritative robots verdict via [DOC-08 §2] (acquisition is single-flight per Host and initiated lazily [R-105]); UNKNOWN ⇒ defer, never fetch.
+- FR-030: While a Host's `robots_state` = INITIAL (i.e., before any authoritative verdict exists for that Host [R-106]), the system MUST obtain an authoritative robots verdict via [DOC-08 §2] (acquisition is single-flight per Host and initiated lazily [R-105]); UNKNOWN ⇒ defer, never fetch — except a fetch whose normalized path is exactly `/robots.txt` (query disregarded), which [DOC-08 §3](a) declares implicitly allowed and which is fetched without a robots verdict at dispatch selection (the exemption never applies to a redirect hop target [FR-021]).
 - FR-031: A DISALLOW verdict on the robots gate for an initial fetch, a recrawl, or a send-time re-check [DOC-08 §3], [R-054] MUST move the URL Record to ST-190/`ROBOTS_DISALLOW` without fetching. A DISALLOW verdict on a redirect hop target is not an ST-190 exclusion: [R-131] terminates the chain PERMANENT with `error_class='ERR-017'`, lands the source URL in ST-180 with `urls.last_error_class='ERR-017'` and `urls.next_attempt_mono=NULL`, records the refused hop in the source's `redirect_chain`, and creates no URL Record for the unfetched target [ERR-017], [R-062], [DOC-09 §4], [AC-015], [AC-061(c)], [AC-123(a)].
 - FR-032: Effective Delay per Host = max([CFG-007], group crawl_delay if present, dynamic backoff if enabled) — all terms unit-normalized to milliseconds per [DOC-08 §4].
 
