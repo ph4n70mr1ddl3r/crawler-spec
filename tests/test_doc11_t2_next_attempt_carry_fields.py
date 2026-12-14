@@ -12,7 +12,7 @@ But it never mentions `next_attempt_mono` at all.
 Every governing representation of a completion landing carries that
 field's effect: the [DOC-13 §3] procedure — whose append and DEAD-class
 writes the §3 narration says are "persisted by [T-2]" — sets
-`next_attempt_mono = now + delay` (with the [ERR-018] floor) on the
+`next_attempt_mono = now + ceil(delay)` (with the [ERR-018] floor) on the
 ST-150 landing and `next_attempt_mono = NULL` on both ST-180 branches
 and on the PERMANENT landing; the [DOC-11 §1] schema column is
 non-NULL only in ST-150 and NULL in every other state, cleared on
@@ -73,7 +73,7 @@ def main():
                    "timer field effect at all")
     if not ST150_SETTING.search(block):
         bad.append("no ST-150 timer setting (`next_attempt_mono` set to "
-                   "the [DOC-13 §3] backoff (`now + delay`) on an ST-150 "
+                   "the [DOC-13 §3] backoff (`now + ceil(delay)`) on an ST-150 "
                    "landing) in [T-2]")
     if not NULL_LANDING.search(block):
         bad.append("no non-ST-150 timer clear (`next_attempt_mono=NULL` "

@@ -32,7 +32,7 @@ def test_doc12_s4_interval_ms_conversion():
     """DOC-12 §4 must convert CFG-025 (seconds) to ms before adding to
     fetch_complete_mono, pin jitter-last and cap-on-multiplier order."""
     doc12 = _read("13-scheduling-and-recrawl.md")
-    assert "interval_ms     = 1000 × interval_s" in doc12
+    assert "interval_ms     = ceil(1000 × interval_s)" in doc12
     assert "due_at_mono     = fetch_complete_mono + interval_ms" in doc12
     assert "jitter applied LAST" in doc12
     assert "the cap binds the multiplier, before jitter" in doc12
@@ -140,7 +140,7 @@ def test_r051_robots_follower_exception():
 
 def test_verify_no_false_5xx_claim_and_ac_sections():
     """verify_spec_test.md must not claim 5xx cannot carry Retry-After,
-    must carry AC-168/169/170/171 sections, and must state the 173 count."""
+    must carry AC-168/169/170/171 sections, and must state the 174 count."""
     verify = (ROOT / "verify_spec_test.md").read_text()
     # The false claim may appear only inside the AC-166 refutation
     # section (quoted to be refuted), never asserted elsewhere:
@@ -151,7 +151,8 @@ def test_verify_no_false_5xx_claim_and_ac_sections():
     assert "That rationale is false" in tail
     for ac in ("## AC-168:", "## AC-169:", "## AC-170:", "## AC-171:"):
         assert ac in verify, f"{ac} section missing from verify_spec_test.md"
-    assert "173 defined criteria" in verify
+    assert "174 defined criteria" in verify
+    assert "173 defined criteria" not in verify
 
 
 def test_glossary_store_reset_and_fetch_cycle_defined():

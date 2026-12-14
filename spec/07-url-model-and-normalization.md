@@ -1,7 +1,7 @@
 ---
 id: DOC-06
 title: URL Model, Normalization, Identity, Filtering
-version: 1.47.0
+version: 1.48.0
 ---
 
 # URL Model and Normalization
@@ -43,7 +43,12 @@ Given an accepted URL, produce the **Normalized URL** by applying, in order:
    `%65xample.com` is a parse failure, discarded per [R-001]) is a parse
    failure, discarded identically. An IPv4 literal in any spelling
    (dotted decimal, octal/hex-looking labels, single-integer or short form)
-   is canonicalized to dotted-quad decimal. For a bracketed IPv6
+   is canonicalized to dotted-quad decimal. Recognition follows WHATWG URL
+   IPv4 parsing (1–4 numeric parts; decimal, octal (leading `0`), or hex
+   (`0x`) per part; the last part fills the remaining bytes). A host that ends
+   in a numeric part but is out of range under those rules (e.g. `999.1.1.1`,
+   a part ≥ 256 outside the last position) is a parse failure, discarded per
+   [R-001] — it is not kept as a reg-name. For a bracketed IPv6
    literal (RFC 3986 §3.2.2), additionally canonicalize the address to its
    RFC 5952 compressed lowercase form: lowercase every hex digit, suppress
    leading zeros within each 16-bit field (so `0DB8` becomes `db8` and
@@ -125,7 +130,7 @@ Evaluated after normalization, before enqueueing. Exactly one of:
 |---|---|
 | IN_SCOPE | [CFG-002]=SEED_DOMAINS: URL's Registrable Domain ∈ seed Registrable Domains set |
 | IN_SCOPE | [CFG-002]=SEED_HOSTS: URL's Host ∈ seed Hosts set |
-| IN_SCOPE | [CFG-002]=PREFIX_LIST: URL's (scheme, host, path) matches ≥1 entry of [CFG-039]: identical scheme+host — both compared case-insensitively (candidate identities are lowercase after §2; entry scheme/host are lowercased before comparison) — and a path equal to the entry's path or beginning with it followed by `/` (segment-boundary prefix; the path itself compares verbatim, case-sensitively; query string ignored). The entry's host is compared as a glossary Host — by effective port: an entry carrying an explicit default port (`https://h:443/foo`) matches the same Host as the port-stripped candidate identity (`https://h/foo`), and a non-default entry port matches only that port. Entry hosts are normalized like candidate identities before comparison ([§2] step 3: IDN names punycode-encoded per [R-003], IPv6 literals canonicalized to RFC 5952 compressed lowercase form with brackets retained), so an entry `https://[2001:0DB8::1]/foo` matches candidate identity `https://[2001:db8::1]/foo/bar` and an entry on `münchen.de` matches the punycode identity — never a raw-string comparison. Entry paths are used verbatim: an entry with an empty path matches every path on its host, while an entry whose path is `/` matches only the root path |
+| IN_SCOPE | [CFG-002]=PREFIX_LIST: URL's (scheme, host, path) matches ≥1 entry of [CFG-039]: identical scheme+host — both compared case-insensitively (candidate identities are lowercase after §2; entry scheme/host are lowercased before comparison) — and a path equal to the entry's path or beginning with it followed by `/` (segment-boundary prefix; the path itself compares verbatim, case-sensitively; query string ignored). The entry's host is compared as a glossary Host — by effective port: an entry carrying an explicit default port (`https://h:443/foo`) matches the same Host as the port-stripped candidate identity (`https://h/foo`), and a non-default entry port matches only that port. Entry hosts are normalized like candidate identities before comparison ([§2] step 3: IDN names punycode-encoded per [R-003], IPv6 literals canonicalized to RFC 5952 compressed lowercase form with brackets retained), so an entry `https://[2001:0DB8::1]/foo` matches candidate identity `https://[2001:db8::1]/foo/bar` and an entry on `münchen.de` matches the punycode identity — never a raw-string comparison. Entry paths are used verbatim: an entry with an empty path matches every path on its host, while an entry whose path is `/` matches the root path and any path beginning with `//` (the segment-boundary clause applied literally) |
 | OUT_OF_SCOPE | otherwise |
 
 - R-030: Redirect targets are subject to the identical predicate. A redirect leaving scope terminates the chain at that hop with outcome PERMANENT and error_class ERR-015; the source URL → ST-180 with `urls.last_error_class='ERR-015'` and `urls.next_attempt_mono=NULL`; no fetch of the target occurs.
@@ -136,7 +141,10 @@ Evaluated after normalization, before enqueueing. Exactly one of:
 
 ## 5. Trap mitigation (pre-scheduling filters)
 
-Applied to IN_SCOPE URLs in order; first match wins:
+Applied to IN_SCOPE URLs in order; first match wins. Enqueue-time caps
+([FR-005]) are evaluated **after** filters 1–4: a candidate failing both a
+trap filter and a cap is recorded with the trap filter's reason code, not
+`CAP_REACHED`:
 
 1. **URL blocklist**: URL matches any [CFG-037] glob pattern → ST-190/`BLOCKLIST`.
 2. **Param blocklist**: exclude URLs whose query contains a parameter name

@@ -1,7 +1,7 @@
 ---
 id: DOC-09
 title: Fetching Specification (HTTP Behavior)
-version: 1.47.0
+version: 1.48.0
 ---
 
 # Fetching
@@ -133,7 +133,7 @@ The rows below are evaluated top-down; the first matching row applies. Three sco
 | 429 | retryable | honor Retry-After [R-111] → ST-150 when `attempts < CFG-020`, or ST-180 with `urls.last_error_class='ERR-005'` and `urls.next_attempt_mono=NULL` when the retry budget is exhausted [DOC-13 §3], [AC-024]; increments host `consecutive_failures` [R-112] on either landing |
 | other 4xx | permanent | ST-180 with `urls.last_error_class='ERR-014'` and `urls.next_attempt_mono=NULL` |
 | 5xx | retryable | → ST-150 when `attempts < CFG-020`, or ST-180 with `urls.last_error_class='ERR-006'` and `urls.next_attempt_mono=NULL` when the retry budget is exhausted [DOC-13 §3]; increments host `consecutive_failures` [R-112] on either landing; a `503` response carrying `Retry-After` honors it per [R-111]/[DOC-13 §3] (overrides computed backoff when larger, never clamped [CFG-035]; `Retry-After` on `503`, like on `429`, is not excluded — only `429`/`503`, not every `5xx`, carry the [R-111] honoring); the budget conditioning and counter increment are unchanged |
-| 3xx non-followable (loop/cap/out-of-scope) | per cause | ERR-011, or ERR-015 for out-of-scope targets [R-030]; source → ST-180 with `urls.last_error_class` set to the cause's class and `urls.next_attempt_mono=NULL` |
+| 3xx non-followable (loop/cap/out-of-scope) | per cause | ERR-011, or ERR-015 for out-of-scope targets [R-030]; source → ST-180 with `urls.last_error_class` set to the cause's class and `urls.next_attempt_mono=NULL` — despite this row's physical position, the loop/cap causes are evaluated **after** the four gate rows below and before the politeness row per scope rule (2) (a hop failing a gate classifies by that gate, not ERR-011 under [R-132]); the out-of-scope cause retains its gate-2 precedence [AC-183] |
 | 3xx hop blocked by target Host robots (verdict DISALLOW) | permanent | chain terminates at that hop; source → ST-180 with `urls.last_error_class='ERR-017'` and `urls.next_attempt_mono=NULL` [R-131]; do NOT apply this row to an UNKNOWN verdict — the next row governs it [AC-123] |
 | 3xx hop whose target Host robots verdict is UNKNOWN (Host deferred [DOC-08 §2.3]) | retryable | chain aborts with ERR-010 [R-131]; source → ST-150 with a backoff `next_attempt_mono` when `attempts < [CFG-020]`, or ST-180 with `urls.last_error_class='ERR-010'` and `next_attempt_mono=NULL` when the retry budget is exhausted [DOC-13 §3], [AC-112], [AC-115], [AC-118]; no request is sent to the target Host during deferral, no `Retry-After` and no [ERR-018] target-Host-window floor, the next attempt re-runs the chain from the source, and neither the target Host's nor the source Host's `consecutive_failures` is incremented for this abort [R-112] |
 | 3xx hop target matches the [CFG-037] blocklist | permanent | chain terminates at that hop; source → ST-180 with `urls.last_error_class='ERR-019'` and `urls.next_attempt_mono=NULL` [R-131] |
@@ -196,7 +196,7 @@ Every attempt that reaches a classified outcome returns exactly one FetchResult
   "http_status": 200,               // null when no final response arrived (pre-response failure, §4 transport row)
   "final_url_identity": "...",
   "redirect_chain": ["..."],
-  "payload_sha256": "...|null",     // null when no payload was stored/discarded; on UNCHANGED, the reused stored hash [R-121]
+  "payload_sha256": "...|null",     // null when no payload was stored (a received-but-discarded body — ERR-007/ERR-008 — included); on UNCHANGED, the reused stored hash [R-121]
   "payload_size": 12345,            // 0 when no payload was received; on UNCHANGED, the reused stored size
   "content_type": "text/html; charset=utf-8",  // null when no response arrived; on UNCHANGED, the stored payload's type
   "validators": {"etag": "...", "last_modified": "..."},

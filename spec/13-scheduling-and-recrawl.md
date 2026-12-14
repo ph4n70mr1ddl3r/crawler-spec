@@ -1,7 +1,7 @@
 ---
 id: DOC-12
 title: Scheduling, Priority, and Recrawl
-version: 1.47.0
+version: 1.48.0
 ---
 
 # Scheduling and Recrawl
@@ -9,8 +9,10 @@ version: 1.47.0
 ## 1. Model
 
 Time in the scheduler is a single monotonic counter [DEC-012]. The Frontier is
-a persistent index on `due_at_mono`; only ST-100 records with
-`due_at_mono ≤ now` are dispatch candidates. Among due candidates, selection
+a persistent index on `due_at_mono`; only ST-100 records with non-NULL
+`due_at_mono ≤ now` are dispatch candidates (a NULL `due_at_mono` — one-shot
+ST-140 records, ST-190 entries — never compares due), and ST-150 records
+become candidates only via the promotion below. Among due candidates, selection
 order is `(priority DESC, url_identity ASC)` [FR-010], [§3] — `due_at_mono`
 governs when a record becomes due, never the ordering of already-due work.
 A newly created ST-100 record is immediately due: `due_at_mono` is set to its
@@ -176,9 +178,11 @@ interval_s      = base_interval_s × multiplier
                   // (uniform draw U over [−1, +1], cf. DOC-13 §3's draw).
                   // Deterministic: config_hash (not run_id) is the seed so
                   // restarts/replays reproduce identical schedules [NFR-006], [AC-033]
-interval_ms     = 1000 × interval_s     // *_mono timestamps are in milliseconds
+interval_ms     = ceil(1000 × interval_s)  // *_mono timestamps are INT milliseconds
                                         // (DOC-08 §2.1); CFG-025 is seconds-valued
-                                        // and MUST be converted here
+                                        // and MUST be converted here; ceil mirrors
+                                        // DOC-08 §4's never-round-down rule so two
+                                        // conformant builds cannot differ by 1 ms
                   // consecutive-304 count persists as urls.consecutive_unchanged
                   // [DOC-11 §1]; this count is what the AC-139 304-multiplier
                   // computation references — it is the authoritative source for the

@@ -1,7 +1,7 @@
 ---
 id: DOC-05
 title: Non-Functional Requirements
-version: 1.47.0
+version: 1.48.0
 ---
 
 # Non-Functional Requirements

@@ -18,7 +18,7 @@
 #     * recording: on a redirect hop the refused hop is recorded
 #       in the source's redirect_chain [R-133];
 #     * landing: ordinary [§3] backoff, floored by
-#       max(next_attempt_mono, target_host.next_allowed_fetch_at)
+#       max(next_attempt_mono, target_host.next_allowed_fetch_at_mono)
 #       only on the ST-150 landing (attempts < [CFG-020]); at
 #       budget exhaustion ST-180 with
 #       urls.last_error_class='ERR-018' and

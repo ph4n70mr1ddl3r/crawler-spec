@@ -1,7 +1,7 @@
 ---
 id: DOC-08
 title: Politeness, robots.txt, and Rate Limiting
-version: 1.47.0
+version: 1.48.0
 ---
 
 # Politeness and robots.txt
@@ -16,7 +16,7 @@ version: 1.47.0
 Per Host `(scheme, host, port)`:
 
 ### 2.1 Cache lookup
-Monotonic unit: every `*_mono` timestamp and duration in this specification is in **milliseconds** on the single monotonic counter [DEC-012] — `now`, `due_at_mono`, `next_attempt_mono`, `next_allowed_fetch_at_mono`, `robots_*_mono`, and timeout/backoff durations expressed in ms ([CFG-007], [CFG-012]–[CFG-015], [CFG-022], [CFG-035]). Seconds-valued configuration ([CFG-008], [CFG-025], [CFG-027], [CFG-033], [CFG-040], [CFG-043], [CFG-044], [CFG-046]) and HTTP `Retry-After` delta-seconds are converted (×1000) at each use site below; comparing raw seconds against a ms timestamp would under-wait by 1000×.
+Monotonic unit: every `*_mono` timestamp and duration in this specification is in **milliseconds** on the single monotonic counter [DEC-012] — `now`, `due_at_mono`, `next_attempt_mono`, `next_allowed_fetch_at_mono`, `robots_*_mono`, and timeout/backoff durations expressed in ms ([CFG-007], [CFG-012]–[CFG-015], [CFG-022], [CFG-035], [CFG-036]). Seconds-valued configuration ([CFG-008], [CFG-025], [CFG-027], [CFG-033], [CFG-040], [CFG-043], [CFG-044], [CFG-046]) and HTTP `Retry-After` delta-seconds are converted (×1000) at each use site below; comparing raw seconds against a ms timestamp would under-wait by 1000×.
 
 Cache lookup: valid cached entry within TTL [CFG-008] (valid iff elapsed
 monotonic time since `robots_fetched_at_mono` is **strictly less than**
@@ -226,11 +226,14 @@ Cache stores: verdict function inputs + crawl_delay (seconds, from the applicabl
 
 The robots verdict gates:
 (a) every initial fetch of a URL identity — evaluated during dispatch
-    selection, while the record is ST-100 [FR-011(d)] — **except** a fetch of
-    the `/robots.txt` URI itself, which RFC 9309 §2.2.2 declares implicitly
-    allowed: a discovered link to a Host's `/robots.txt` is fetched without a
-    robots verdict (it is ordinary page content if the server serves it as
-    data; fetching it cannot bootstrap its own rules);
+    selection, while the record is ST-100 [FR-011(d)] — **except** a fetch
+    whose normalized **path is exactly `/robots.txt`** (the query string, if
+    any, is disregarded for this exemption only), which RFC 9309 §2.2.2
+    declares implicitly allowed: a discovered link to a Host's `/robots.txt`
+    is fetched without a robots verdict (it is ordinary page content if the
+    server serves it as data; fetching it cannot bootstrap its own rules);
+    this exemption applies at (a) only — a redirect hop target under (b) is
+    gated even when its path is `/robots.txt`;
 (b) every redirect hop target [FR-021];
 (c) recrawl eligibility re-check at dispatch time (verdicts can change between runs).
 A verdict that changes after [T-1] but before the request is sent is handled
@@ -270,7 +273,7 @@ and inflight < CFG-009, then set
 (EffectiveDelay can be fractional — `1000 × crawl_delay_s` is REAL [DOC-11 §1] — while `next_allowed_fetch_at_mono` is an INT millisecond timestamp; the advance is rounded **up** to the next whole millisecond, never down, so two conformant implementations cannot differ by 1 ms per dispatch.)
 
 - R-110: Start-to-start spacing between two requests to one Host ≥ EffectiveDelay — guaranteed by construction above. The request for a dispatched URL MUST be sent immediately after [T-1] commits; the only permitted pre-send step is the [R-054] re-check (which, when it fires, sends nothing), so dispatch-to-send latency cannot erode the guarantee.
-- R-111: HTTP `Retry-After` on 429/503 responses overrides computed backoff when larger: `next_allowed_fetch_at_mono = max(computed, now + 1000 × Retry-After)` (delta-seconds converted ×1000 to the monotonic ms unit). Here *computed* is defined: it is the value the dispatch-time advance would have produced for that Host — the `max(next_allowed_fetch_at_mono, now) + ceil(EffectiveDelay)` advance of [FR-012] recomputed at completion time with the post-increment `consecutive_failures` (so a just-incremented host's dynamic backoff is already in the operand). `Retry-After` is parsed as delta-seconds or HTTP-date (RFC 9110); an HTTP-date converts to a delta against the response's own `Date` header when present, else the local receive wall-clock, then ×1000; unparseable values are ignored (computed backoff applies).
+- R-111: HTTP `Retry-After` on 429/503 responses overrides computed backoff when larger: `next_allowed_fetch_at_mono = max(computed, now + 1000 × Retry-After)` (delta-seconds converted ×1000 to the monotonic ms unit). Here *computed* is defined: it is the timestamp the [FR-012] dispatch-time advance would have produced for that Host had the post-increment `consecutive_failures` been in effect at dispatch — `max(window_before_dispatch, dispatch_now) + ceil(EffectiveDelay)` evaluated with the post-increment counter (so a just-incremented host's dynamic backoff is already in the operand), applied exactly **once** at dispatch; it is never a second advance applied to the current window at completion time (a smaller `Retry-After` therefore leaves the window the no-`Retry-After` dispatch installed, rather than advancing it a second time). `Retry-After` is parsed as delta-seconds or HTTP-date (RFC 9110); an HTTP-date converts to a delta against the response's own `Date` header when present, else the local receive wall-clock, then ×1000; unparseable values are ignored (computed backoff applies).
 - R-112: `consecutive_failures(h)` is incremented exactly by retryable page-fetch failures completed against Host h — outcome RETRYABLE with error_class ∈ {ERR-001 (transient resolution failure; permanent NXDOMAIN excluded), ERR-002, ERR-003, ERR-005, ERR-006, ERR-012, ERR-013}. ERR-010 (deferral), ERR-018 (hop politeness abort — the wait reflects the target Host's own Crawl-delay, and the last exchange ran against the redirecting Host, whose behavior caused no failure; penalizing either Host's failure history would be wrong), and every PERMANENT outcome leave it unchanged; any SUCCESS/UNCHANGED page fetch resets it to 0 [R-231]. robots.txt exchanges never modify it (their failure semantics are the deferral streak, §2.3). For redirect chains crossing Hosts, all host-counter effects (`consecutive_failures`, `pages_crawled`) attribute to the Host of the final hop — the exchange that produced the outcome; the source Host's counters are unaffected ([T-2]).
 
 ## 5. Honesty
