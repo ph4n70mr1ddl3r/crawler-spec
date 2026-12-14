@@ -1,7 +1,7 @@
 ---
 id: DOC-01
 title: Scope, Goals, Non-Goals
-version: 1.45.0
+version: 1.46.0
 ---
 
 # Scope and Goals

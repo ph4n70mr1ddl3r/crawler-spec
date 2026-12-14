@@ -1,10 +1,27 @@
 ---
 id: DOC-18
 title: Changelog
-version: 1.45.0
+version: 1.46.0
 ---
 
 # Changelog
+
+## 1.46.0 — 2026-12-14 (review pass: consistency, unambiguity, correctness, completeness, efficiency, effectiveness)
+
+### Correctness fixes (summary-drift residuals)
+
+- **[AC-124] dropped blanket invariant.** The criterion closed by asserting its invariant was "that the system-wide total of non-EXCLUDED records never exceeds [CFG-005]" — the blanket claim [FR-005] dropped in v1.41.0 (and that `tests/test_consistency_guards.py::test_cfg005_upsert_exemption_is_creation_only` forbids in [FR-005]'s own text, whose scope did not extend to the criteria restating it). A redirect final-target upsert [R-062] is exempt from the enqueue check and may transiently push the total above [CFG-005], bounded by in-flight chains; the created record thereafter counts like any other non-EXCLUDED record [FR-005(1)(A)], [AC-076]. [AC-124] (and its `verify_spec_test.md` mirror) now state the enqueue-check formulation: the check admits no new ingestion record while the total is at the cap. No admission behavior changed.
+- **304 multiplier cap restatements.** [AC-139], [AC-155] and the `verify_spec_test.md` chains tables restated the recrawl-interval cap as "capped at 4 × base_interval" / "capped at 4 × [CFG-025]" (and "interval stays at 4×base"), but [DOC-12 §4] caps the *multiplier* at 4 **before** the ±jitter factor, so the interval can exceed 4 × base_interval — the same correction v1.45.0 made in the [DOC-11 §1] `consecutive_unchanged` comment ("multiplier capped at 4, before jitter") and pinned in `tests/test_v145_review_guards.py`, which did not extend to the criteria or the verification tables. All live restatements now read "multiplier capped at 4, before jitter" (with the interval-exceeds-4× consequence where the old text implied a hard interval cap). The formula is unchanged.
+
+### Test-suite fixes
+
+- **New guards** (`tests/test_v146_review_guards.py`) pin both corrections across [DOC-17], `verify_spec_test.md` and [DOC-11 §1]: "never exceeds [CFG-005]" appears in neither criterion text while the transient-exceeds formulation does, and no live text caps the interval at "4 × base" — every restatement carries "multiplier capped at 4, before jitter".
+- Suite: 101 → 103 tests, all passing.
+
+### Deliberately not changed
+
+- The "(cf. …)" parentheticals in `verify_spec_test.md` that cite superseded [DOC-09 §4] row numbers (Rows 14/16/17/19) are explicitly marked former/superseded citations in a historical narration; the live Row 20 / Row 23 citations match the actual table and are pinned by `tests/test_consistency_guards.py::test_verify_missing_section_detector`'s family. The `§2‑50` anchor name, the AC-146 "50-case" mention (explicitly describing the *former* vector set), and AC-144's count narration (describing its own former defect) are likewise retained — each is self-marking historical text, not live normative content.
+- All twenty `version:` frontmatter fields and the KB version move from 1.45.0 to 1.46.0. No default, range, transition, landing, or formula changed in this pass.
 
 ## 1.45.0 — 2026-12-14 (review pass: consistency, unambiguity, correctness, completeness, efficiency, effectiveness)
 

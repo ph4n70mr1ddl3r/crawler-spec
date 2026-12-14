@@ -1,7 +1,7 @@
 ---
 id: DOC-11
 title: Storage Model
-version: 1.45.0
+version: 1.46.0
 ---
 
 # Storage Model
