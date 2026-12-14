@@ -1,6 +1,6 @@
 ---
 kb: web-crawler-spec
-version: 1.46.0
+version: 1.47.0
 status: APPROVED-DRAFT
 last-updated: 2026-12-14
 purpose: Complete, implementation-ready specification of a web crawler. No code. For human review and AI-assisted implementation.
@@ -47,7 +47,8 @@ expressed as a numbered, testable requirement or rule.
   `AC-nnn` acceptance criterion (numbered in allocation order and grouped
   in [DOC-17] under the section headings Ingestion & normalization (AC-001–AC-008), Politeness, robots & scheduling (AC-009–AC-019 plus AC-034–AC-036), Fetching & errors (AC-020–AC-029), State machine &
   durability (AC-030–AC-033), Extraction & storage (AC-040–AC-043,
-  AC-062), and Operations (AC-050–AC-182, the cross-cutting conformance
+  AC-062), and Operations (AC-050–AC-183 except AC-062, which sits under
+  Extraction & storage, the cross-cutting conformance
   block — configuration, resource caps, trap filters, redirects, and
   security — whose numbers were allocated after the categorical bands
   above filled),
@@ -73,7 +74,9 @@ expressed as a numbered, testable requirement or rule.
 (1) DOC-16 security rules, (2) DOC-08 politeness rules,
 (3) numbered FR/NFR requirements, (4) prose explanation.
 Within a level, the more specific document wins: a topic document
-([DOC-06]–[DOC-17]) overrides a general one ([DOC-01]–[DOC-05]) at the
+([DOC-06]–[DOC-17], plus [DOC-18]'s normative entries — the changelog
+records binding decisions such as the v1.44.0 canonicalization of
+AC-173–AC-182) overrides a general one ([DOC-01]–[DOC-05]) at the
 same level. R-nnn rules rank with FR/NFR at level (3), except the blocks
 already claimed above: security rules R-3xx/R-4xx ([DOC-16]) at (1) and
 [DOC-08]'s politeness rules at (2).

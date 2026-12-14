@@ -1,12 +1,19 @@
 ---
 id: DOC-04
 title: Functional Requirements
-version: 1.46.0
+version: 1.47.0
 ---
 
 # Functional Requirements
 
 Numbering is grouped by component area. "The system" = the Crawler.
+FR numbers are allocated in bands by area (FR-001–006 ingestion/scope,
+FR-010–013 frontier/scheduling, FR-020–025 fetching, FR-030–032 robots,
+FR-040–045 extraction/storage, FR-050–052 recrawl/lifecycle); numbers
+outside those bands were never issued and MUST NOT be reused, exactly as
+the retired AC numbers in [DOC-17] and [R-404] in [DOC-16] are tombstoned
+— surviving requirements keep their numbers so existing cross-references
+remain stable.
 
 ## Ingestion & scope (C1)
 

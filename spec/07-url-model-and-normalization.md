@@ -1,7 +1,7 @@
 ---
 id: DOC-06
 title: URL Model, Normalization, Identity, Filtering
-version: 1.46.0
+version: 1.47.0
 ---
 
 # URL Model and Normalization
@@ -125,7 +125,7 @@ Evaluated after normalization, before enqueueing. Exactly one of:
 |---|---|
 | IN_SCOPE | [CFG-002]=SEED_DOMAINS: URL's Registrable Domain ∈ seed Registrable Domains set |
 | IN_SCOPE | [CFG-002]=SEED_HOSTS: URL's Host ∈ seed Hosts set |
-| IN_SCOPE | [CFG-002]=PREFIX_LIST: URL's (scheme, host, path) matches ≥1 entry of [CFG-039]: identical scheme+host — both compared case-insensitively (candidate identities are lowercase after §2; entry scheme/host are lowercased before comparison) — and a path equal to the entry's path or beginning with it followed by `/` (segment-boundary prefix; the path itself compares verbatim, case-sensitively; query string ignored). The entry's host is compared as a glossary Host — by effective port: an entry carrying an explicit default port (`https://h:443/foo`) matches the same Host as the port-stripped candidate identity (`https://h/foo`), and a non-default entry port matches only that port. Entry paths are used verbatim: an entry with an empty path matches every path on its host, while an entry whose path is `/` matches only the root path |
+| IN_SCOPE | [CFG-002]=PREFIX_LIST: URL's (scheme, host, path) matches ≥1 entry of [CFG-039]: identical scheme+host — both compared case-insensitively (candidate identities are lowercase after §2; entry scheme/host are lowercased before comparison) — and a path equal to the entry's path or beginning with it followed by `/` (segment-boundary prefix; the path itself compares verbatim, case-sensitively; query string ignored). The entry's host is compared as a glossary Host — by effective port: an entry carrying an explicit default port (`https://h:443/foo`) matches the same Host as the port-stripped candidate identity (`https://h/foo`), and a non-default entry port matches only that port. Entry hosts are normalized like candidate identities before comparison ([§2] step 3: IDN names punycode-encoded per [R-003], IPv6 literals canonicalized to RFC 5952 compressed lowercase form with brackets retained), so an entry `https://[2001:0DB8::1]/foo` matches candidate identity `https://[2001:db8::1]/foo/bar` and an entry on `münchen.de` matches the punycode identity — never a raw-string comparison. Entry paths are used verbatim: an entry with an empty path matches every path on its host, while an entry whose path is `/` matches only the root path |
 | OUT_OF_SCOPE | otherwise |
 
 - R-030: Redirect targets are subject to the identical predicate. A redirect leaving scope terminates the chain at that hop with outcome PERMANENT and error_class ERR-015; the source URL → ST-180 with `urls.last_error_class='ERR-015'` and `urls.next_attempt_mono=NULL`; no fetch of the target occurs.

@@ -340,11 +340,11 @@ def test_doc09_header_row_receipt_qualifier():
 
 def test_ac144_count_matches_defined_set():
     """[AC-144]'s stated count must match the mechanical extraction:
-    172 live criteria (001–182 minus retired gaps and the AC-165
-    tombstone), with no line beginning '+'."""
+    174 defined criteria (001–183 minus retired gaps, AC-165 tombstone
+    counted as defined), with no line beginning '+'."""
     ac = _read("18-acceptance-criteria.md")
-    assert "all 173 defined criteria (001–182 minus" in ac
-    assert "all 173 criteria parse" in ac
+    assert "all 174 defined criteria (001–183 minus" in ac
+    assert "all 174 criteria parse" in ac
 
 
 def test_taxonomy_permanent_rows_carry_landings():
@@ -409,11 +409,11 @@ def test_ac_ids_consecutive_except_documented_retirements():
 
 def test_verify_missing_section_detector():
     """verify_spec_test.md mirrors the defect-family ACs (spec-text pins,
-    AC-094+). Its coverage is historical and partial — 57 of the 89
+    AC-094+). Its coverage is historical and partial — 58 of the 90
     defect-family ACs carry a heading (the rest are covered by the
     tests/ suite directly) — so this pins the exact current set: every
     listed AC must keep its section, and any NEW defect-family AC
-    (numbered above 182, the current maximum) must add one. The detector
+    (numbered above 183, the current maximum) must add one. The detector
     that would have caught the missing AC-146 section (1.43.0): AC-146,
     the scheme-default-port pin, had been defined in DOC-17 with no
     verify mirror since 1.35.0."""
@@ -427,10 +427,10 @@ def test_verify_missing_section_detector():
         140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152,
         153, 154, 155, 156, 157, 158, 159, 160, 161, 162, 163, 164, 165,
         166, 167, 168, 169, 170, 171, 172, 173, 174, 175, 176, 177, 178,
-        179, 180, 181, 182}
+        179, 180, 181, 182, 183}
     assert covered <= heads, \
         f"verify sections lost: {sorted(covered - heads)}"
     defined = [int(m.group(1)) for m in re.finditer(r"^- AC-(\d+):", ac, re.M)]
-    new_family = {n for n in defined if n > 182}
+    new_family = {n for n in defined if n > 183}
     assert new_family <= heads, \
         f"new defect-family ACs lack verify sections: {sorted(new_family - heads)}"

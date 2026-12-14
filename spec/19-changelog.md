@@ -1,10 +1,30 @@
 ---
 id: DOC-18
 title: Changelog
-version: 1.46.0
+version: 1.47.0
 ---
 
 # Changelog
+
+## 1.47.0 — 2026-12-14 (review pass: consistency, unambiguity, correctness, completeness, efficiency, effectiveness)
+
+### Correctness / unambiguity fixes
+
+- **Loop/cap vs gate precedence ([R-132], [DOC-09 §4]).** [R-132] placed the redirect-loop check nowhere relative to the four [R-131] hop gates (DNS+SSRF, scope, robots, blocklist): a hop target that both repeated an earlier identity (or exceeded the redirect cap) and failed a gate had no defined class — `ERR-011` vs the gate's `ERR-004`/`ERR-015`/`ERR-017`/`ERR-019`. [R-132] and §4 scope rule (2) now state the full order: gates first, then loop/cap/unacceptable-target (`ERR-011` only when every gate passes), then the step-3 politeness wait, then the step-4 robots re-read (the existing exception). New [AC-183] pins both doubly-failing cases; no landing changed for pure-loop or pure-gate hops.
+- **[README] AC band overlap.** The Operations band read "AC-050–AC-182" while AC-062 sits under Extraction & storage, so the stated bands overlapped and ownership of AC-062 was ambiguous. The band now reads "AC-050–AC-183 except AC-062, which sits under Extraction & storage".
+- **[R-000] topic-document range.** The precedence rule defined topic documents as [DOC-06]–[DOC-17], excluding [DOC-18] — whose normative entries (e.g. the v1.44.0 canonicalization of AC-173–AC-182) are binding. The range now carves in "[DOC-18]'s normative entries".
+- **[DOC-06 §4] PREFIX_LIST entry-host normalization.** The host comparison said "case-insensitively by effective port" without stating that entry hosts are normalized like candidate identities: an entry `https://[2001:0DB8::1]/foo` or on `münchen.de` would miss under a raw-string comparison. Entry hosts are now normalized per §2 step 3 (punycode, RFC 5952 IPv6 with brackets retained) before comparison — never a raw-string comparison.
+- **[DOC-04] FR numbering gaps documented.** FR numbers outside the allocated bands (FR-001–006, 010–013, 020–025, 030–032, 040–045, 050–052) were never issued but undocumented — unlike the AC retirements and [R-404]. The DOC-04 intro now states the bands and that out-of-band numbers MUST NOT be reused; no renumbering.
+
+### Test-suite fixes
+
+- **New guards** (`tests/test_v147_review_guards.py`) pin all five fixes: disjoint README bands, the [R-000] [DOC-18] carve-out, [R-132]/§4 loop/cap placement, the FR-band note, the entry-host normalization sentence, and AC-183's presence + verify mirror.
+- **Count pins updated for AC-183:** 174 defined (173 live + AC-165 tombstone), 001–183; verify header 58 of 90; the section detector's covered set gains 183 and its new-family threshold moves to >183.
+- Suite: 103 → 109 tests, all passing.
+
+### Deliberately not changed
+
+- No default, range, transition, landing, formula, or precedence outcome changed for any previously-defined case: the loop/cap fix defines only the previously-undefined doubly-failing hop; the band/range/normalization fixes restate existing ownership and matching. The AC-144 historical narration ("5 of the 139 defined ACs") is retained as self-marking history, with its live count corrected to 174.
 
 ## 1.46.0 — 2026-12-14 (review pass: consistency, unambiguity, correctness, completeness, efficiency, effectiveness)
 
