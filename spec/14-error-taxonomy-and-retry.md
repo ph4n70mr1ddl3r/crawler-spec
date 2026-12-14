@@ -1,7 +1,7 @@
 ---
 id: DOC-13
 title: Error Taxonomy and Retry Policy
-version: 1.52.0
+version: 1.53.0
 ---
 
 # Errors and Retry
@@ -71,7 +71,10 @@ on RETRYABLE outcome:
                                                  // on any other 5xx is not honored. Never clamped.
     state → ST-150, next_attempt_mono = now + ceil(delay)  // INT ms timestamp;
                                                  // ceil mirrors DOC-08 §4
-    if outcome is ERR-018:                  // hop-abort: the target Host's
+    if outcome is ERR-018:                  // hop-abort (or the [R-144]
+        // 304-cache-miss refetch abort): target_host is the redirect-hop
+        // target Host, or — for a refetch of the same identity, where no
+        // hop target exists — that URL's own Host [R-144]
         next_attempt_mono = max(next_attempt_mono, target_host.next_allowed_fetch_at_mono)
                                                   // monotonic instant floor; the
                                                   // politeness window opening acts as

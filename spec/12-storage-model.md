@@ -1,7 +1,7 @@
 ---
 id: DOC-11
 title: Storage Model
-version: 1.52.0
+version: 1.53.0
 ---
 
 # Storage Model
@@ -178,7 +178,7 @@ tmp/                     staging dir; atomic rename into place [R-500]
 
 Read-only access via SQL over Metadata Store + direct file reads over Content Store. No writes permitted. Documented views:
 - `v_latest_pages`: latest successful fetch per URL identity.
-- `v_frontier`: urls where state=ST-100.
+- `v_frontier`: due dispatch candidates — urls where state=ST-100 AND `due_at_mono` IS NOT NULL AND `due_at_mono ≤ now` (the [DOC-12 §1] candidacy set the scheduler selects from [FR-010]; every current ST-100 entry path installs `due_at_mono ≤ now`, so this coincides with a bare ST-100 count today and cannot silently diverge if a future staging state appears).
 
 ## 5. Scale assumptions
 

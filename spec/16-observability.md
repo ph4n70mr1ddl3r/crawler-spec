@@ -1,7 +1,7 @@
 ---
 id: DOC-15
 title: Observability
-version: 1.52.0
+version: 1.53.0
 ---
 
 # Observability
@@ -24,7 +24,7 @@ Gauges:
 
 | Metric | Meaning |
 |---|---|
-| frontier_size | count ST-100 |
+| frontier_size | count of due dispatch candidates — ST-100 records with `due_at_mono ≤ now` [DOC-12 §1], [FR-010] (a NULL or future `due_at_mono` ST-100 record is pending, not frontier — awaiting-scheduling ST-100 records whose due time has not arrived are exactly the records [DOC-12 §1]'s candidacy rule excludes) |
 | inflight_global / inflight_per_host{host} | live concurrency |
 | host_next_allowed_ms{host} | ms until host eligible |
 | dead_count, excluded_count | lifecycle totals |

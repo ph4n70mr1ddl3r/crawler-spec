@@ -1,7 +1,7 @@
 ---
 id: DOC-16
 title: Security, Safety, and Abuse Prevention
-version: 1.52.0
+version: 1.53.0
 ---
 
 # Security and Abuse Prevention
@@ -46,7 +46,7 @@ Precedence: this document overrides all others [R-000]. All guards fail closed.
 | payload size | [CFG-016] | abort mid-stream, discard partial [FR-023] |
 | redirects | [CFG-017] | [R-130] |
 | header size | 64 KiB fixed | reject beyond, ERR-016 |
-| URLs per page | 1000 extracted + overflow flag | ingestion cap [DOC-10 §2 R-159]; recorded outlink list likewise capped [DOC-10 §3] |
+| URLs per page | 1000 proceeding to ingestion + overflow flag | ingestion cap [DOC-10 §2 R-159] (extraction itself is uncapped — every candidate is extracted and recorded; the cap bounds only how many proceed to ingestion, overflow dropped unrecorded); recorded outlink list likewise capped [DOC-10 §3] |
 | path shapes per host | [CFG-030] | trap guard [DOC-06 §5] |
 | URL param names | [CFG-029] | trap guard [DOC-06 §5 filter 2] |
 | URL blocklist | [CFG-037] | trap guard [DOC-06 §5 filter 1]; hop carve-out ERR-019 [R-131] |

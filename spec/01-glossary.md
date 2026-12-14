@@ -1,7 +1,7 @@
 ---
 id: DOC-00
 title: Glossary and Controlled Vocabulary
-version: 1.52.0
+version: 1.53.0
 ---
 
 # Glossary
@@ -20,7 +20,7 @@ qualified term (e.g., "fetch-timeout" vs "total-timeout").
 | **Seed URL** | A URL injected at start or runtime as a crawl origin. |
 | **URL Record** | The persistent database row representing one unique URL identity and its crawl state. See [DOC-07]. |
 | **URL Identity** | The normalized form of a URL used as its primary key. Defined in [DOC-06]. |
-| **Frontier** | The ordered collection of discovered URLs pending fetch. |
+| **Frontier** | The scheduler's dispatch-candidate set: ST-100 URL Records with non-NULL `due_at_mono ≤ now` [DOC-12 §1] — discovered URLs whose due time has arrived, pending fetch. (A not-yet-due ST-100 record is queued in the Metadata Store but is not yet a Frontier candidate.) |
 | **Host** | A `(scheme, hostname, port)` triple. The port component is the *effective* port: the URL's explicit port if present, else the scheme default (80 for `http`, 443 for `https`) — so two spellings of one Host (`http://h/` and `http://h:80/`) share a single Host key ([DOC-06 §2] strips only default ports from identities). `host_key` is formed from a normalized identity by re-inserting the scheme default port when the identity carries none; its serialized form (the `hosts.host_key` primary key, [DOC-11 §1]) is `scheme://hostname:port` — lowercase scheme and hostname, the effective port in decimal, and IPv6 literals bracketed (e.g. `https://[2001:db8::1]:443`). |
 | **Referring Host** | For a redirect hop refused for SSRF/egress reasons ([ERR-004], [R-402]): the Host of the redirecting hop that supplied the offending `Location` — which may be an intermediate hop, not necessarily the chain's source identity. On an initial fetch (no redirecting hop) no referring Host exists. |
 | **Suspicious Host (flag)** | The boolean `hosts.suspicious` flag ([DOC-11 §1]): set to `true` on the referring Host of an [ERR-004] redirect-hop refusal [R-402]; never set on an initial-fetch block (no referring host exists, and the blocked Host itself is not flagged); permanent until manually cleared by the operator — no success, reset, or retention rule clears it [R-402]. A Host with the flag set is a *suspicious host*. |

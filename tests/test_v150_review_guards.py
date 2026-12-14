@@ -115,16 +115,16 @@ def test_coverage_criteria():
     m190 = ac.split("- AC-190:")[1]
     for n in ("[NFR-008]", "[NFR-009]", "[NFR-010]"):
         assert n in m190, n
-    assert "all 185 defined criteria (001–194 minus" in ac
+    assert "all 188 defined criteria (001–197 minus" in ac
     assert "all 183 defined criteria (001–192 minus" not in ac
 
 
 def test_readme_hygiene_and_suspicious_gauge():
     readme = _read("README.md")
-    assert "(60 files;" in readme
+    assert "(61 files;" in readme
     assert "66 files" not in readme
     assert "verify_spec_test.md" not in readme.split("## Document map")[0]
-    assert "AC-050–AC-194 except AC-062" in readme
+    assert "AC-050–AC-197 except AC-062" in readme
     obs = _read("16-observability.md")
     row = [ln for ln in obs.splitlines() if ln.startswith("| suspicious_hosts")][0]
     assert "ever flagged" in row

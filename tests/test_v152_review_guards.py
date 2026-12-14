@@ -84,20 +84,20 @@ def test_ac193_ac194_and_counts():
     assert "requesting" in m193 and "[R-112]" in m193
     m194 = ac.split("- AC-194:")[1]
     assert "[CFG-027]" in m194 and "collected in the same sweep" in m194
-    assert "all 185 defined criteria (001–194 minus" in ac
+    assert "all 188 defined criteria (001–197 minus" in ac
     assert "all 183 defined criteria (001–192 minus" not in ac
     live = [m.group(1) for m in re.finditer(r"^- (AC-\d+):", ac, re.M)
             if m.group(1) not in ("AC-165", "AC-078")]
-    assert len(live) == 183, f"expected 183 live ACs, found {len(live)}"
+    assert len(live) == 186, f"expected 186 live ACs, found {len(live)}"
 
 
 def test_versions_and_readme():
     for p in sorted(SPEC.glob("*.md")):
-        assert "version: 1.52.0" in p.read_text(), p.name
+        assert "version: 1.53.0" in p.read_text(), p.name
     readme = _read("README.md")
-    assert "AC-050–AC-194" in readme
-    assert "AC-050–AC-192" not in readme
-    assert "(60 files;" in readme
+    assert "AC-050–AC-197" in readme
+    assert "AC-050–AC-194" not in readme
+    assert "(61 files;" in readme
 
 
 def main():

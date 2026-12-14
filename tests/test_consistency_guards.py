@@ -327,8 +327,8 @@ def test_ac144_count_matches_defined_set():
     185 defined criteria (001–194 minus retired gaps, AC-165/AC-078 tombstones
     counted as defined), with no line beginning '+'."""
     ac = _read("18-acceptance-criteria.md")
-    assert "all 185 defined criteria (001–194 minus" in ac
-    assert "all 185 criteria parse" in ac
+    assert "all 188 defined criteria (001–197 minus" in ac
+    assert "all 188 criteria parse" in ac
 
 
 def test_taxonomy_permanent_rows_carry_landings():

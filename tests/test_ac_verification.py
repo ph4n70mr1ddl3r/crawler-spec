@@ -59,7 +59,7 @@ def test_ac_count_and_wellformedness():
     content = AC17.read_text()
     bodies = _ac_bodies(content)
     live = [ac for ac in bodies if ac not in ('AC-165', 'AC-078')]
-    assert len(live) == 183, f"expected 183 live ACs, found {len(live)}"
+    assert len(live) == 186, f"expected 186 live ACs, found {len(live)}"
     assert all(not line.startswith('+') for line in content.splitlines()), \
         "a DOC-17 line begins with '+' (stray patch marker, AC-144)"
 

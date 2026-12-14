@@ -1,7 +1,7 @@
 ---
 id: DOC-18
 title: Changelog
-version: 1.52.0
+version: 1.53.0
 ---
 
 # Changelog
@@ -11,6 +11,28 @@ version: 1.52.0
 > for auditability; where an old entry states a rule that a later entry
 > corrected (e.g. "capped at 4 × base_interval"), the later entry governs.
 > Only entries cited by [R-000] are normative; the rest is history.
+
+## 1.53.0 — 2026-12-14 (review pass: consistency, unambiguity, correctness, completeness, efficiency, effectiveness)
+
+### Correctness / unambiguity fixes
+
+- **[DOC-09 §4] `304` row omitted the [R-144] refetch's ERR-018 abort.** The row stated only two refetch outcomes (UNCHANGED-success and double-304 PERMANENT/`ERR-014`), while [R-144] additionally aborts the attempt RETRYABLE/`ERR-018` when the refetch's politeness wait would exceed [CFG-035]. The row now states the abort with its budget-conditioned landing (own-Host window floor within budget, ST-180 at exhaustion), and [DOC-13 §3]'s floor clause defines `target_host` for this producer — the refetched URL's own Host, there being no hop target. New [AC-195] pins the partition. No refetch outcome changed for any previously-defined case: the abort was always governed by [R-144] and [DOC-13 §3]; the classification table now says so at the row that classifies `304`s.
+- **[DOC-09 §4] loop/cap row was the only classification row silent on host-counter treatment.** Every sibling row states whether `consecutive_failures` moves; the `3xx non-followable (loop/cap/out-of-scope)` row stated the class, landing and gate precedence but no counter disposition, forcing an implementer to invent it (and an increment-on-refusal reading perturbs the responding Host's dynamic backoff from an outcome [R-112] reserves to its closed retryable set). The row now states the counter is left unchanged (the PERMANENT outcome) [R-112], no URL Record is created for the unfetched target [R-062], and the refused hop is recorded in `redirect_chain` [R-133]. New [AC-196] pins it.
+- **`frontier_size` gauge and `v_frontier` view counted all ST-100, not the dispatch-candidate set.** [DOC-15 §1] defined the gauge as "count ST-100" and [DOC-11 §4] the view as "urls where state=ST-100", while [DOC-12 §1] candidacy requires non-NULL `due_at_mono ≤ now` and the glossary's Frontier is the pending-fetch set. Both now count due candidates [FR-010]. The counts coincide today only because every current ST-100 entry path installs `due_at_mono ≤ now`; the definitions are pinned so they cannot silently diverge (e.g. if a future staging state appears). New [AC-197] pins the partition.
+- **[DOC-16 §3] URLs-per-page cap mislabelled.** The security caps table called the [R-159] bound "1000 extracted", implying extraction is capped at 1000, while [DOC-10 §2]/[DOC-10 §3] extract and record every candidate and cap only how many proceed to ingestion (overflow dropped unrecorded, `truncated=true`). The row now reads "1000 proceeding to ingestion" and states extraction itself is uncapped. The `outlinks` recorded-list cap (also 1000/page, [DOC-10 §3]) is unchanged and was always stated separately in the same row.
+
+### Acceptance-criteria fixes ([DOC-17])
+
+- **[AC-195]–[AC-197]** added (see above); the header numbering note records them.
+- **[AC-144] count.** 188 defined criteria (001–197 minus the nine retired-and-absent numbers; the AC-078/AC-165 tombstone lines are defined lines, counted).
+
+### Hygiene
+
+- README test-suite count 60→61 files (new v1.53.0 guard file); Operations band AC-050–AC-197. All twenty `version:` frontmatter fields and the KB version move from 1.52.0 to 1.53.0.
+
+### Deliberately not changed
+
+- No landing, gate, transition, attribution, or numeric outcome changed for any previously-defined case: each fix restates at its summary site a contract its normative home ([R-144]/[DOC-13 §3], [R-112]/[R-062]/[R-133], [DOC-12 §1] candidacy, [DOC-10 §2] R-159) already stated. Two candidate findings were investigated and rejected on the evidence: the §3 ERR-018 floor clause's silence on the refetch producer is now closed by defining `target_host` there rather than by per-row restatement in [DOC-13 §1] (whose ERR-018 row already states the refetch producer and landing, [AC-182]); and [DOC-16 §3]'s "1000 extracted" is a label defect only — [R-159] and the §3 `outlinks` cap were never in conflict, so no cap value moved.
 
 ## 1.52.0 — 2026-12-14 (review pass: consistency, unambiguity, correctness, completeness, efficiency, effectiveness)
 
