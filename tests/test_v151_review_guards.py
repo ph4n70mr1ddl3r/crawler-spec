@@ -13,7 +13,7 @@ Defects pinned here (consistency / unambiguity / correctness):
    selection only; a redirect hop target remains gated [R-131]), and
    the [DOC-12 §3] dispatch loop carries it too.
 3. Coverage: [AC-191] pins the §4 rule order; [AC-192] pins the
-   exemption partition; counts 185 defined / 183 live (001–194).
+   exemption partition; counts 188 defined / 186 live (001–197).
 
 Paths resolve from __file__ so the suite runs from any cwd.
 """

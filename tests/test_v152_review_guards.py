@@ -21,8 +21,8 @@ Defects pinned here (consistency / unambiguity / correctness):
    [DOC-11 §6]'s mandatory same-sweep collection; [AC-194] pins it.
 6. [DOC-11 §1] `pages` PK comment's "at most once per recrawl cycle"
    lacked the same-run rediscovery-refresh qualifier.
-7. Coverage: [AC-193]/[AC-194] added; counts 185 defined / 183 live
-   (001–194).
+7. Coverage: [AC-193]/[AC-194] added; counts 188 defined / 186 live
+   (001–197).
 
 Paths resolve from __file__ so the suite runs from any cwd.
 """

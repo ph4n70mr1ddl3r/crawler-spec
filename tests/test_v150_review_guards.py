@@ -23,8 +23,8 @@ Defects pinned here (consistency / unambiguity / correctness / completeness):
 7. [DOC-11]: `urls.updated_at` writer (retention basis).
 8. [DOC-06 §2] step 3: embedded-IPv4 IPv6 tails expand to hex fields.
 9. Coverage: [AC-022] cites [FR-023] (not [FR-024]); [AC-189] pins
-   [FR-012]; [AC-190] pins [NFR-008]/[009]/[010]; counts 185 defined /
-   183 live (001–194).
+   [FR-012]; [AC-190] pins [NFR-008]/[009]/[010]; counts 188 defined /
+   186 live (001–197).
 10. Hygiene: README test count 59 + no dead verify_spec_test.md reference;
     [DOC-15] suspicious_hosts ever-flagged; two unterminated table rows
     closed (and test_table_cell_counts now sweeps every spec file).

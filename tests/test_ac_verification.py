@@ -51,10 +51,10 @@ def test_ac_count_and_wellformedness():
     """DOC-17 must define exactly the announced counts, all well-formed.
 
     Pins the AC-144 invariant: every entry matches `^- AC-nnn:`, no line
-    begins with `+`, and the counts are the documented 185 defined =
-    183 live + 2 tombstones (AC-165, AC-078) — AC-001..AC-194 minus the eleven
-    retired numbers AC-037, AC-038, AC-039, AC-044–AC-049. The canonical
-    phrasing everywhere is "185 defined (183 live + AC-165/AC-078 tombstones)".
+    begins with `+`, and the counts are the documented 188 defined =
+    186 live + 2 tombstones (AC-165, AC-078) — AC-001..AC-197 minus the nine
+    retired-and-absent numbers AC-037, AC-038, AC-039, AC-044–AC-049. The
+    canonical phrasing is "188 defined (186 live + AC-165/AC-078 tombstones)".
     """
     content = AC17.read_text()
     bodies = _ac_bodies(content)
