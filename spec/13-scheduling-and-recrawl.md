@@ -83,10 +83,10 @@ loop:
       // so only candidates with ALLOW robots verdict are considered — plus
       // a candidate whose normalized path is exactly `/robots.txt` (query
       // disregarded), which gate (d) does not apply to [FR-011(d)],
-      // [DOC-08 §3](a);
+      // [DOC-08] §3(a);
       // (e) is not a wait condition — see below
   pick c = highest-priority gate-passing candidate (ties: lexicographically smallest identity)
-  if gate [FR-011](e) fails for c:              // registrable-domain cap [FR-005]
+  if gate [FR-011] (e) fails for c:              // registrable-domain cap [FR-005]
       move c → ST-190/CAP_REACHED               // exclusion, not deferral;
                                             // clears due_at_mono and next_attempt_mono
                                             // ([DOC-07 §2] exception (1))
