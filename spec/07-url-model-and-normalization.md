@@ -12,6 +12,8 @@ version: 1.53.0
 - R-002: URLs containing userinfo (`user:pass@host`) MUST be rejected entirely [NFR-016]: at discovery time they are discarded with no record, identically to [R-001]; credentials MUST never be logged or stored [R-320].
 - R-003: IDN hostnames MUST be converted to punycode (IDNA2008/UTS-46, **non-transitional** processing — U+00DF ß maps to `ss`, never to `xn--zca`; a name that fails IDNA conversion is discarded as unparseable [R-001]) before any use; the original unicode form MAY be kept as display metadata only. IP-literal hostnames are lowercased, and IPv6 literals are canonicalized to their RFC 5952 compressed form by step 3 of the normative normalization algorithm [§2] — which lowercases hex digits, suppresses leading zeros within each 16-bit field, and compresses the longest zero run — so `[2001:0DB8::1]`, `[2001:db8::1]`, and `[2001:0db8:0000:0000:0000:0000:0000:0001]` share one URL Identity. IPv4 literals are canonicalized to dotted-quad decimal by step 3 as well (`0177.0.0.1`, `2130706433`, and `127.1` all become `127.0.0.1`), so one address cannot split into several identities/Hosts; IPvFuture literals and IPv6 zone identifiers (`[fe80::1%25eth0]`) are NOT acceptable — discarded identically to [R-001]. The Registrable Domain of an IP-literal Host is the canonical literal string itself [DOC-00].
 
+- R-004–R-009: never issued (the R-0xx block in this document runs R-001–R-003, R-010, R-011); the gap is deliberate and permanent — no rule is missing.
+
 ## 2. Normalization algorithm (normative)
 
 Given an accepted URL, produce the **Normalized URL** by applying, in order:
