@@ -1,7 +1,7 @@
 ---
 id: DOC-01
 title: Scope, Goals, Non-Goals
-version: 1.55.0
+version: 1.56.0
 ---
 
 # Scope and Goals
@@ -65,4 +65,4 @@ A general-purpose, polite, resumable web crawler that:
 
 ## Success criteria
 
-The crawler v1 is complete when every non-retired AC-### criterion in [DOC-17] passes (retired criteria are retained as tombstones and cannot pass or fail).
+The crawler v1 is complete when every non-retired AC-### criterion in [DOC-17] passes (retired numbers are documented in [DOC-17]'s numbering note; AC-078 and AC-165 are retained as tombstone lines so citations resolve, and no retired number can pass or fail).

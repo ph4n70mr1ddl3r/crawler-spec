@@ -1,7 +1,7 @@
 ---
 id: DOC-18
 title: Changelog
-version: 1.55.0
+version: 1.56.0
 ---
 
 # Changelog
@@ -11,6 +11,33 @@ version: 1.55.0
 > for auditability; where an old entry states a rule that a later entry
 > corrected (e.g. "capped at 4 × base_interval"), the later entry governs.
 > Only entries cited by [R-000] are normative; the rest is history.
+
+## 1.56.0 — 2026-12-30 (review pass: consistency, unambiguity, correctness, completeness, efficiency, effectiveness)
+
+### Correctness fixes
+
+- **[DOC-12 §3] dispatch-loop prose restated the `/robots.txt` exemption without its initial-fetch scope.** The prose after the pseudocode said a due record whose normalized path is exactly `/robots.txt` is gate-passing at selection regardless of verdict, with no initial-fetch qualifier — contradicting [DOC-08] §3(a)/(c), [FR-011(d)] and [AC-212], under which a recrawl eligibility re-check of that URL is gated and a DISALLOW verdict moves it ST-100→ST-190/`ROBOTS_DISALLOW` [FR-031]. The prose now scopes the exemption to an initial fetch and states the recrawl gate. New [AC-216] pins it.
+- **[AC-036] enumeration of unit-releasing exits was a mis-pasted `next_attempt_mono`-clearing list.** It cited the [R-103] robots-unknown sweep (moves only ST-100/ST-150 records), an [R-062] upsert landing on a record outside those states, and an operator DEAD reset (ST-180→ST-100) as transitions out of {ST-110, ST-120} that release `hosts.inflight` units — none touches those states or holds a unit — and called ST-110/ST-120→ST-150 a "promotion" citing [DOC-07 §1] instead of §2. AC-036 now lists the actual exits [R-051]/[DOC-07 §2] defines (to ST-100 via [T-5]'s UNKNOWN compensation, ST-130 on success, ST-150 on retryable failure or crash reclassification, ST-180 on permanent/budget-exhausted or crash-exhausted outcome, and ST-190 on the send-time robots DISALLOW, with the [R-051] robots-acquisition await exception) and states those non-touching transitions release no units. New [AC-217] pins it.
+- **[AC-126] fixture sequence described a non-existent second ST-150 promotion.** With 2 ST-100 + 1 ST-150 enqueued, the sole ST-150 retry succeeds and one ST-100 dispatch succeeds (successes(D)=2); the remaining record is an **ST-100** record (no ST-150 remains). The criterion said the remaining record was "first promoted ST-150→ST-100 on backoff elapsed" (copied from [AC-079]'s all-ST-150 fixture) and compressed the first retry as "progressing ST-150→ST-130→ST-140", a path that exists only via an [R-062] upsert. Restated: the ST-150 retry is promoted then dispatched/completed, and the remaining ST-100 record is excluded ST-100→ST-190/`CAP_REACHED` at dispatch selection. New [AC-218] pins it.
+- **[DOC-09 §4] transport-failure row claimed `content_type` null on the "FetchResult/fetch_events row".** The [DOC-11 §1] `fetch_events` schema has no `content_type` column. The row now states `http_status` is null on the FetchResult and its `fetch_events` row for pre-response failures, and `content_type` is null on the FetchResult (the `fetch_events` schema carries no `content_type` column). New [AC-219] pins it.
+- **[DOC-06 §1] [R-001] accepted scheme ∈ {http, https} regardless of [CFG-003].** [FR-002] rejects a seed whose scheme ∉ allowed schemes and [V-6] permits a non-empty subset, but R-001's literal set accepted a discovered `http://` link even when [CFG-003]=[https] (contradicting [R-130]'s "disallowed scheme" unacceptability). R-001 now references the configured allowed schemes [CFG-003] (default admits both). New [AC-220] pins it.
+
+### Unambiguity / completeness fixes
+
+- **[DOC-14] `CFG-006` row's upsert exemption was unscoped.** The row's bare "a redirect final-target upsert [R-062] is exempt" read as a permanent exemption from the per-domain count, contradicting [FR-005]'s count-on-successful-completion rule. The row now scopes the exemption to the creation-point enqueue/dispatch checks, states it counts toward successes(D) upon successful chain completion, and keeps "may transiently exceed … by chains already in flight". New [AC-221] pins it.
+- **[DOC-15 §1] [R-240] counter monotonicity contradicted [DOC-15 §4].** R-240 said "Counters are monotonic" unconditionally while §4 says process-level counters reset on restart. R-240 now scopes monotonicity within a Run and cites the restart reset. New [AC-222] pins it.
+- **[DOC-09 §4]/[DOC-13 §1] ERR-010 and ERR-018 hop rows omitted the refused-hop / no-target-record clauses their siblings carry.** The §4 ERR-010 row lacked both `redirect_chain` [R-133] and no-URL-Record [R-062] clauses; the §4 ERR-018 row lacked [R-062]; the taxonomy ERR-010 row lacked both and the taxonomy ERR-018 row lacked [R-062]. All now state the refused hop is recorded (where absent) and no URL Record is created for the unfetched target; [AC-017], [AC-070] and [AC-123(b)] carry the same clauses. New [AC-223] pins it.
+- **[DOC-07 §4] [R-062] left two creation defaults implicit.** The newly created target record's `attempts` (= 0, schema default; the upsert never modifies it) and `priority` (= 500, schema default — the [DOC-12 §2] formula runs only at initial ST-100 creation and [R-201] points, and ST-150→ST-100 preserves priority) are now stated; [FR-013]'s "defensive fallback" parenthetical is reworded to name the same fallback case. New [AC-224] pins it.
+- **[DOC-11 §1]/[FR-042] `raw_first_seen` had no ingestion writer rule.** The schema comment said only "first raw form observed". It now defines the pre-normalization absolute input — the seed string as supplied, or a discovered link's resolved absolute reference after [R-020]/[R-021] resolution and before normalization [FR-042]; for a [R-062] upsert-created target the final `Location` after §5 resolution; creation-time only. New [AC-225] pins it.
+- **Hygiene.** [DOC-01]'s success-criteria line claimed every retired criterion is "retained as tombstones" (only AC-078/AC-165 have tombstone lines; the others are documented in the numbering note); [DOC-06]'s R-004–R-009 parenthetical listed only R-001–R-003, R-010, R-011 as the document's R-0xx rules, omitting R-020–R-021, R-030–R-032 and R-040–R-043; the glossary's Fetch-cycle usage list omitted [T-4] and [AC-141]; the [CFG-015] row's `[DOC-03 §Deployment]` non-numeric section reference (the heading is "Deployment model") and its "no upper bound beyond the range maximum" wording were corrected.
+
+### Acceptance-criteria / counts hygiene
+
+- **[AC-216]–[AC-225]** added (216 defined criteria, 214 live; 001–225 minus the nine retired-and-absent numbers); the header numbering note records them; README 63→64 files and Operations band AC-050–AC-225; all twenty `version:` frontmatter fields and the KB version move to 1.56.0; SUMMARY.md refreshed.
+
+### Deliberately not changed
+
+- No landing, gate, transition, attribution, or numeric outcome changed for any previously-defined case: the [DOC-12 §3] fix restates [DOC-08] §3(a)/(c) scope; AC-036/AC-126 correct erroneous enumeration/fixture text; the [DOC-09 §4] `content_type` fix removes a non-existent column mention ([DOC-11 §1]); [R-001] narrows acceptance to the configured allowed schemes already required by [FR-002]/[V-6]; the CFG-006 and R-240 fixes restate [FR-005] and [DOC-15 §4]; the ERR-010/ERR-018 rows add clauses [R-062]/[R-133] already state; R-062/FR-013 and `raw_first_seen` make existing schema defaults and the [R-062]/[FR-042] notion explicit; the hygiene items are wording/citation corrections.
 
 ## 1.55.0 — 2026-12-30 (review pass: consistency, unambiguity, correctness, completeness, efficiency, effectiveness)
 

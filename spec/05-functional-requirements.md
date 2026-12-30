@@ -1,7 +1,7 @@
 ---
 id: DOC-04
 title: Functional Requirements
-version: 1.55.0
+version: 1.56.0
 ---
 
 # Functional Requirements
@@ -39,7 +39,7 @@ reason code applies). A runtime seed violating [V-4] MUST be rejected with an er
   dies mid-fetch [DOC-13 §5]), increment host inflight, and set
   host.next_allowed_fetch_at_mono = max(next_allowed_fetch_at_mono, now) + ceil(Effective Delay) —
   atomic with respect to process death (single transaction) [DOC-08 §4], [T-1].
-- FR-013: Priority MUST be computed per [DOC-12 §2] from depth, seed status, host failure history, prior host success, and manual boost [CFG-031]; range 0–1000, default 500. The formula is evaluated **at initial ST-100 creation** (a fresh seed is therefore 500+100=600, not the schema `DEFAULT 500` in [DOC-11 §1], which is only a defensive fallback), and thereafter recomputed only at the points [R-201] names (ST-140→ST-100 promotion, operator reset, `is_seed` set on a pre-existing record).
+- FR-013: Priority MUST be computed per [DOC-12 §2] from depth, seed status, host failure history, prior host success, and manual boost [CFG-031]; range 0–1000, default 500. The formula is evaluated **at initial ST-100 creation** (a fresh seed is therefore 500+100=600, not the schema `DEFAULT 500` in [DOC-11 §1], which is the fallback only for rows created without a formula evaluation point — a newly created [R-062] target record [DOC-07 §4]), and thereafter recomputed only at the points [R-201] names (ST-140→ST-100 promotion, operator reset, `is_seed` set on a pre-existing record).
 
 ## Fetching (C5)
 
@@ -60,7 +60,7 @@ reason code applies). A runtime seed violating [V-4] MUST be rejected with an er
 
 - FR-040: Successful responses whose media type (parameters stripped, case-insensitive — `text/html; charset=utf-8` is an HTML type) is `text/html` or `application/xhtml+xml` MUST be parsed and links + content extracted per [DOC-10].
 - FR-041: Other content types: store payload iff [CFG-028]=true and type ∈ allowed list [R-143]; skip parsing except recording `Content-Type` and length metadata [DEC-006]. Types outside the effective allowed list are classified PERMANENT/ERR-008 [DOC-13 §1] and the payload is discarded.
-- FR-042: Every discovered link MUST be resolved against the page's extraction base ([R-020]: the final response URL, post-redirect, overridden by a valid `<base href>` per [R-021]), then normalized and filtered like a seed [FR-001..FR-005], with depth = parent depth + 1 [DEC-009] and `discovered_from` = the page's final URL identity (provenance of the discovery — not the resolution base). "Parent depth" is the **source record's** `depth` (the record whose fetch produced the page); when the page arrived via a redirect onto a pre-existing final-target record, the target record's own creation-time `depth` is preserved by [R-062] and is *not* rewritten — extraction uses the source record's depth so one discovery carries one depth [R-062].
+- FR-042: Every discovered link MUST be resolved against the page's extraction base ([R-020]: the final response URL, post-redirect, overridden by a valid `<base href>` per [R-021]), then normalized and filtered like a seed [FR-001..FR-005], with depth = parent depth + 1 [DEC-009], `discovered_from` = the page's final URL identity (provenance of the discovery — not the resolution base), and `raw_first_seen` = the resolved absolute reference before normalization. "Parent depth" is the **source record's** `depth` (the record whose fetch produced the page); when the page arrived via a redirect onto a pre-existing final-target record, the target record's own creation-time `depth` is preserved by [R-062] and is *not* rewritten — extraction uses the source record's depth so one discovery carries one depth [R-062].
 - FR-043: Stored payloads MUST be stored in the Content Store keyed by SHA-256(payload bytes) [R-500]; byte-identical stored payloads MUST reuse the existing blob (no duplicate bytes) while page records reference the shared hash. "Stored" is scoped: payloads classified ERR-008 (outside the effective allowed list [FR-041]) or aborted ERR-007 (oversize [FR-023]) are discarded and MUST NOT be stored, and a `304` UNCHANGED outcome stores no new bytes (the hash is reused) [R-121].
 - FR-044: Page Records MUST capture: url identity, final URL identity, payload hash, content type, charset, length, fetch timestamp, http status, etag/last-modified (if present). For parseable HTML/XHTML pages only, they MUST additionally capture title, canonical link rel=canonical if present, and meta robots directives; stored non-HTML pages are **not parsed**, so they carry only the first group (Content-Type and length among them) and write no `page_artifacts` row [FR-041], [DEC-006], [T-4]. Scalar columns live in `pages`; canonical URL and meta robots directives are captured in the page artifacts JSON [DOC-10 §3], which is part of the page record set [DOC-11 §1].
 - FR-045: If `meta robots` contains `noindex`, the page MUST still be stored but flagged `noindex=true` for the Downstream Consumer; page-level `nofollow` MUST suppress ingestion of anchor-derived candidates from that page (outlinks are still recorded, flagged, per [DOC-10 §3]).

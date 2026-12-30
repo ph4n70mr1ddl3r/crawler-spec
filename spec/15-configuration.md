@@ -1,7 +1,7 @@
 ---
 id: DOC-14
 title: Configuration Reference
-version: 1.55.0
+version: 1.56.0
 ---
 
 # Configuration
@@ -19,7 +19,7 @@ Every parameter is referenced elsewhere only by its CFG id.
 | CFG-039 | scope_prefix_list | list | `[]` | required iff [CFG-002]=PREFIX_LIST; entries are absolute http(s) URLs — only scheme, host, and path participate in matching (query/fragment ignored); scheme/host compare case-insensitively **by effective port** (an entry's explicit default port is equivalent to its absence, [DOC-06 §4]), path verbatim and case-sensitively; a candidate path matches an entry iff it equals the entry path or begins with it followed by `/` (segment-boundary prefix — `/foo` does not match `/foobar`); an empty entry path matches every path on its host, an entry path of `/` matches the root path and any path beginning with `//` (the segment-boundary clause applied literally) [DOC-06 §4] |
 | CFG-004 | max_depth | int | 5 | 0–50 |
 | CFG-005 | max_urls_total | int | 100000 | >0; system-wide cap on all non-EXCLUDED URL Records (any state except ST-190 — ST-100/ST-110/ST-120/ST-130/ST-140/ST-150/ST-180 all count) [FR-005(1)]; the cap is enforced at enqueue time on the candidate — a redirect final-target upsert [R-062] creating a record at chain completion is exempt from this enqueue check (bounded by in-flight chains [FR-005(1)(A)]) and may transiently push the non-EXCLUDED total above [CFG-005]; the created record thereafter counts like any other non-EXCLUDED record toward subsequent enqueue checks |
-| CFG-006 | max_pages_per_registrable_domain | int | 10000 | >0; per Registrable Domain [FR-005]: counts only successes(D){ST-130, ST-140} + inflight(D){ST-110, ST-120} on that domain (ST-100/ST-150 do not count), enforced at enqueue and at the dispatch gate [FR-011(e)]; a redirect final-target upsert [R-062] is exempt and may transiently exceed the cap by chains already in flight [FR-005] — the name's "pages" misleads: in-flight records count before any page exists |
+| CFG-006 | max_pages_per_registrable_domain | int | 10000 | >0; per Registrable Domain [FR-005]: counts only successes(D){ST-130, ST-140} + inflight(D){ST-110, ST-120} on that domain (ST-100/ST-150 do not count), enforced at enqueue and at the dispatch gate [FR-011(e)]; a redirect final-target upsert [R-062] is exempt only from those enqueue/dispatch checks at its creation point (bounded by in-flight chains [FR-005]), counts toward successes(D) upon successful chain completion, and may transiently exceed the cap by chains already in flight [FR-005] — the name's "pages" misleads: in-flight records count before any page exists |
 
 ## Politeness & concurrency
 
@@ -41,7 +41,7 @@ Every parameter is referenced elsewhere only by its CFG id.
 | CFG-036 | dns_timeout_ms | int | 10000 | 1000–60000 [DOC-09 §2] |
 | CFG-013 | tls_handshake_timeout_ms | int | 10000 | 1000–60000 |
 | CFG-014 | response_header_timeout_ms | int | 30000 | 1000–120000 |
-| CFG-015 | total_transfer_timeout_ms | int | 300000 | [CFG-014]..86400000 (must be ≥ header timeout [V-2]; no upper bound beyond the range maximum); per-hop enforcement timer that resets at each redirect hop and does NOT span the whole chain [DOC-09 §2] — inter-hop politeness waits ≤ [CFG-035] are legal [R-131], so a chain of sub-limit hops may exceed [CFG-015] wall-clock without an ERR-012 abort; the reported `timings_ms.total` [R-145] DOES span the entire chain (including per-hop politeness waits) for observability only, never enforcement [AC-050], [DOC-03 §Deployment] |
+| CFG-015 | total_transfer_timeout_ms | int | 300000 | [CFG-014]..86400000 (the range maximum 86400000 is the upper bound; must be ≥ header timeout [V-2]); per-hop enforcement timer that resets at each redirect hop and does NOT span the whole chain [DOC-09 §2] — inter-hop politeness waits ≤ [CFG-035] are legal [R-131], so a chain of sub-limit hops may exceed [CFG-015] wall-clock without an ERR-012 abort; the reported `timings_ms.total` [R-145] DOES span the entire chain (including per-hop politeness waits) for observability only, never enforcement [AC-050], [DOC-03 Deployment model] |
 | CFG-016 | max_payload_bytes | int | 5242880 (5 MiB) | 1–20971520 (20 MiB hard cap); the cap applies to the decoded Payload as well as the wire body: [R-310] decompression-bomb defense — decoded size counts toward [CFG-016] and decoding streams MUST abort as soon as the running decoded byte count exceeds it, classified identically to [FR-023] (outcome PERMANENT, error_class ERR-007, no partial payload persisted) [AC-022] |
 | CFG-017 | max_redirects | int | 5 | 0–10 |
 | CFG-018 | user_agent_token | string | — required | pattern: `name/version (+url)` |

@@ -1,7 +1,7 @@
 ---
 id: DOC-07
 title: URL Lifecycle State Machine
-version: 1.55.0
+version: 1.56.0
 ---
 
 # URL Lifecycle State Machine
@@ -300,7 +300,11 @@ holds no units and releases none [R-051].
   newly created target record takes `source_run_id` = the Run performing
   the chain, `raw_first_seen` = the final `Location` value after RFC 3986
   §5 resolution against the redirecting hop (the raw absolute form that
-  yielded the identity), and `is_seed` = false. The
+  yielded the identity), `is_seed` = false, `attempts` = 0 (the schema
+  default; the upsert never modifies the target's `attempts`), and
+  `priority` = 500 (the schema default — the [DOC-12 §2] formula is
+  evaluated only at initial ST-100 creation and its [R-201] recomputation
+  points, and the ST-150→ST-100 promotion preserves priority). The
   final target is exempt from the trap filters ([DOC-06 §5] items 2–4) at
   this creation point (it was already fetched); scope, robots, SSRF, and
   the URL blocklist were verified per hop [R-030], [R-131].

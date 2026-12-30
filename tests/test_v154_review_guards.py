@@ -29,8 +29,8 @@ Defects pinned here (consistency / unambiguity / correctness):
    [AC-203] pins both.
 7. [DOC-07 §4] [R-062] yes-once budget parenthetical omitted its own
    source-side dual guard. [AC-204] pins it.
-8. Coverage/counts: 206 defined / 204 live (001–215); README 63 files
-   and band AC-050–AC-215; SUMMARY.md AC-count parenthetical corrected.
+8. Coverage/counts: 216 defined / 214 live (001–225); README 64 files
+   and band AC-050–AC-225; SUMMARY.md AC-count parenthetical corrected.
 
 Paths resolve from __file__ so the suite runs from any cwd.
 """
@@ -114,24 +114,24 @@ def test_ac198_204_and_counts():
         assert re.search(rf"^- AC-{n}:", ac, re.M), f"AC-{n} missing"
     assert "AC-198–AC-204 were added in v1.54.0" in ac
     defined = re.findall(r"^- AC-\d+:", ac, re.M)
-    assert len(defined) == 206
-    assert "all 206 defined criteria (001–215 minus the nine retired-and-absent numbers" in ac
+    assert len(defined) == 216
+    assert "all 216 defined criteria (001–225 minus the nine retired-and-absent numbers" in ac
     live = [m.group(1) for m in re.finditer(r"^- (AC-\d+):", ac, re.M)
             if m.group(1) not in ("AC-165", "AC-078")]
-    assert len(live) == 204
+    assert len(live) == 214
 
 
 def test_versions_readme_and_summary():
     for p in sorted(SPEC.glob("*.md")):
-        assert "version: 1.55.0" in p.read_text(), p.name
+        assert "version: 1.56.0" in p.read_text(), p.name
     readme = _read("README.md")
-    assert "(63 files;" in readme
-    assert "AC-050–AC-215 except AC-062" in readme
+    assert "(64 files;" in readme
+    assert "AC-050–AC-225 except AC-062" in readme
     assert "## 1.54.0 — 2026-12-30" in _read("19-changelog.md")
     summary = (ROOT / "SUMMARY.md").read_text()
-    assert "206 defined criteria" in summary
+    assert "216 defined criteria" in summary
     assert "37-39, 44-49, 78, 165" not in summary
-    assert "all 182 guard tests pass" in summary
+    assert "all 197 guard tests pass" in summary
 
 
 def main():

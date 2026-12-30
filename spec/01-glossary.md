@@ -1,7 +1,7 @@
 ---
 id: DOC-00
 title: Glossary and Controlled Vocabulary
-version: 1.55.0
+version: 1.56.0
 ---
 
 # Glossary
@@ -56,7 +56,7 @@ qualified term (e.g., "fetch-timeout" vs "total-timeout").
 | **HTML type** | A response media type of `text/html` or `application/xhtml+xml` [R-143] — stored and parsed as HTML regardless of [CFG-028]; all other types are non-HTML (stored iff in the effective allowed list, never parsed) [DEC-006]. |
 | **terminal-success** | Synonym for the ST-140 (DONE) state — the fetch cycle's successful completion ([FR-051], [R-052]); the record may later be re-admitted to ST-100 by recrawl or rediscovery refresh, which is a new attempt cycle, not a continuation. |
 | **One-shot record** | A URL Record in ST-140 with `due_at_mono`=NULL — fetched once per attempt cycle because [CFG-025]=0 or its last success carried `Cache-Control: no-store` [R-221]; it re-enters ST-100 only via a rediscovery refresh ([CFG-021]=true) [FR-051], never via a recrawl due time. ("Fetch cycle" in [FR-050]/[NFR-004] means this attempt cycle.) |
-| **Fetch cycle** | Synonym for **Attempt cycle** (above): the span from `attempts`=0 at ST-100 admission through completion (ST-130/ST-140), death (ST-180) or exclusion (ST-190). Used in [FR-050] and [NFR-004]'s one-shot bound ("at most once per fetch cycle"), in the ST-140 gloss [DOC-07 §1] ("Fetch cycle complete"), and in the one-shot acceptance criteria [AC-072], [AC-086], [AC-135]. Where the two terms could diverge, **Attempt cycle is canonical** (the [R-232] gate and the [NFR-004] generation bound are stated per attempt cycle); "fetch cycle" never denotes a different span. |
+| **Fetch cycle** | Synonym for **Attempt cycle** (above): the span from `attempts`=0 at ST-100 admission through completion (ST-130/ST-140), death (ST-180) or exclusion (ST-190). Used in [FR-050] and [NFR-004]'s one-shot bound ("at most once per fetch cycle"), in the ST-140 gloss [DOC-07 §1] ("Fetch cycle complete"), in [T-4]'s stored non-HTML completion ("the fetch cycle is complete"), and in the one-shot acceptance criteria [AC-072], [AC-086], [AC-135], [AC-141]. Where the two terms could diverge, **Attempt cycle is canonical** (the [R-232] gate and the [NFR-004] generation bound are stated per attempt cycle); "fetch cycle" never denotes a different span. |
 | **Backoff** | Exponentially increasing delay applied after failed fetches to a Host [DOC-08 §4]. Distinct from the per-URL retry delay [DOC-13 §3]; both MAY apply simultaneously [R-230]. |
 | **Trap** | URL pattern generating unbounded distinct URLs within one site (e.g., calendar pagination, session IDs in paths). |
 | **Crawl Scope** | The predicate deciding whether a URL is in scope, per [CFG-002] `scope_mode` (default `SEED_DOMAINS`: URL's Registrable Domain ∈ set of seed Registrable Domains; also `SEED_HOSTS` and `PREFIX_LIST`) [DOC-06 §4]. |

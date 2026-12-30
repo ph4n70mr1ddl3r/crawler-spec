@@ -1,7 +1,7 @@
 ---
 id: DOC-11
 title: Storage Model
-version: 1.55.0
+version: 1.56.0
 ---
 
 # Storage Model
@@ -22,7 +22,7 @@ urls (
   url_identity      TEXT PRIMARY KEY,     -- normalized URL [DOC-06]
   host_key          TEXT NOT NULL,        -- (scheme, hostname, effective port) of the identity [glossary: explicit port, else scheme default re-inserted]; host queries, trap-shape rebuild [R-042]
   registrable_domain TEXT NOT NULL,       -- eTLD+1 via the Public Suffix List for a name-based Host [DOC-00]; for an IP-literal Host, the canonical literal string itself [R-003], [DOC-00]; per-domain success cap key [FR-005]
-  raw_first_seen    TEXT NOT NULL,        -- first raw form observed
+  raw_first_seen    TEXT NOT NULL,        -- first raw form observed: the pre-normalization absolute input that yielded the identity — the seed string as supplied, or a discovered link's resolved absolute reference after [R-020]/[R-021] resolution and before [DOC-06 §2] normalization [FR-042]; for a [R-062] upsert-created target, the final Location after RFC 3986 §5 resolution [R-062]; creation-time only (never rewritten by an upsert onto a pre-existing record [R-062])
   state             TEXT NOT NULL,        -- ST-nnn code
   exclude_reason    TEXT NULL,            -- ST-190 exclusion reason code [DOC-06 §5], [FR-005], [R-040]; non-NULL ONLY in ST-190 — the column is defined only for ST-190 [R-062], so it MUST be NULL in every other state: an upsert that moves a record out of ST-190 clears the reason because the exclusion no longer applies, and since no upsert lands in ST-190 every existing ST-190 record is overwritten by a redirect final-target completion upsert landing in ST-130/ST-150/ST-180 with `exclude_reason` cleared [R-062], [DOC-07 §1], [DOC-07 §2], [AC-061(e)], [AC-134]; a stale reason surviving on a recovered/fetched record would re-exclude it
   priority          INT  NOT NULL DEFAULT 500,

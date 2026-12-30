@@ -1,7 +1,7 @@
 ---
 id: DOC-15
 title: Observability
-version: 1.55.0
+version: 1.56.0
 ---
 
 # Observability
@@ -32,7 +32,8 @@ Gauges:
 
 Histograms: `fetch_duration_ms` (by outcome), `payload_size_bytes`.
 
-- R-240: Counters are monotonic; gauges reflect current truth; all labeled
+- R-240: Counters are monotonic within a Run (process-level counters reset on
+  restart, §4); gauges reflect current truth; all labeled
   values come from closed enums in this KB, except the per-host series'
   `host` label — a host key, unbounded in value but bounded in cardinality
   by the set of Hosts the crawl has contacted.

@@ -1,7 +1,7 @@
 ---
 id: DOC-12
 title: Scheduling, Priority, and Recrawl
-version: 1.55.0
+version: 1.56.0
 ---
 
 # Scheduling and Recrawl
@@ -103,8 +103,9 @@ loop:
 Robots verdicts evaluated while scanning for a gate-passing candidate are
 acted on immediately (a due record whose normalized path is exactly
 `/robots.txt` is gate-passing at selection regardless of verdict
-[FR-011(d)]): a due record whose verdict is DISALLOW moves
-ST-100→ST-190/`ROBOTS_DISALLOW` [FR-031] — exclusion, not deferral (same
+[FR-011(d)] — an **initial** fetch only; a recrawl of that URL is gated
+under [DOC-08] §3(c) like any other URL): a due record whose verdict is
+DISALLOW moves ST-100→ST-190/`ROBOTS_DISALLOW` [FR-031] — exclusion, not deferral (same
 termination argument as gate (e): ST-190 leaves candidacy (scheduling-terminal;
 the [R-062] upsert overwrite excepted [DOC-07 §2]), so each exclusion shrinks
 the candidate set); an UNKNOWN verdict merely removes the record

@@ -141,7 +141,7 @@ def test_single_line_table_rows():
 def test_ac078_retired_and_counts():
     ac = _read("18-acceptance-criteria.md")
     assert "- AC-078: RETIRED" in ac
-    assert "all 206 defined criteria (001–215 minus" in ac
+    assert "all 216 defined criteria (001–225 minus" in ac
     assert "- AC-188:" in ac
 
 

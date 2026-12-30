@@ -1,18 +1,18 @@
 ---
 id: DOC-06
 title: URL Model, Normalization, Identity, Filtering
-version: 1.55.0
+version: 1.56.0
 ---
 
 # URL Model and Normalization
 
 ## 1. Acceptance
 
-- R-001: Only absolute URLs with scheme ∈ {`http`, `https`} [CFG-003] **and a non-empty host** are acceptable. All others (relative without base, `ftp:`, `javascript:`, `data:`, `mailto:`, `https:///path`, `https://:443/path`) MUST be discarded at discovery time with no record — an empty host has no `host_key`/Registrable Domain [DOC-11 §1], so it is discarded identically to a scheme failure.
+- R-001: Only absolute URLs whose scheme is in the allowed schemes [CFG-003] (a non-empty subset of {`http`, `https`} [V-6]; the default admits both) **and that have a non-empty host** are acceptable. All others (relative without base, any scheme outside [CFG-003] — by default `ftp:`, `javascript:`, `data:`, `mailto:` — `https:///path`, `https://:443/path`) MUST be discarded at discovery time with no record — an empty host has no `host_key`/Registrable Domain [DOC-11 §1], so it is discarded identically to a scheme failure.
 - R-002: URLs containing userinfo (`user:pass@host`) MUST be rejected entirely [NFR-016]: at discovery time they are discarded with no record, identically to [R-001]; credentials MUST never be logged or stored [R-320].
 - R-003: IDN hostnames MUST be converted to punycode (UTS-46 processing with the **transitional** mapping flag, followed by IDNA2008 label validation — deviation characters map to their non-deviation forms per the UTS-46 mapping table, so U+00DF ß maps to `ss`, never to `xn--zca`, whereas non-transitional processing would retain ß; a name that fails IDNA conversion is discarded as unparseable [R-001]) before any use; the original unicode form MAY be kept as display metadata only. IP-literal hostnames are lowercased, and IPv6 literals are canonicalized to their RFC 5952 compressed form by step 3 of the normative normalization algorithm [§2] — which lowercases hex digits, suppresses leading zeros within each 16-bit field, and compresses the longest zero run — so `[2001:0DB8::1]`, `[2001:db8::1]`, and `[2001:0db8:0000:0000:0000:0000:0000:0001]` share one URL Identity. IPv4 literals are canonicalized to dotted-quad decimal by step 3 as well (`0177.0.0.1`, `2130706433`, and `127.1` all become `127.0.0.1`), so one address cannot split into several identities/Hosts; IPvFuture literals and IPv6 zone identifiers (`[fe80::1%25eth0]`) are NOT acceptable — discarded identically to [R-001]. The Registrable Domain of an IP-literal Host is the canonical literal string itself [DOC-00].
 
-- R-004–R-009: never issued (the R-0xx block in this document runs R-001–R-003, R-010, R-011); the gap is deliberate and permanent — no rule is missing.
+- R-004–R-009: never issued (the R-0xx block in this document runs R-001–R-003, R-010–R-011, R-020–R-021, R-030–R-032, and R-040–R-043); the gap is deliberate and permanent — no rule is missing.
 
 ## 2. Normalization algorithm (normative)
 
