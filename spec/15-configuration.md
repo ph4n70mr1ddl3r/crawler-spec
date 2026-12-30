@@ -1,7 +1,7 @@
 ---
 id: DOC-14
 title: Configuration Reference
-version: 1.53.0
+version: 1.54.0
 ---
 
 # Configuration
@@ -99,7 +99,7 @@ Every parameter is referenced elsewhere only by its CFG id.
 
 - V-1: All ranges above are inclusive; violation ⇒ abort before any I/O except reading the config file itself.
 - V-2: `total_transfer_timeout_ms ≥ response_header_timeout_ms` required.
-- V-3: Config hash (SHA-256 of canonical serialization) recorded in every `runs` row. Canonical serialization: the validated configuration object serialized as UTF-8 JSON with object keys sorted lexicographically at every level, no insignificant whitespace (separators `,` and `:`), list order preserved as configured, numbers in ECMAScript `Number::toString` rendering (shortest round-trip form: `1e-06` not `0.000001` for 10⁻⁶, and an integer-valued float such as [CFG-023]=2.0 renders without a decimal point — so one validated value has exactly one byte form in every implementation), `null` for absent optionals; the SHA-256 is taken over those bytes. This fixed form is what makes `config_hash` — and every hash-seeded deterministic choice keyed on it ([DOC-12 §4] recrawl jitter) — reproducible across implementations and restarts [NFR-006].
+- V-3: Config hash (SHA-256 of canonical serialization) recorded in every `runs` row. Canonical serialization: the validated configuration object serialized as UTF-8 JSON with object keys sorted lexicographically at every level, no insignificant whitespace (separators `,` and `:`), list order preserved as configured, numbers in ECMAScript `Number::toString` rendering (shortest round-trip form: `1e-7` not `0.0000001` for 10⁻⁷ — ECMAScript uses exponential notation only below 10⁻⁶ and at or above 10²¹, e.g. `1e-7`, `1e+21` — and an integer-valued float such as [CFG-023]=2.0 renders without a decimal point), strings escaped per ECMAScript `JSON.stringify` (non-ASCII characters emitted literally as UTF-8; only quote, backslash, and control characters escaped), and `null` for absent optionals — so one validated value has exactly one byte form in every implementation; the SHA-256 is taken over those bytes. This fixed form is what makes `config_hash` — and every hash-seeded deterministic choice keyed on it ([DOC-12 §4] recrawl jitter) — reproducible across implementations and restarts [NFR-006].
 - V-4: If [CFG-002]=`PREFIX_LIST`, every seed MUST match ≥1 entry of [CFG-039]; violation aborts startup [DEC-011] (a seed that is out of scope would otherwise silently crawl nothing).
 - V-5: [CFG-018] MUST match the UA Token pattern `name/version (+url)` [R-120], and [CFG-019], when set, MUST be a valid email address; violation ⇒ abort per [V-1].
 - V-6: [CFG-003] MUST be a non-empty subset of {http, https} (an empty set would make every URL unacceptable and the crawl a no-op); violation ⇒ abort per [V-1].

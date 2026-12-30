@@ -13,7 +13,7 @@ Defects pinned here (consistency / unambiguity / correctness):
    selection only; a redirect hop target remains gated [R-131]), and
    the [DOC-12 §3] dispatch loop carries it too.
 3. Coverage: [AC-191] pins the §4 rule order; [AC-192] pins the
-   exemption partition; counts 188 defined / 186 live (001–197).
+   exemption partition; counts 195 defined / 193 live (001–204).
 
 Paths resolve from __file__ so the suite runs from any cwd.
 """
@@ -61,18 +61,18 @@ def test_ac191_ac192_and_counts():
     assert "[DOC-09 §4]" in m191
     m192 = ac.split("- AC-192:")[1]
     assert "[FR-011(d)]" in m192 and "[FR-030]" in m192
-    assert "all 188 defined criteria (001–197 minus" in ac
+    assert "all 195 defined criteria (001–204 minus" in ac
     assert "all 183 defined criteria (001–192 minus" not in ac
     live = [m.group(1) for m in re.finditer(r"^- (AC-\d+):", ac, re.M)
             if m.group(1) not in ("AC-165", "AC-078")]
-    assert len(live) == 186, f"expected 186 live ACs, found {len(live)}"
+    assert len(live) == 193, f"expected 193 live ACs, found {len(live)}"
 
 
 def test_versions_and_readme_band():
     for p in sorted(SPEC.glob("*.md")):
-        assert "version: 1.53.0" in p.read_text(), p.name
+        assert "version: 1.54.0" in p.read_text(), p.name
     readme = _read("README.md")
-    assert "AC-050–AC-197" in readme
+    assert "AC-050–AC-204" in readme
     assert "AC-050–AC-192" not in readme
 
 

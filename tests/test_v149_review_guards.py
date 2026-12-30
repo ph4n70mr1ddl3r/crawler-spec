@@ -104,7 +104,8 @@ def test_standing_due_rule_and_robots_carveouts():
     assert "Standing landings rule" in doc13
     assert "sets `urls.due_at_mono=NULL`" in doc13
     for frag in ("never classified ERR-007", "never yields ERR-008",
-                 "no ERR-018 arises from a robots exchange"):
+                 "instead aborts the exchange, moving the Host to UNKNOWN/deferral "
+                 "with no FetchResult and no URL landing"):
         assert frag in doc13, frag
     doc09 = _read("10-fetching-spec.md")
     assert "(4) robots.txt exchanges are not page fetches" in doc09
@@ -140,7 +141,7 @@ def test_single_line_table_rows():
 def test_ac078_retired_and_counts():
     ac = _read("18-acceptance-criteria.md")
     assert "- AC-078: RETIRED" in ac
-    assert "all 188 defined criteria (001–197 minus" in ac
+    assert "all 195 defined criteria (001–204 minus" in ac
     assert "- AC-188:" in ac
 
 

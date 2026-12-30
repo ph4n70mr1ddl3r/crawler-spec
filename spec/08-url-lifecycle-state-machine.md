@@ -1,7 +1,7 @@
 ---
 id: DOC-07
 title: URL Lifecycle State Machine
-version: 1.53.0
+version: 1.54.0
 ---
 
 # URL Lifecycle State Machine
@@ -183,7 +183,7 @@ holds no units and releases none [R-051].
 
 ## 3. State-dependent rules
 
-- R-050: Only ST-100 records are visible to the Scheduler.
+- R-050: Only ST-100 records are dispatch candidates (visible to dispatch selection [DOC-12 §1]); the Scheduler's due-time promotions also read ST-140 and ST-150 records to promote them to ST-100 [DOC-12 §1], [R-211].
 - R-051: ST-110/ST-120 records own one global unit each, held from [T-1]
   until the first transition out of {ST-110, ST-120} — **with one
   exception**: a fetch task awaiting a robots acquisition verdict
@@ -375,6 +375,8 @@ holds no units and releases none [R-051].
   `last_error_class` := that class), independently of the retry budget
   [CFG-020]; if the class is not yet listed it is appended (mirroring the
   source's bookkeeping), and the normal [DOC-13 §3] retry procedure applies
-  (budget check: if `attempts` < [CFG-020] → ST-150 with backoff, else
-  ST-180). Success upserts leave the list to the normal clearing rule
+  **as conditioned by the dual guard above**: ST-150 with the mirrored timer
+  only when `attempts` < [CFG-020] **and** the source itself landed ST-150
+  with a non-NULL `next_attempt_mono` to mirror; otherwise ST-180. Success
+  upserts leave the list to the normal clearing rule
   ([R-232]: cleared when `attempts` resets to 0).

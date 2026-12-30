@@ -51,15 +51,15 @@ def test_ac_count_and_wellformedness():
     """DOC-17 must define exactly the announced counts, all well-formed.
 
     Pins the AC-144 invariant: every entry matches `^- AC-nnn:`, no line
-    begins with `+`, and the counts are the documented 188 defined =
-    186 live + 2 tombstones (AC-165, AC-078) — AC-001..AC-197 minus the nine
+    begins with `+`, and the counts are the documented 195 defined =
+    193 live + 2 tombstones (AC-165, AC-078) — AC-001..AC-204 minus the nine
     retired-and-absent numbers AC-037, AC-038, AC-039, AC-044–AC-049. The
-    canonical phrasing is "188 defined (186 live + AC-165/AC-078 tombstones)".
+    canonical phrasing is "195 defined (193 live + AC-165/AC-078 tombstones)".
     """
     content = AC17.read_text()
     bodies = _ac_bodies(content)
     live = [ac for ac in bodies if ac not in ('AC-165', 'AC-078')]
-    assert len(live) == 186, f"expected 186 live ACs, found {len(live)}"
+    assert len(live) == 193, f"expected 193 live ACs, found {len(live)}"
     assert all(not line.startswith('+') for line in content.splitlines()), \
         "a DOC-17 line begins with '+' (stray patch marker, AC-144)"
 

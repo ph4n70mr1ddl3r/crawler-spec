@@ -324,11 +324,11 @@ def test_doc09_header_row_receipt_qualifier():
 
 def test_ac144_count_matches_defined_set():
     """[AC-144]'s stated count must match the mechanical extraction:
-    188 defined criteria (001–197 minus retired-absent gaps, AC-165/AC-078
+    195 defined criteria (001–204 minus retired-absent gaps, AC-165/AC-078
     tombstones counted as defined), with no line beginning '+'."""
     ac = _read("18-acceptance-criteria.md")
-    assert "all 188 defined criteria (001–197 minus" in ac
-    assert "all 188 criteria parse" in ac
+    assert "all 195 defined criteria (001–204 minus" in ac
+    assert "all 195 criteria parse" in ac
 
 
 def test_taxonomy_permanent_rows_carry_landings():

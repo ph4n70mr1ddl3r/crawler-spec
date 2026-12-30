@@ -1,7 +1,7 @@
 ---
 id: DOC-03
 title: System Architecture
-version: 1.53.0
+version: 1.54.0
 ---
 
 # Architecture
@@ -64,8 +64,9 @@ version: 1.53.0
 
 ### C2 FRONTIER
 - A persistent, ordered collection of URL Records awaiting scheduling.
-- Candidacy: `due_at_mono ≤ now`; selection order among due candidates:
-  `(priority DESC, url_identity ASC)` [FR-010], [DOC-12 §1].
+- Candidacy: `state = ST-100` with non-NULL `due_at_mono ≤ now` [DOC-12 §1];
+  selection order among due candidates:
+  `(priority DESC, url_identity ASC)` [FR-010].
 - Backed by the Metadata Store; MAY keep in-memory indexes for speed, but the
   store is authoritative at all times [G-2].
 

@@ -1,7 +1,7 @@
 ---
 id: DOC-18
 title: Changelog
-version: 1.53.0
+version: 1.54.0
 ---
 
 # Changelog
@@ -11,6 +11,35 @@ version: 1.53.0
 > for auditability; where an old entry states a rule that a later entry
 > corrected (e.g. "capped at 4 × base_interval"), the later entry governs.
 > Only entries cited by [R-000] are normative; the rest is history.
+
+## 1.54.0 — 2026-12-30 (review pass: consistency, unambiguity, correctness, completeness, efficiency, effectiveness)
+
+### Correctness fixes
+
+- **[DOC-13 §1] `ERR-018` row denied a robots-exchange abort that [DOC-08 §2.2] mandates.** The row stated "no ERR-018 arises from a robots exchange", but §2.2 lists "an [ERR-018] hop-wait abort" among a robots fetch's terminal outcomes (the exchange's own redirect hop is a redirect-hop send) and [DOC-09 §4] scope rule (4) lists an "ERR-018-terminated chain" as an UNKNOWN/deferral outcome. The row now qualifies the claim: the exchange's initial/revalidation send never aborts, while its redirect hop's over-[CFG-035] wait aborts the exchange (Host → UNKNOWN/deferral, no FetchResult or URL landing), keeping the page-fetch landing intact. New [AC-198] pins the partition.
+- **[DOC-06 §1] [R-003] IDNA processing mislabelled.** The rule called the ß→`ss` mapping "**non-transitional** processing", but under UTS-46 non-transitional processing retains ß (punycode `xn--zca`); the ß→`ss` mapping is the **transitional** deviation-character mapping. The rule now names UTS-46 transitional processing + IDNA2008 label validation, keeping the pinned `ss` mapping. New [AC-199] pins it.
+- **[DOC-14] [V-3] ECMAScript number example wrong.** `Number::toString(1e-6)` is `0.000001` — ECMAScript switches to exponential notation only below 10⁻⁶ (`1e-7`) and at/above 10²¹ (`1e+21`), not at 10⁻⁶ as the "`1e-06` not `0.000001` for 10⁻⁶" example claimed. The example is corrected, and the still-unpinned string escaping (literal UTF-8 vs `\uXXXX`) is closed by pinning ECMAScript `JSON.stringify` escaping, so the "one validated value, one byte form" claim holds for strings and numbers alike. New [AC-200] pins both.
+- **[DOC-16 §2] [R-400] wrong registry RFC.** "IPv6: RFC 6890/9204" cited RFC 9204, which is QPACK (HTTP/3 field compression); the IANA special-purpose registries are updated by RFC 8190 (both IPv4 and IPv6). Citation corrected. New [AC-201] pins it.
+- **[DOC-06 §2] step 3 misquoted RFC 5952 §5.** The parenthetical claimed RFC 5952 §5 recommends against mixed notation; §5 actually permits — and for IPv4-mapped well-known prefixes recommends — mixed notation (its example is `::ffff:192.0.2.1`). The all-hex expansion is now stated as this KB's canonicalization choice, not an RFC 5952 requirement. New [AC-202] pins it.
+
+### Unambiguity fixes
+
+- **[DOC-07 §3] [R-050] and [DOC-03] C2 vs [DOC-12 §1] promotions.** R-050 said "Only ST-100 records are visible to the Scheduler", while [DOC-12 §1]/[R-211] have the scheduling loop read ST-140 and ST-150 due times for promotions and wake targets; C2's candidacy line (`due_at_mono ≤ now`) likewise omitted the ST-100 state and non-NULL qualifiers. R-050 now scopes visibility to dispatch selection and names the promotion reads, and C2 states `state = ST-100` with non-NULL `due_at_mono ≤ now`. New [AC-203] pins both.
+- **[DOC-07 §4] [R-062] yes-once budget summary dropped its own dual guard.** The paragraph's closing parenthetical "(budget check: if `attempts` < [CFG-020] → ST-150 with backoff, else ST-180)" omitted the source-side guard its earlier sentence states (ST-150 only when the source itself landed ST-150 with a non-NULL timer to mirror). Restated with the dual guard. New [AC-204] pins it.
+
+### Acceptance-criteria fixes ([DOC-17])
+
+- **[AC-198]–[AC-204]** added (see above); the header numbering note records them.
+- **[AC-144] count.** 195 defined criteria (001–204 minus the nine retired-and-absent numbers; the AC-078/AC-165 tombstone lines are defined lines, counted).
+
+### Hygiene
+
+- README test-suite count 61→62 files (new v1.54.0 guard file); Operations band AC-050–AC-204. All twenty `version:` frontmatter fields and the KB version move from 1.53.0 to 1.54.0.
+- **[SUMMARY.md]** AC-count parenthetical corrected ("1-197 minus 9 documented retirements: 37-39, 44-49, 78, 165" listed eleven numbers and counted the two tombstone lines as subtracted); summary refreshed for 1.54.0.
+
+### Deliberately not changed
+
+- No landing, gate, transition, attribution, or numeric outcome changed for any previously-defined case: the [R-003] fix corrects the processing label while keeping the pinned ß→`ss` mapping; the [V-3] fix corrects the example to ECMAScript's actual rendering (the named standard is unchanged) and pins string escaping; the [R-400] and RFC 5952 §5 fixes are citation corrections; the ERR-018, R-050/C2 and R-062 fixes restate contracts their own normative homes ([DOC-08 §2.2], [DOC-12 §1], [R-062]'s dual-guard sentence) already state.
 
 ## 1.53.0 — 2026-12-14 (review pass: consistency, unambiguity, correctness, completeness, efficiency, effectiveness)
 

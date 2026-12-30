@@ -1,7 +1,7 @@
 ---
 id: DOC-16
 title: Security, Safety, and Abuse Prevention
-version: 1.53.0
+version: 1.54.0
 ---
 
 # Security and Abuse Prevention
@@ -21,7 +21,7 @@ Precedence: this document overrides all others [R-000]. All guards fail closed.
 
 - R-400: Before every TCP connection (initial AND each redirect hop):
   1. Resolve all A/AAAA records.
-  2. Every resolved address MUST be global-unicast in the sense of the IANA special-purpose address registries (IPv4: RFC 6890 as updated; IPv6: RFC 6890/9204): an address is global-unicast iff it is allocated for global unicast routing and appears in no special-purpose range. Unwrap address encodings before checking — an IPv4-mapped IPv6 address (`::ffff:0:0/96`, e.g. `::ffff:127.0.0.1`, `::ffff:a9fe:a9fe`) is checked as its embedded IPv4 address; a 6to4 address (`2002::/16`) or NAT64 well-known-prefix address (`64:ff9b::/96`) embedding a non-global IPv4 address is checked as that embedded address — so every embedding of a non-global address is rejected exactly as the plain address would be. Reject if any address (after unwrapping) is: loopback, RFC1918, CGNAT 100.64/10, link-local (v4/v6), ULA fc00::/7, multicast, 0.0.0.0/8, ::1, ::, documentation ranges, 198.18.0.0/15 (benchmarking), 240.0.0.0/4 (reserved, incl. 255.255.255.255), 192.0.0.0/24 (IETF protocol assignments), or any entry of [CFG-041].
+  2. Every resolved address MUST be global-unicast in the sense of the IANA special-purpose address registries (both registries: RFC 6890 as updated by RFC 8190): an address is global-unicast iff it is allocated for global unicast routing and appears in no special-purpose range. Unwrap address encodings before checking — an IPv4-mapped IPv6 address (`::ffff:0:0/96`, e.g. `::ffff:127.0.0.1`, `::ffff:a9fe:a9fe`) is checked as its embedded IPv4 address; a 6to4 address (`2002::/16`) or NAT64 well-known-prefix address (`64:ff9b::/96`) embedding a non-global IPv4 address is checked as that embedded address — so every embedding of a non-global address is rejected exactly as the plain address would be. Reject if any address (after unwrapping) is: loopback, RFC1918, CGNAT 100.64/10, link-local (v4/v6), ULA fc00::/7, multicast, 0.0.0.0/8, ::1, ::, documentation ranges, 198.18.0.0/15 (benchmarking), 240.0.0.0/4 (reserved, incl. 255.255.255.255), 192.0.0.0/24 (IETF protocol assignments), or any entry of [CFG-041].
   3. Pin the validated IP for the connection (defeats TOCTOU rebinding between
      check and connect); TLS SNI/cert still checked against hostname. If
      several validated addresses remain, the selection is deterministic and
