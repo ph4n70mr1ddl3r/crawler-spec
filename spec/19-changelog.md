@@ -1,7 +1,7 @@
 ---
 id: DOC-18
 title: Changelog
-version: 1.54.0
+version: 1.55.0
 ---
 
 # Changelog
@@ -11,6 +11,36 @@ version: 1.54.0
 > for auditability; where an old entry states a rule that a later entry
 > corrected (e.g. "capped at 4 × base_interval"), the later entry governs.
 > Only entries cited by [R-000] are normative; the rest is history.
+
+## 1.55.0 — 2026-12-30 (review pass: consistency, unambiguity, correctness, completeness, efficiency, effectiveness)
+
+### Correctness fixes
+
+- **[DOC-09 §5] [R-141] counted a `304` `Content-Length` as a mismatch.** The rule compared `Content-Length` against the wire body bytes received; a `304 Not Modified` legitimately carries the selected representation's length (RFC 9110 §8.6) while its body is empty, so a literal implementation incremented `content_length_mismatch_total` on every validator-carrying `304`. `304`s are now exempt from the comparison (the header describes the selected representation, not a received body; no metric source), and the [DOC-15 §1] metric row carries the same carve-out. New [AC-205] pins it.
+- **[DOC-09 §3] [R-133], [DOC-13 §1] `ERR-011`, [AC-056(b)] stored/logged userinfo from an unacceptable redirect target.** The recorded resolved-URL-string fallback for a non-http(s)/userinfo target was persisted verbatim to `fetch_events.redirect_chain` (and loggable), contradicting [R-002]'s and security-level [R-320]'s "credentials MUST never be logged or stored". The recorded string now has its userinfo component stripped (`https://user:pass@host/x` records as `https://host/x`), with [R-320] naming the fallback site. New [AC-206] pins it.
+- **[DOC-06 §2] step 4 split one resource across non-default-port spellings.** Port comparison was numeric only for default-port removal; a retained non-default port kept its raw text, so `https://h:0444/` and `https://h:444/` were two URL Identities (and two Host keys) although the Host/`host_key` effective port is one. A retained non-default port is now rendered in canonical decimal (leading zeros stripped). New [AC-207] pins it.
+- **[DOC-06 §2] step 8 left the empty query undefined.** A trailing `?` with no query characters had no normalization rule (RFC 3986 recompositions differ on emitting the delimiter), so equivalent inputs could yield different identities across implementations. An empty query is now removed (`https://example.com/p?` normalizes to `https://example.com/p`), and [R-101]'s "when a query is present" / [§5] filter 2 operate on a non-empty query string. New [AC-208] pins it.
+- **[DOC-07 §4] [R-062] and [AC-061(b)] overstated the ST-150 invariant.** "No ST-150 record ever holds `attempts` ≥ [CFG-020] or a NULL timer" contradicted [DOC-12 §1]'s explicit between-Run case: when [CFG-020] is lowered between Runs, an existing ST-150 record holds `attempts` ≥ [CFG-020] until promotion lands it ST-180 via the defensive edge [DOC-07 §2]. Both now scope the invariant to the ST-150 landings [R-062] produces (within a Run), matching [DOC-12 §1]. New [AC-209] pins it.
+- **[DOC-16 §2] [R-402] / [DOC-13 §1] `ERR-004` / [DOC-08 §2.2] left a robots-exchange redirect-hop SSRF refusal half-specified.** [R-402] required marking "the source URL Record" ST-180 — impossible for a robots.txt exchange, which [DOC-08 §2.2]–§2.3 abort to UNKNOWN/deferral with no URL Record — and no site stated whether the referring Host is flagged `suspicious=true` when the blocked hop belongs to a robots exchange. The rules now carry the carve-out: the exchange aborts to UNKNOWN/deferral (no ST-180, no FetchResult), the referring Host is flagged `suspicious=true`, and an initial-hop block flags none. New [AC-213] pins it.
+- **[DOC-16 §3] resource-caps table omitted the robots-exchange carve-outs.** The payload-size row read "abort mid-stream, discard partial [FR-023]" and the header-size row "reject beyond, ERR-016", while [DOC-08 §2.2]–§2.3 and the ERR-007/ERR-016 rows make an over-cap robots body truncate to `min([CFG-016], 500 KiB)` (never ERR-007) and a robots header-cap failure UNKNOWN/deferral (never a page ERR-016). Both rows now carry their carve-outs. New [AC-214] pins it.
+
+### Unambiguity / completeness fixes
+
+- **[DOC-08 §3](a), [FR-011(d)], [FR-030], [DOC-12 §3] dispatch loop, [AC-192] `/robots.txt` exemption scope drift.** [DOC-08 §3](a) scopes the exemption to the initial fetch ("this exemption applies at (a) only"), so a recrawl re-check ([DOC-08 §3](c)) gates `/robots.txt` — but the [DOC-04] summaries and AC-192 said "a fetch" without the initial-fetch qualifier, and none stated that the [R-054] send-time re-check has no applicable verdict for the exempt fetch (it is dispatched without one, so re-checking it could deadlock the bootstrap). All restatements now carry the initial-fetch scope, the recrawl-gated rule and the no-applicable-verdict clause. New [AC-212] pins it.
+- **[DOC-14] `CFG-021` row omitted the general rediscovery-refresh behavior.** [FR-051] re-admits **any** rediscovered ST-140 record when [CFG-021]=true (with `due_at_mono := now`, `attempts := 0`, priority recomputed); the row described only the no-store re-admission, so a literal row reader would apply refresh only to no-store records. The row now states the general rule, including the no-store case and the disabled behavior. New [AC-210] pins it.
+- **[DOC-11 §1] `pages` primary-key comment was wrong and incomplete.** It said "a URL is fetched at most once per attempt cycle" (retries are multiple fetches; at most one **pages row** is written, on SUCCESS/UNCHANGED) and named only a rediscovery refresh among same-run upserts — a same-run recrawl-due promotion, operator DEAD reset, or [R-062] upsert onto a same-run target row also replaces the `(url_identity, run_id)` row. The comment now states the row rule and all same-run upsert paths. New [AC-211] pins it.
+- **[DOC-14] `CFG-001` seeds row omitted [CFG-029] and mis-cited the trap-filter landing home.** Seed ingestion applies the [CFG-029] param blocklist as well as the listed filters; trap-filter ST-190 reasons are [DOC-06 §5]/[FR-003] (FR-004 for seeds is only the [V-4] startup abort), and the row now says config seeds are never ST-190/`OUT_OF_SCOPE` (runtime [V-4] seeds follow [FR-006]). New [AC-215] pins it.
+
+### Acceptance-criteria / hygiene fixes
+
+- **[AC-125] mis-cited [DOC-06 §2] step 3** for the path-shape counter rebuild — the counter and [R-042] live in [DOC-06 §5] filter 3 (step 3 is IPv6 canonicalization).
+- **[SUMMARY.md]** error-taxonomy item said "All 32 error classes (ERR-001→ERR-019)" — ERR-001–ERR-019 is 19 classes.
+- **[DOC-07 §2]** ST-150→ST-180 edge parenthetical called itself "defensive" and "live, not defensive" in the same sentence (and left the parenthesis unclosed); restated as unreachable within a Run and live when [CFG-020] is lowered between Runs.
+- **Counts:** [AC-205]–[AC-215] added (206 defined criteria, 204 live; 001–215 minus the nine retired-and-absent numbers); the header numbering note records them; README 62→63 files and Operations band AC-050–AC-215; spec/README `last-updated` 2026-12-30; all twenty `version:` frontmatter fields and the KB version move to 1.55.0; SUMMARY.md refreshed.
+
+### Deliberately not changed
+
+- No landing, gate, transition, default, or numeric outcome changed for any previously-defined case: the R-141 fix only stops a spurious metric on a legitimate `304`; the R-133/ERR-011/AC-056(b) fix strips credentials per an already-binding security rule ([R-320]); the step-4/step-8 fixes pin exactly one canonical form for spellings the algorithm left undefined; the R-062/AC-061(b) fix restates [DOC-12 §1]'s own qualified invariant; the CFG-021/CFG-001/pages-comment/DOC-16-table/robots-exemption/R-402 fixes restate contracts their normative homes ([FR-051], [DOC-06 §5], [R-133], [DOC-08 §2.2], [R-402]) already state; the AC-125, SUMMARY and DOC-07 wording fixes are citation/count/wording corrections.
 
 ## 1.54.0 — 2026-12-30 (review pass: consistency, unambiguity, correctness, completeness, efficiency, effectiveness)
 

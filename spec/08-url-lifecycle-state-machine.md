@@ -1,7 +1,7 @@
 ---
 id: DOC-07
 title: URL Lifecycle State Machine
-version: 1.54.0
+version: 1.55.0
 ---
 
 # URL Lifecycle State Machine
@@ -94,14 +94,15 @@ ST-150 ─► ST-100                backoff elapsed, attempts < [CFG-020]
                                   be subject to the once-retried-classes gate before the
                                   budget check, potentially resulting in PERMANENT/ST-180.
 ST-150 ─► ST-180                attempts ≥ [CFG-020]
-                              (defensive: unreachable within a single
-                              Run's config — the retry budget [CFG-020] is
-                              evaluated at failure time [DOC-13 §3], and
-                              the invariant [DOC-12 §1] ensures every ST-150
-                              record holds attempts < [CFG-020]; a record
+                              (unreachable within a single Run's config —
+                              the retry budget [CFG-020] is evaluated at
+                              failure time [DOC-13 §3], and the invariant
+                              [DOC-12 §1] ensures every ST-150 record holds
+                              attempts < [CFG-020] within a Run; a record
                               can only reach this edge with attempts ≥
                               [CFG-020] if [CFG-020] was *lowered* between
-                              Runs, which makes it live, not defensive.
+                              Runs — where this edge is the live path the
+                              promotion takes [DOC-12 §1], [CFG-020] row).
                               `last_error_class` retains the class of the
                               outcome that landed the record in ST-150
                               (never fabricated here); `next_attempt_mono`
@@ -364,8 +365,10 @@ holds no units and releases none [R-051].
   could strand a record in ST-150 with no (or a NULL) timer forever: the
   ST-150→ST-100 promotion requires `attempts` < [CFG-020] and a non-NULL
   `next_attempt_mono` [DOC-12 §1], and the defensive ST-150→ST-180 edge is
-  otherwise unreachable [§2] — so no ST-150 record ever holds `attempts` ≥
-  [CFG-020] or a NULL timer, preserving the invariant asserted by [DOC-12 §1].
+  otherwise unreachable [§2] — so no ST-150 landing this rule produces
+  holds `attempts` ≥ [CFG-020] or a NULL timer, preserving within a Run the
+  invariant asserted by [DOC-12 §1] (a [CFG-020] lowered between Runs is
+  handled by the promotion-time ST-150→ST-180 edge [DOC-12 §1], [DOC-07 §2]).
 
   Yes-once classes ([R-232]) are accounted on the target exactly as on the
   source — one chain, one schedule: a RETRYABLE outcome whose class is

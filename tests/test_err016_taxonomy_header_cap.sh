@@ -51,7 +51,7 @@ note() { printf '  %s\n' "$1"; }
 echo "== ERR-016 taxonomy header-cap regression test (AC-174) =="
 
 # 1. normative anchor: DOC-16 §3 fixed 64 KiB header-size cap
-if grep -Fq '| header size | 64 KiB fixed | reject beyond, ERR-016 |' "$DOC16"; then
+if grep -Fq '| header size | 64 KiB fixed | reject beyond, ERR-016 [DOC-09 §4]; a robots.txt exchange failing here is UNKNOWN/deferral with no FetchResult or URL landing [DOC-08 §2.3] |' "$DOC16"; then
   note "PASS  DOC-16 §3 has the fixed 64 KiB header-size cap (reject beyond, ERR-016)"
 else
   note "FAIL  DOC-16 §3 header-size cap anchor missing"

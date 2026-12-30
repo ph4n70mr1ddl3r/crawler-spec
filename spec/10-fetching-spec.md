@@ -1,7 +1,7 @@
 ---
 id: DOC-09
 title: Fetching Specification (HTTP Behavior)
-version: 1.54.0
+version: 1.55.0
 ---
 
 # Fetching
@@ -108,7 +108,7 @@ Timeout violations classify ERR-001 (DNS), ERR-002 (connect), ERR-003 (TLS), ERR
   `ERR-019`), not `ERR-011`; `ERR-011` is the landing only when every gate
   passes and the loop/cap/unacceptable-target check then fires [§4 scope
   rule (2)].
-- R-133: The chain's outcome URL is recorded as final_url_identity; the original identity keeps its record, linked via `redirect_chain` (ordered list of identities), persisted as JSON on the attempt's `fetch_events` row [DOC-11 §1]. `redirect_chain` lists, in order, every hop target the chain acted on — each `Location` target it followed, and each it refused at a gate or limit (loop [R-132]; redirect-cap exhaustion, an unfollowable final 3xx status, or an unacceptable resolved target — non-http(s) scheme or userinfo [ERR-011] — each recorded when its parsable `Location` yields an identity (a non-http(s) or userinfo target has no URL Identity [R-001], [R-002], so for those the resolved absolute URL *string* is recorded in its place [AC-056(b)]); a `Location` missing or too broken to resolve to an absolute URL leaves nothing to record; scope [ERR-015]; robots [ERR-017]; blocklist [ERR-019]; SSRF [ERR-004]; robots deferral [ERR-010]; rate-limit abort [ERR-018]) — and never contains the requested identity as such (the list holds hop targets only; a loop-refused hop target that happens to equal the original identity is still recorded — it is a refused hop target, not the requested URL [R-132]); on any chain that followed a final target, that target is its last element (a chain terminated at a refusal ends with the refused hop target). It is empty for a no-redirect fetch. `final_url_identity` is the URL of the last response received in the attempt: the identity itself for a no-redirect fetch, the redirecting hop's URL for a pre-send abort, the final target's identity when the final request was sent but no response arrived (the failure is classified against that target [R-062]), and the final target's URL when a final response arrived.
+- R-133: The chain's outcome URL is recorded as final_url_identity; the original identity keeps its record, linked via `redirect_chain` (ordered list of identities), persisted as JSON on the attempt's `fetch_events` row [DOC-11 §1]. `redirect_chain` lists, in order, every hop target the chain acted on — each `Location` target it followed, and each it refused at a gate or limit (loop [R-132]; redirect-cap exhaustion, an unfollowable final 3xx status, or an unacceptable resolved target — non-http(s) scheme or userinfo [ERR-011] — each recorded when its parsable `Location` yields an identity (a non-http(s) or userinfo target has no URL Identity [R-001], [R-002], so for those the resolved absolute URL *string* is recorded in its place [AC-056(b)]) — any userinfo component in such a recorded string is stripped per [R-320] (`https://user:pass@host/x` is recorded as `https://host/x`), so credentials are never stored or logged [R-002]; a `Location` missing or too broken to resolve to an absolute URL leaves nothing to record; scope [ERR-015]; robots [ERR-017]; blocklist [ERR-019]; SSRF [ERR-004]; robots deferral [ERR-010]; rate-limit abort [ERR-018]) — and never contains the requested identity as such (the list holds hop targets only; a loop-refused hop target that happens to equal the original identity is still recorded — it is a refused hop target, not the requested URL [R-132]); on any chain that followed a final target, that target is its last element (a chain terminated at a refusal ends with the refused hop target). It is empty for a no-redirect fetch. `final_url_identity` is the URL of the last response received in the attempt: the identity itself for a no-redirect fetch, the redirecting hop's URL for a pre-send abort, the final target's identity when the final request was sent but no response arrived (the failure is classified against that target [R-062]), and the final target's URL when a final response arrived.
 
 ## 4. Response classification
 
@@ -148,8 +148,12 @@ The rows below are evaluated top-down; the first matching row applies. Four scop
 - R-141: `Content-Length`, when present, is compared against the number of
   body bytes received on the wire *before* Content-Encoding decode; a
   mismatch ⇒ trust the received bytes, count `content_length_mismatch_total`
-  [DOC-15 §1]. (`payload_sha256`/`payload_size` describe the decoded Payload
-  [DOC-00], [FR-024].)
+  [DOC-15 §1]. A `304` response is **exempt** from that comparison: its
+  `Content-Length`, when present, describes the selected representation's
+  size, not a received body (RFC 9110 §8.6), and the `304` body is empty —
+  no mismatch is counted on a `304` ([R-121]/[R-144] govern 304 handling;
+  the mismatch metric has no `304` source). (`payload_sha256`/`payload_size`
+  describe the decoded Payload [DOC-00], [FR-024].)
 - R-142: Charset detection order: HTTP `charset` param → BOM → HTML meta charset in first 1024 bytes → default UTF-8 (strict errors ⇒ replacement char, never fatal). For `application/xhtml+xml` parsed as XML [R-151], the XML declaration's `encoding` takes precedence immediately after the HTTP charset parameter (before BOM/meta). `pages.charset` is populated only via this rule for textual/HTML types; stored non-HTML types that are not charset-decoded (binary image/pdf payloads) carry `pages.charset`=NULL.
 - R-143: **HTML type** = media type `text/html` or `application/xhtml+xml` (in the sense of §4's success row and [FR-040]): an `application/xhtml+xml` response is an HTML type, stored and parsed as HTML regardless of [CFG-028] [DEC-006]. Non-HTML types: sniff Content-Type only; payload stored iff
   [CFG-028]=true and the media type is in the fixed set {`image/*`,

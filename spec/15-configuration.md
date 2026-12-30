@@ -1,7 +1,7 @@
 ---
 id: DOC-14
 title: Configuration Reference
-version: 1.54.0
+version: 1.55.0
 ---
 
 # Configuration
@@ -13,7 +13,7 @@ Every parameter is referenced elsewhere only by its CFG id.
 
 | ID | Name | Type | Default | Range / notes |
 |----|------|------|---------|---------------|
-| CFG-001 | seeds | URL list | — required, ≥1 | normalized per [DOC-06 §2] and filtered at load: ingestion trap filters and caps apply ([CFG-004] depth, [CFG-037] blocklist, [CFG-030] path-shape guard, [CFG-005]/[CFG-006] caps ⇒ ST-190 reasons per [FR-004]/[FR-005] when recorded); out-of-scope seeds abort startup under [V-4] for [CFG-002]=`PREFIX_LIST`, and under the other modes a seed is always IN_SCOPE [R-032]; re-ingested idempotently on every start ([FR-006], [NFR-012]) |
+| CFG-001 | seeds | URL list | — required, ≥1 | normalized per [DOC-06 §2] and filtered at load: ingestion trap filters ([CFG-029] param blocklist, [CFG-037] URL blocklist, [CFG-030] path-shape guard, [CFG-004] depth [DOC-06 §5]) and enqueue-time caps ([CFG-005]/[CFG-006] [FR-005]) apply, recording ST-190 reasons per [DOC-06 §5]/[FR-003]/[FR-005] when recorded; out-of-scope seeds abort startup under [V-4] for [CFG-002]=`PREFIX_LIST`, and under the other modes a config seed is always IN_SCOPE [R-032] (a config seed is never recorded ST-190/`OUT_OF_SCOPE`; a runtime seed violating [V-4] is handled per [FR-006]); re-ingested idempotently on every start ([FR-006], [NFR-012]) |
 | CFG-002 | scope_mode | enum | `SEED_DOMAINS` | `SEED_DOMAINS \| SEED_HOSTS \| PREFIX_LIST` [DOC-06 §4]; referenced by ID ([CFG-002]) at every use site |
 | CFG-003 | allowed_schemes | list | `[https, http]` | non-empty subset of {http, https} [V-6] |
 | CFG-039 | scope_prefix_list | list | `[]` | required iff [CFG-002]=PREFIX_LIST; entries are absolute http(s) URLs — only scheme, host, and path participate in matching (query/fragment ignored); scheme/host compare case-insensitively **by effective port** (an entry's explicit default port is equivalent to its absence, [DOC-06 §4]), path verbatim and case-sensitively; a candidate path matches an entry iff it equals the entry path or begins with it followed by `/` (segment-boundary prefix — `/foo` does not match `/foobar`); an empty entry path matches every path on its host, an entry path of `/` matches the root path and any path beginning with `//` (the segment-boundary clause applied literally) [DOC-06 §4] |
@@ -61,7 +61,7 @@ Every parameter is referenced elsewhere only by its CFG id.
 
 | ID | Name | Type | Default | Range |
 |----|------|------|---------|-------|
-| CFG-021 | refresh_on_rediscovery | bool | false | when enabled, a rediscovery refresh re-admits no-store records suppressed by the one-shot rule [R-221], [FR-050], [AC-072], [AC-135]; when disabled no-store records remain terminal ST-140 and are never re-crawled |
+| CFG-021 | refresh_on_rediscovery | bool | false | when enabled, rediscovery of an ST-140 URL Record re-admits it to ST-100 with `due_at_mono := now`, `attempts := 0`, and priority recomputed [FR-051], [R-052] — including a no-store record suppressed by the one-shot rule [R-221], [FR-050], [AC-072], [AC-135]; when disabled, rediscovery updates `last_seen_at` only (never changes state), and a no-store record remains terminal ST-140 and is never re-crawled |
 | CFG-025 | recrawl_interval_s | int | 604800 (7 d) | ≥0; 0 = never recrawl (one-shot fetch: no recrawl due time is installed, `urls.due_at_mono`=NULL [DOC-12 §4]); a successful completion carrying `Cache-Control: no-store` is one-shot for recrawl purposes even when [CFG-025]>0 — [T-2] leaves `urls.due_at_mono` NULL, suppressing the ST-140→ST-100 due-time promotion until a rediscovery refresh ([CFG-021]=true) re-admits it [R-221], [FR-050], [AC-072], [AC-135] |
 | CFG-026 | recrawl_jitter_fraction | float | 0.2 | 0–0.9 |
 

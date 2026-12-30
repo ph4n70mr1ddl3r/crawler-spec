@@ -1,7 +1,7 @@
 ---
 id: DOC-12
 title: Scheduling, Priority, and Recrawl
-version: 1.54.0
+version: 1.55.0
 ---
 
 # Scheduling and Recrawl
@@ -83,7 +83,8 @@ loop:
       // so only candidates with ALLOW robots verdict are considered — plus
       // a candidate whose normalized path is exactly `/robots.txt` (query
       // disregarded), which gate (d) does not apply to [FR-011(d)],
-      // [DOC-08] §3(a);
+      // [DOC-08] §3(a) — an initial fetch only; a recrawl of that URL is
+      // gated under [DOC-08] §3(c);
       // (e) is not a wait condition — see below
   pick c = highest-priority gate-passing candidate (ties: lexicographically smallest identity)
   if gate [FR-011] (e) fails for c:              // registrable-domain cap [FR-005]

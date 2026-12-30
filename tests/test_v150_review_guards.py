@@ -23,8 +23,8 @@ Defects pinned here (consistency / unambiguity / correctness / completeness):
 7. [DOC-11]: `urls.updated_at` writer (retention basis).
 8. [DOC-06 §2] step 3: embedded-IPv4 IPv6 tails expand to hex fields.
 9. Coverage: [AC-022] cites [FR-023] (not [FR-024]); [AC-189] pins
-   [FR-012]; [AC-190] pins [NFR-008]/[009]/[010]; counts 195 defined /
-   193 live (001–204).
+   [FR-012]; [AC-190] pins [NFR-008]/[009]/[010]; counts 206 defined /
+   204 live (001–215).
 10. Hygiene: README test count 59 + no dead verify_spec_test.md reference;
     [DOC-15] suspicious_hosts ever-flagged; two unterminated table rows
     closed (and test_table_cell_counts now sweeps every spec file).
@@ -115,16 +115,16 @@ def test_coverage_criteria():
     m190 = ac.split("- AC-190:")[1]
     for n in ("[NFR-008]", "[NFR-009]", "[NFR-010]"):
         assert n in m190, n
-    assert "all 195 defined criteria (001–204 minus" in ac
+    assert "all 206 defined criteria (001–215 minus" in ac
     assert "all 183 defined criteria (001–192 minus" not in ac
 
 
 def test_readme_hygiene_and_suspicious_gauge():
     readme = _read("README.md")
-    assert "(62 files;" in readme
+    assert "(63 files;" in readme
     assert "66 files" not in readme
     assert "verify_spec_test.md" not in readme.split("## Document map")[0]
-    assert "AC-050–AC-204 except AC-062" in readme
+    assert "AC-050–AC-215 except AC-062" in readme
     obs = _read("16-observability.md")
     row = [ln for ln in obs.splitlines() if ln.startswith("| suspicious_hosts")][0]
     assert "ever flagged" in row

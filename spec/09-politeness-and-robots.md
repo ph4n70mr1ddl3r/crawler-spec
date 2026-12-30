@@ -1,7 +1,7 @@
 ---
 id: DOC-08
 title: Politeness, robots.txt, and Rate Limiting
-version: 1.54.0
+version: 1.55.0
 ---
 
 # Politeness and robots.txt
@@ -72,7 +72,11 @@ that is missing, unparsable, or not an acceptable absolute http(s) URL
 URL blocklist (the blocklist MUST NOT be bypassable by redirects —
 robots fetches included), or an [ERR-018] hop-wait abort — is a
 network-class failure: the Host moves to
-UNKNOWN/deferral per §2.3 (fail closed [DEC-007]). robots.txt exchanges
+UNKNOWN/deferral per §2.3 (fail closed [DEC-007]). When the SSRF/egress
+refusal is on a redirect hop, the Host of the redirecting hop that supplied
+the offending `Location` is flagged `suspicious=true` per [R-402] — the
+exchange has no URL Record, so no ST-180 landing exists; an initial-hop
+block flags no Host. robots.txt exchanges
 are not page fetches: they create no
 fetch_events rows (visibility is via robots_queries_total [DOC-15 §1])
 and never modify consecutive_failures or pages_crawled [R-112]. Their
@@ -232,8 +236,11 @@ The robots verdict gates:
     declares implicitly allowed: a discovered link to a Host's `/robots.txt`
     is fetched without a robots verdict (it is ordinary page content if the
     server serves it as data; fetching it cannot bootstrap its own rules);
-    this exemption applies at (a) only — a redirect hop target under (b) is
-    gated even when its path is `/robots.txt`;
+    this exemption applies at (a) only — a recrawl eligibility re-check
+    under (c) is gated like any other URL, and a redirect hop target under
+    (b) is gated even when its path is `/robots.txt`; because the exempt
+    fetch is dispatched without a robots verdict, the [R-054] send-time
+    re-check has no applicable verdict and does not abort it;
 (b) every redirect hop target [FR-021];
 (c) recrawl eligibility re-check at dispatch time (verdicts can change between runs).
 A verdict that changes after [T-1] but before the request is sent is handled

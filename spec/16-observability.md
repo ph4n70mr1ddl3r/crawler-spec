@@ -1,7 +1,7 @@
 ---
 id: DOC-15
 title: Observability
-version: 1.54.0
+version: 1.55.0
 ---
 
 # Observability
@@ -16,7 +16,7 @@ Counters:
 | state_transitions_total | from,to | every legal transition pair [ST-*]; `from=creation` labels the three record-creating **classes** (five concrete `to` values) — creation→ST-100 [FR-003] (new URL Record ingress), creation→ST-190 [FR-004] (ingestion filter outcomes only: out-of-scope, trap filters, depth limit, enqueue-time cap [DOC-06 §5], [FR-005]), and creation→ST-130 / ST-150 / ST-180 [R-062] (redirect final-target upsert creations) — all other transitions bear their own `from` label per [DOC-07 §2] (e.g. dispatch, robots re-check, reset, operator actions). Robots exclusions are never creation transitions: a gate-time DISALLOW is ST-100→ST-190 [FR-031], [R-054], and a robots-unknown sweep is ST-100→ST-190 or ST-150→ST-190 [R-103] [AC-098]. |
 | fetch_attempts_total | outcome,error_class | FetchResult outcomes |
 | bytes_downloaded_total | content_type_class | post-decode bytes of every response body received, whatever its later disposition — robots.txt bodies included ([DOC-08 §2.2]: the same fetch machinery, classed by its Content-Type like any body); bodies discarded by type ([ERR-008]) still measure full ingress; a body aborted by size ([ERR-007]) measures the **wire bytes received up to the abort** (a partially-decoded stream has no defined post-decode count — the counter increments on the wire-received side for aborted bodies, and on the post-decode side for completed ones; for bodies transferred with `Content-Encoding` the wire size and the post-decode size differ, so the two sub-counts are **not** comparable for encoded bodies and MUST NOT be reconciled); a `304` body contributes nothing; class ∈ {html, xml, image, pdf, text, other} (html = text/html + xhtml; xml = application/xml + text/xml + rss + atom) |
-| content_length_mismatch_total | — | counted when received body size ≠ the `Content-Length` header value [R-141] |
+| content_length_mismatch_total | — | counted when received body size ≠ the `Content-Length` header value [R-141]; a `304` response is exempt — its `Content-Length` describes the selected representation, not a received body, and is never counted as a mismatch [R-141] |
 | robots_queries_total | verdict{allow,disallow,unknown} | [DOC-08]; matches the C4 verdict enum |
 | exclusions_total | reason | cumulative entries into ST-190, by reason code — creations ([DOC-07 §2]) and later transitions in alike; monotonic, not the live count (that is the `excluded_count` gauge); the series is exposed regardless of [CFG-038]; only ingestion-time creations have a counterpart in `urls_discovered_total{excluded}`, since that bucket partitions ingestion events, so reason codes that arise solely from later transitions (`ROBOTS_DISALLOW` at the gate [FR-031], `ROBOTS_UNKNOWN_TIMEOUT` via the sweep [R-103], dispatch-time `CAP_REACHED` [FR-011(e)]) increment `exclusions_total` alone [AC-098]; entries for OUT_OF_SCOPE under [CFG-038]=false create no ST-190 record and are counted only by `urls_discovered_total{dropped}` [FR-004] |
 

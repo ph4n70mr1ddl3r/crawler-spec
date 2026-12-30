@@ -1,7 +1,7 @@
 ---
 id: DOC-06
 title: URL Model, Normalization, Identity, Filtering
-version: 1.54.0
+version: 1.55.0
 ---
 
 # URL Model and Normalization
@@ -76,7 +76,10 @@ Given an accepted URL, produce the **Normalized URL** by applying, in order:
    The comparison is **numeric**: `:0443` equals 443 and is removed for
    `https`. An empty port (`https://h:/`) is a parse failure (discarded per
    [R-001]); a numeric port > 65535 is a parse failure likewise. A retained
-   non-default port stays in the identity; the [R-401] egress rejection
+   non-default port stays in the identity and is rendered in canonical
+   decimal form — leading zeros stripped by the same numeric parse, so
+   `https://h:0444/` normalizes to `https://h:444/` and shares one identity
+   with the bare `:444` spelling (and one Host key); the [R-401] egress rejection
    happens at fetch time (ERR-004, §4 of [DOC-09]) — the record is created
    and classified, not discarded at ingestion.
 5. Remove fragment (`#...`) — fragments never participate in URL Identity.
@@ -84,7 +87,12 @@ Given an accepted URL, produce the **Normalized URL** by applying, in order:
 7. Empty path ⇒ `/`.
 8. Query parameters MUST NOT be sorted and MUST NOT be deduplicated: the
    original parameter order is preserved verbatim (order can be semantically
-   significant).
+   significant). An empty query — a trailing `?` with no query characters
+   after it — is removed: `https://example.com/p?` normalizes to
+   `https://example.com/p`, so the identity carries a `?query` suffix only
+   when the query is non-empty (this is what [R-101]'s "when a query is
+   present" means, and [§5] filter 2 operates only on a non-empty query
+   string).
 9. Consecutive slashes in the path MUST NOT be collapsed (they may denote
    distinct resources); the path is preserved verbatim.
 

@@ -1,7 +1,7 @@
 ---
 id: DOC-11
 title: Storage Model
-version: 1.54.0
+version: 1.55.0
 ---
 
 # Storage Model
@@ -61,10 +61,13 @@ pages (
   PRIMARY KEY (url_identity, run_id)
 )
 
--- Within a single Run a URL is fetched at most once per attempt cycle; a
--- same-run refetch by a rediscovery refresh under [CFG-021]=true [FR-051]
--- starts a new attempt cycle and UPSERTS (replaces) the prior row for that
--- (url_identity, run_id) key.
+-- Within a single Run a URL produces at most one pages row per attempt cycle
+-- (a pages row is written only on a SUCCESS/UNCHANGED completion); any
+-- same-run new attempt cycle that completes successfully — a rediscovery
+-- refresh under [CFG-021]=true [FR-051], a recrawl-due promotion [FR-050], or
+-- an operator DEAD reset [DOC-13 §4] — and a redirect final-target completion
+-- upsert [R-062] onto a target with a same-run pages row UPSERTS (replaces)
+-- the prior row for that (url_identity, run_id) key.
 
 page_artifacts (
   payload_sha256    TEXT NOT NULL,
