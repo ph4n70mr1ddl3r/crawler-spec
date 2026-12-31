@@ -43,8 +43,8 @@ Defects pinned here (consistency / unambiguity / correctness / completeness):
     (ERR-001→ERR-019)" (19 classes); DOC-07 §2's ST-150 edge parenthetical
     called itself both "defensive" and "live, not defensive" and left an
     open parenthesis.
-13. Coverage/counts: 216 defined / 214 live (001–225); README 64 files and
-    band AC-050–AC-225; all docs 1.56.0.
+13. Coverage/counts: 224 defined / 222 live (001–233); README 65 files and
+    band AC-050–AC-233; all docs 1.57.0.
 
 Paths resolve from __file__ so the suite runs from any cwd.
 """
@@ -205,20 +205,20 @@ def test_ac205_215_and_counts_and_versions():
         assert re.search(rf"^- AC-{n}:", ac, re.M), f"AC-{n} missing"
     assert "AC-205–AC-215 were added in v1.55.0" in ac
     defined = re.findall(r"^- AC-\d+:", ac, re.M)
-    assert len(defined) == 216, f"expected 216 defined criteria, found {len(defined)}"
-    assert "all 216 defined criteria (001–225 minus the nine retired-and-absent numbers" in ac
+    assert len(defined) == 224, f"expected 224 defined criteria, found {len(defined)}"
+    assert "all 224 defined criteria (001–233 minus the nine retired-and-absent numbers" in ac
     live = [m.group(1) for m in re.finditer(r"^- (AC-\d+):", ac, re.M)
             if m.group(1) not in ("AC-165", "AC-078")]
-    assert len(live) == 214, f"expected 214 live ACs, found {len(live)}"
+    assert len(live) == 222, f"expected 222 live ACs, found {len(live)}"
     for p in sorted(SPEC.glob("*.md")):
-        assert "version: 1.56.0" in p.read_text(), p.name
+        assert "version: 1.57.0" in p.read_text(), p.name
     readme = _read("README.md")
-    assert "(64 files;" in readme
-    assert "AC-050–AC-225 except AC-062" in readme
+    assert "(65 files;" in readme
+    assert "AC-050–AC-233 except AC-062" in readme
     assert "## 1.55.0 — 2026-12-30" in _read("19-changelog.md")
     summary = (ROOT / "SUMMARY.md").read_text()
-    assert "216 defined criteria" in summary
-    assert "all 197 guard tests pass" in summary
+    assert "224 defined criteria" in summary
+    assert "all 207 guard tests pass" in summary
     assert "37-39, 44-49, 78, 165" not in summary
 
 

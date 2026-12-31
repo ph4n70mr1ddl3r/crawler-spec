@@ -1,7 +1,7 @@
 ---
 id: DOC-11
 title: Storage Model
-version: 1.56.0
+version: 1.57.0
 ---
 
 # Storage Model
@@ -31,7 +31,7 @@ urls (
   source_run_id     INT  NOT NULL,
   discovered_from   TEXT NULL,            -- parent url_identity
   attempts          INT  NOT NULL DEFAULT 0,
-  last_error_class TEXT NULL,          -- error class of the outcome that entered ST-180 [DOC-13 §3], or of a RETRYABLE outcome that landed ST-150 via a redirect-chain upsert onto a pre-existing record [R-062], [AC-084]; cleared by every subsequent successful completion [T-2] (except a [R-062] upsert onto an in-flight {ST-110, ST-120} target record, whose class is left untouched per [R-062]) and by operator reset [DOC-13 §4]; NULL for crash-exhausted ST-180 records [R-060]
+  last_error_class TEXT NULL,          -- error class of the outcome that entered ST-180 [DOC-13 §3], or of a RETRYABLE outcome that landed ST-150 via a redirect-chain upsert [R-062] — on either a newly created target record or a pre-existing one [AC-061(a)], [AC-061(d)], [AC-084], [AC-089], [AC-230]; cleared by every subsequent successful completion [T-2] (except a [R-062] upsert onto an in-flight {ST-110, ST-120} target record, whose class is left untouched per [R-062]) and by operator reset [DOC-13 §4]; NULL for crash-exhausted ST-180 records [R-060]
   consecutive_unchanged INT NOT NULL DEFAULT 0,  -- consecutive UNCHANGED 304s [R-121]; the authoritative, restart-enduring tally that drives the [DOC-12 §4] recrawl-interval doubling (multiplier capped at 4, before jitter) [AC-139]; MUST be reset to 0 (and the multiplier back to base_interval — k=0, multiplier=1) by any full (non-304) 2xx SUCCESS completion [DOC-12 §4], [T-2], [AC-139] — without that reset a single 304 leaves the interval doubled for the URL's remaining life
   next_attempt_mono INT NULL,             -- ST-150 backoff timer: non-NULL ONLY in ST-150 — a backoff timer must not survive outside ST-150 [DOC-12 §1], [AC-085]; NULL in every other state: a budget-exhausted RETRYABLE landing lands ST-180 with next_attempt_mono=NULL [DOC-13 §3], [AC-106] (the ERR-018 hop-abort window floor never lands on a DEAD record [AC-102]), and a crash-exhausted ST-180 carries NULL because no timer was ever installed [R-060], [AC-121]; cleared whenever a record leaves ST-150 — the ST-150→ST-100 promotion [DOC-12 §1], the [R-103] robots-unknown sweep [AC-027], an [R-062] upsert landing outside ST-150 [AC-061(e)], and operator DEAD reset [DOC-13 §4], [AC-053]
   once_retried_classes TEXT NOT NULL DEFAULT '[]', -- JSON array: yes-once error classes [R-232] already retried in the current attempt cycle; cleared when attempts resets to 0. The [R-232] "yes (once)" class check is evaluated FIRST, before the retry budget check [CFG-020] — per [DOC-13 §3] the gate takes absolute precedence: if the class is already listed the outcome is PERMANENT/ST-180 regardless of budget, otherwise the class is appended and the normal budget/backoff path applies.

@@ -92,10 +92,10 @@ def test_ac195_196_197_present_and_counts():
     ac = _read("18-acceptance-criteria.md")
     for n in (195, 196, 197):
         assert re.search(rf"^- AC-{n}:", ac, re.M), f"AC-{n} missing"
-    # 216 defined lines: 001-225 minus retired-absent 037-039, 044-049
+    # 224 defined lines: 001-233 minus retired-absent 037-039, 044-049
     defined = re.findall(r"^- AC-\d+:", ac, re.M)
-    assert len(defined) == 216
-    assert "all 216 defined criteria (001–225 minus the nine retired-and-absent numbers" in ac
+    assert len(defined) == 224
+    assert "all 224 defined criteria (001–233 minus the nine retired-and-absent numbers" in ac
     assert "AC-195–AC-197 were added in v1.53.0" in ac
 
 
@@ -103,9 +103,9 @@ def test_version_153_and_readme_band():
     for name in ("README.md", "01-glossary.md", "10-fetching-spec.md",
                  "14-error-taxonomy-and-retry.md", "18-acceptance-criteria.md",
                  "19-changelog.md"):
-        assert "version: 1.56.0" in _read(name), name
+        assert "version: 1.57.0" in _read(name), name
     readme = _read("README.md")
-    assert "(64 files;" in readme
-    assert "AC-050–AC-225 except AC-062" in readme
+    assert "(65 files;" in readme
+    assert "AC-050–AC-233 except AC-062" in readme
     changelog = _read("19-changelog.md")
     assert "## 1.53.0 — 2026-12-14" in changelog

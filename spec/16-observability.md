@@ -1,7 +1,7 @@
 ---
 id: DOC-15
 title: Observability
-version: 1.56.0
+version: 1.57.0
 ---
 
 # Observability
@@ -17,7 +17,7 @@ Counters:
 | fetch_attempts_total | outcome,error_class | FetchResult outcomes |
 | bytes_downloaded_total | content_type_class | post-decode bytes of every response body received, whatever its later disposition — robots.txt bodies included ([DOC-08 §2.2]: the same fetch machinery, classed by its Content-Type like any body); bodies discarded by type ([ERR-008]) still measure full ingress; a body aborted by size ([ERR-007]) measures the **wire bytes received up to the abort** (a partially-decoded stream has no defined post-decode count — the counter increments on the wire-received side for aborted bodies, and on the post-decode side for completed ones; for bodies transferred with `Content-Encoding` the wire size and the post-decode size differ, so the two sub-counts are **not** comparable for encoded bodies and MUST NOT be reconciled); a `304` body contributes nothing; class ∈ {html, xml, image, pdf, text, other} (html = text/html + xhtml; xml = application/xml + text/xml + rss + atom) |
 | content_length_mismatch_total | — | counted when received body size ≠ the `Content-Length` header value [R-141]; a `304` response is exempt — its `Content-Length` describes the selected representation, not a received body, and is never counted as a mismatch [R-141] |
-| robots_queries_total | verdict{allow,disallow,unknown} | [DOC-08]; matches the C4 verdict enum |
+| robots_queries_total | verdict{allow,disallow,unknown} | one increment per committed robots.txt acquisition verdict (exchange outcome) [DOC-08 §2.2]–§2.3, [R-104], [R-105] — ALLOW for an authoritative 2xx rule set or 4xx allow-all, DISALLOW for a matching Disallow rule, UNKNOWN for a network/5xx/body-decode/cap/SSRF deferral; matches the C4 verdict enum. It counts exchanges, **not** individual gate queries (which single-flight coalesces onto one exchange [R-105], or are answered from stale cached rules during revalidation [R-104]), and never page fetches — it is the visibility channel for robots exchanges, which create no `fetch_events` rows [AC-233] |
 | exclusions_total | reason | cumulative entries into ST-190, by reason code — creations ([DOC-07 §2]) and later transitions in alike; monotonic, not the live count (that is the `excluded_count` gauge); the series is exposed regardless of [CFG-038]; only ingestion-time creations have a counterpart in `urls_discovered_total{excluded}`, since that bucket partitions ingestion events, so reason codes that arise solely from later transitions (`ROBOTS_DISALLOW` at the gate [FR-031], `ROBOTS_UNKNOWN_TIMEOUT` via the sweep [R-103], dispatch-time `CAP_REACHED` [FR-011(e)]) increment `exclusions_total` alone [AC-098]; entries for OUT_OF_SCOPE under [CFG-038]=false create no ST-190 record and are counted only by `urls_discovered_total{dropped}` [FR-004] |
 
 Gauges:

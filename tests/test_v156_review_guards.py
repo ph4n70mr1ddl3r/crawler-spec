@@ -202,20 +202,20 @@ def test_ac216_225_and_counts_and_versions():
         assert re.search(rf"^- AC-{n}:", ac, re.M), f"AC-{n} missing"
     assert "AC-216–AC-225 were added in v1.56.0" in ac
     defined = re.findall(r"^- AC-\d+:", ac, re.M)
-    assert len(defined) == 216, f"expected 216 defined criteria, found {len(defined)}"
-    assert "all 216 defined criteria (001–225 minus the nine retired-and-absent numbers" in ac
+    assert len(defined) == 224, f"expected 224 defined criteria, found {len(defined)}"
+    assert "all 224 defined criteria (001–233 minus the nine retired-and-absent numbers" in ac
     live = [m.group(1) for m in re.finditer(r"^- (AC-\d+):", ac, re.M)
             if m.group(1) not in ("AC-165", "AC-078")]
-    assert len(live) == 214, f"expected 214 live ACs, found {len(live)}"
+    assert len(live) == 222, f"expected 222 live ACs, found {len(live)}"
     for p in sorted(SPEC.glob("*.md")):
-        assert "version: 1.56.0" in p.read_text(), p.name
+        assert "version: 1.57.0" in p.read_text(), p.name
     readme = _read("README.md")
-    assert "(64 files;" in readme
-    assert "AC-050–AC-225 except AC-062" in readme
+    assert "(65 files;" in readme
+    assert "AC-050–AC-233 except AC-062" in readme
     assert "## 1.56.0 — 2026-12-30" in _read("19-changelog.md")
     summary = (ROOT / "SUMMARY.md").read_text()
-    assert "216 defined criteria" in summary
-    assert "all 197 guard tests pass" in summary
+    assert "224 defined criteria" in summary
+    assert "all 207 guard tests pass" in summary
 
 
 def main():

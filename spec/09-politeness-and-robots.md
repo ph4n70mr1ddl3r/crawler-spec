@@ -1,7 +1,7 @@
 ---
 id: DOC-08
 title: Politeness, robots.txt, and Rate Limiting
-version: 1.56.0
+version: 1.57.0
 ---
 
 # Politeness and robots.txt
@@ -95,14 +95,17 @@ waits — a hop task that awaited a target-Host verdict while holding its
 ### 2.3 Status interpretation
 
 Interpret the HTTP status of the robots request per RFC 9309:
-   - `2xx` → parse per RFC 9309. Parsing is error-tolerant (NFR-014):
-     unrecognized or malformed lines are ignored, so a 2xx body that decodes
-     successfully always yields a rule set, possibly empty — an empty rule
-     set ⇒ ALLOW everything, exactly like `4xx`. A 2xx body that fails to
-     decode (e.g. a `Content-Encoding` failure) yields no rule set and is a
-     body-decode failure handled by the next bullet ⇒ UNKNOWN and Host
-     deferral, so "never yields UNKNOWN" holds only of bodies that actually
-     decode [AC-110]. Group selection per [R-100]. Only the first
+   - `2xx` → parse per RFC 9309. Parsing is error-tolerant (RFC 9309 §2.2.2;
+     [NFR-014] enumerates the deliberate deviations): unrecognized or
+     malformed lines are ignored, so a 2xx body that decodes successfully
+     always yields a rule set, possibly empty — an empty rule set ⇒ ALLOW
+     everything, exactly like `4xx`. A 2xx body that fails to decode (e.g. a
+     `Content-Encoding` failure) yields no rule set and is a body-decode
+     failure handled by the later `5xx` / network-error / body-decode-failure
+     bullet ⇒ UNKNOWN and Host deferral (NOT by the `4xx` allow-all bullet,
+     which applies only to a decoded `4xx` response), so "never yields
+     UNKNOWN" holds only of bodies that actually decode [AC-110], [AC-227].
+     Group selection per [R-100]. Only the first
      `min([CFG-016], 500 KiB)` of the body is processed (§2.2; the 500 KiB
      term is the RFC 9309 size cap), excess bytes are ignored.
    - `4xx` (incl. 404) → treat as "allow everything" for this Host.
@@ -116,8 +119,9 @@ Interpret the HTTP status of the robots request per RFC 9309:
      verdict, which is UNKNOWN.) Only a decoded final `2xx`/`4xx` response
      yields an authoritative verdict.
    - `5xx` / network error / body that fails to decode (e.g. `Content-Encoding`
-     failure) / a final status in none of the categories above and not a
-     followable redirect (`1xx`, or a `3xx` outside the [R-130] follow set —
+     failure) / an interim-only `1xx` stream with no final status before the
+     header timer [DOC-09 §4] / a final status in none of the categories above
+     and not a followable redirect (a `3xx` outside the [R-130] follow set —
      e.g. a spurious `304`: the robots request carries no validators, and
      servers MUST NOT send `304` to an unconditional request, but MUST NOT
      is not a guarantee [R-144]) → **UNKNOWN**: mark Host
@@ -134,7 +138,12 @@ Interpret the HTTP status of the robots request per RFC 9309:
      deferral of the streak; both deferral timestamps
      (`robots_deferred_until_mono`, `robots_deferred_since_mono`) are cleared
      when an authoritative verdict is obtained. No page fetches to that Host
-     while deferred [DEC-007].
+     while deferred [DEC-007] — **except** an initial fetch whose normalized
+     path is exactly `/robots.txt` (query disregarded), which §3(a),
+     [FR-011(d)] and [FR-030] implicitly allow even while the Host is INITIAL
+     or DEFERRED, with no applicable robots verdict at [R-054] send-time
+     re-check [AC-212], [AC-226]; a recrawl eligibility re-check under §3(c)
+     and a redirect hop target under §3(b)/[R-131] remain gated.
 
 ### 2.4 Cache stores
 
@@ -186,10 +195,11 @@ Cache stores: verdict function inputs + crawl_delay (seconds, from the applicabl
   scheduler wake source [R-211], and the scheduling loop performs the sweep.
   The sweep condition is re-evaluated on every scheduler iteration (its wake
   sources — discovery, deferral-expiry retries, due-time promotions — recur
-  while the Host stays deferred): records that enter a gated state after the
-  threshold first passed (new discoveries, ST-140→ST-100 recrawl promotions)
-  are excluded by the next evaluation, not only those already gated at the
-  threshold expiry.
+  while the Host stays deferred): the sweep is not a one-shot pass at the
+  threshold expiry — every gated ST-100/ST-150 record on the Host is moved to
+  ST-190/`ROBOTS_UNKNOWN_TIMEOUT` (clearing both timers [DOC-07 §2]),
+  including records that enter a gated state after the threshold first passed
+  (new discoveries, ST-140→ST-100 recrawl promotions) [AC-232].
 - R-104: Revalidation (stale-while-revalidate): when the cached entry has
   expired ([CFG-008] TTL) but exists, the refetch is triggered by the first
   gate query needing a verdict and performed per §2.2–§2.3 above

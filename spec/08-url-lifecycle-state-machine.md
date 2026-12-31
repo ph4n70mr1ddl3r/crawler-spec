@@ -1,7 +1,7 @@
 ---
 id: DOC-07
 title: URL Lifecycle State Machine
-version: 1.56.0
+version: 1.57.0
 ---
 
 # URL Lifecycle State Machine
@@ -84,7 +84,7 @@ ST-120 ─► ST-150                retryable failure [DOC-13 §3]
 ST-120 ─► ST-180                permanent failure or retry budget exhausted
 ST-150 ─► ST-100                backoff elapsed, attempts < [CFG-020]
                                    (due_at_mono := next_attempt_mono,
-                                   next_attempt_mono := NULL); The `once_retried_classes`
+                                   next_attempt_mono := NULL); the `once_retried_classes`
                                   field is preserved across this transition since `attempts` is
                                   preserved [R-053]; the "yes (once)" gate of [R-232] and
                                   [DOC-13 §3] therefore applies on the first retry after the

@@ -1,7 +1,7 @@
 ---
 id: DOC-12
 title: Scheduling, Priority, and Recrawl
-version: 1.56.0
+version: 1.57.0
 ---
 
 # Scheduling and Recrawl
@@ -76,9 +76,21 @@ boost applies (matches are never summed); the boost term remains within 0–300.
 
 ```
 loop:
+  perform due-time promotions [DOC-12 §1]       // ST-150→ST-100 (or defensive
+                                                 // ST-150→ST-180 when attempts ≥ [CFG-020]
+                                                 // after a between-Run budget lowering),
+                                                 // ST-140→ST-100 on recrawl due;
+                                                 // promoted records are dispatchable
+                                                 // in this same iteration
+  perform robots-unknown timeout sweep [R-103]   // move gated ST-100/ST-150 records
+                                                 // on a Host continuously deferred for
+                                                 // ≥ [CFG-040] to ST-190/`ROBOTS_UNKNOWN_TIMEOUT`
+                                                 // (clearing both timers [DOC-07 §2])
   wait until ∃ candidate c ∈ frontier where due(c) and gates [FR-011] a–d pass
-      // a–c are per-Host gates; (d) is the robots gate; during the scan,
-      // candidates whose robots verdict is DISALLOW are immediately moved
+      // (a) per-Host inflight < [CFG-009] and (c) now ≥ host.next_allowed_fetch_at_mono
+      // are per-Host gates; (b) global inflight < [CFG-010] is the global-unit
+      // cap [R-212]; (d) is the robots gate; during the scan, candidates whose
+      // robots verdict is DISALLOW are immediately moved
       // to ST-190/`ROBOTS_DISALLOW` [FR-031] and excluded from this wait,
       // so only candidates with ALLOW robots verdict are considered — plus
       // a candidate whose normalized path is exactly `/robots.txt` (query
@@ -96,6 +108,9 @@ loop:
                                                  // (scheduling-terminal; the [R-062] upsert
                                                  // overwrite excepted [DOC-07 §2]), so each
                                                  // exclusion shrinks the candidate set
+  if global-unit pool is full at commit time:    // [R-212]
+      continue                                  // commit nothing; c stays ST-100,
+                                                 // re-selected on the next wake [R-211]
   execute dispatch transaction [T-1]
   hand to fetcher worker pool
 ```
@@ -109,7 +124,8 @@ DISALLOW moves ST-100→ST-190/`ROBOTS_DISALLOW` [FR-031] — exclusion, not def
 termination argument as gate (e): ST-190 leaves candidacy (scheduling-terminal;
 the [R-062] upsert overwrite excepted [DOC-07 §2]), so each exclusion shrinks
 the candidate set); an UNKNOWN verdict merely removes the record
-from candidacy until the verdict changes [R-103], [R-054]. The DISALLOW
+from candidacy until the verdict changes ([FR-030], [R-103], [R-105]; [R-054]
+governs the distinct send-time re-check after [T-1]). The DISALLOW
 exclusion must happen at verdict-evaluation time: the pseudocode above
 picks only gate-passing candidates, so a never-selected DISALLOW record
 would otherwise linger in ST-100 forever — never dispatched, never

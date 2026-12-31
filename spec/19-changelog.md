@@ -1,7 +1,7 @@
 ---
 id: DOC-18
 title: Changelog
-version: 1.56.0
+version: 1.57.0
 ---
 
 # Changelog
@@ -11,6 +11,31 @@ version: 1.56.0
 > for auditability; where an old entry states a rule that a later entry
 > corrected (e.g. "capped at 4 × base_interval"), the later entry governs.
 > Only entries cited by [R-000] are normative; the rest is history.
+
+## 1.57.0 — 2026-12-31 (review pass: consistency, unambiguity, correctness, completeness, efficiency, effectiveness)
+
+### Correctness fixes
+
+- **[DOC-08 §2.3], [DOC-02] `DEC-007` and [AC-110] stated "No page fetches to that Host while deferred" without the initial `/robots.txt` exemption.** [DOC-08 §3(a)], [FR-011(d)] and [FR-030] implicitly allow an initial fetch whose normalized path is exactly `/robots.txt` even while the Host is INITIAL or DEFERRED, with no applicable [R-054] send-time verdict [AC-212]; a literal reading of §2.3 suppressed the very fetch that can bootstrap the Host's rules, deadlocking recovery from deferral. All three restatements now carry the initial-fetch carve-out and reaffirm that recrawl re-checks ([DOC-08 §3](c)) and redirect hop targets ([DOC-08 §3](b)/[R-131]) remain gated. New [AC-226] pins it.
+- **[DOC-08 §2.3]'s `2xx` bullet pointed a `Content-Encoding` decode failure at "the next bullet ⇒ UNKNOWN".** The immediately following bullet is `4xx` (authoritative allow-all), while UNKNOWN/deferral is the later `5xx` / network-error / body-decode-failure bullet; a literal pointer parsed undecodable bytes as an empty allow-all rule set — a fail-open robots violation [DEC-007], [NFR-013]. The bullet now names the later `5xx` bullet and excludes the `4xx` bullet. New [AC-227] pins it.
+- **[AC-186]'s opening clause attributed [CFG-024] to host-level dynamic backoff.** [DOC-08 §4] and [AC-186](a) specify `min([CFG-022] × [CFG-023]^(cf−1), [CFG-035])` with **no jitter**; [CFG-024] jitters only the per-URL retry delay of [DOC-13 §3]. The clause now scopes [CFG-022]/[CFG-023]/[CFG-035] (no [CFG-024]) to host-level backoff and [CFG-022]/[CFG-023]/[CFG-024] to per-URL retry backoff. New [AC-228] pins it.
+- **[DOC-12 §3]'s normative dispatch-loop pseudocode omitted the due-time promotions, [R-103] sweep and [R-212] global-unit check, and mislabeled gate (b) as per-Host.** An implementer following the pseudocode literally would never run the ST-150→ST-100/ST-140→ST-100 promotions [DOC-12 §1] or the robots-unknown sweep [R-103], and would apply the global cap [CFG-010] per Host. The pseudocode now enumerates all three loop steps and labels (a)/(c) as per-Host, (b) as the global-unit cap, and (d) as the robots gate. New [AC-229] pins it.
+
+### Unambiguity / completeness / efficiency fixes
+
+- **[DOC-11 §1] `urls.last_error_class` narrowed the RETRYABLE-upsert class to "onto a pre-existing record".** [R-062], [DOC-07 §2], [T-2] and [AC-061(a)]/[AC-061(d)] apply "Failure upserts set `last_error_class` to the outcome's class" to newly created ST-150 targets as well. The comment now names both created and pre-existing target records. New [AC-230] pins it.
+- **[DOC-16 §3] "URLs per page" caps row contradicted its own `outlinks` cap.** "Every candidate is extracted and recorded" sat beside "recorded outlink list likewise capped [DOC-10 §3]"; the row now states extraction is uncapped while the recorded `outlinks` artifact list is capped at 1000/page and ingestion at 1000 [R-159], setting `truncated=true` [AC-231] on overflow.
+- **[DOC-08 §2.3] [R-103] and [AC-027]'s "are excluded by the next evaluation, not only those already gated at the threshold expiry" was ambiguous.** The passive "excluded" could be read as excluded *from* the sweep, or as a one-shot pass at threshold expiry. Both now state the continuous sweep explicitly: every gated ST-100/ST-150 record on the Host — including records entering a gated state after the threshold first passed — moves to ST-190/`ROBOTS_UNKNOWN_TIMEOUT` with both timers cleared [DOC-07 §2]. New [AC-232] pins it.
+- **[DOC-15 §1] `robots_queries_total` did not state what it counts.** The row now pins one increment per committed robots.txt acquisition verdict (ALLOW/DISALLOW/UNKNOWN), not per coalesced gate query [R-105] and not per page fetch, giving an unambiguous operator-facing measure of robots-exchange volume [DOC-08 §2.2]. New [AC-233] pins it.
+- **Hygiene.** [DOC-08 §2.3]'s `2xx` bullet now cites RFC 9309 §2.2.2 for error-tolerant parsing rather than [NFR-014] (which enumerates the deliberate deviations); the `5xx` bullet's "a final status ... (`1xx`, ...)" now treats an interim-only `1xx` stream separately from final statuses [DOC-09 §4]; [DOC-12 §3]'s prose cites [FR-030]/[R-103]/[R-105] for selection-time UNKNOWN deferral rather than the distinct send-time path [R-054]; [DOC-07 §2]'s ST-150→ST-100 edge capitalisation typo fixed.
+
+### Acceptance-criteria / counts hygiene
+
+- **[AC-226]–[AC-233]** added (224 defined criteria, 222 live; 001–233 minus the nine retired-and-absent numbers); the header numbering note, [AC-144]'s count, README (65 test files, Operations band AC-050–AC-233), all twenty `version:` frontmatter fields and SUMMARY.md move to 1.57.0; the `tests/` guard suite adds `test_v157_review_guards.py` (207 tests total).
+
+### Deliberately not changed
+
+- No landing, gate, transition, attribution, or numeric outcome changed for any previously-defined case: the [AC-226] fixes restate [DOC-08 §3(a)]/[FR-011(d)]/[FR-030]/[AC-212]; [AC-227] corrects a bullet pointer to the unchanged UNKNOWN/deferral verdict; [AC-228] removes [CFG-024] from host-level backoff where [DOC-08 §4] never applied it; [AC-229] makes the [DOC-12 §3] pseudocode enumerate rules already normative in [DOC-12 §1], [R-103] and [R-212]; [AC-230] widens a schema comment to match [R-062]/[T-2]; [AC-231] reconciles the caps row with [DOC-10 §3]; [AC-232] clarifies [R-103]'s continuous sweep; [AC-233] pins the counting unit of an existing metric.
 
 ## 1.56.0 — 2026-12-30 (review pass: consistency, unambiguity, correctness, completeness, efficiency, effectiveness)
 
