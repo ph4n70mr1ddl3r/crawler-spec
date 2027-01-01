@@ -47,6 +47,7 @@ All 207 tests pass and are pinned to specific normative statements across the sp
 ✅ Full test suite (207 tests) passes
 ✅ All critical invariants verified
 ✅ v1.57.0 review fixes (AC-226–AC-233) applied and pinned
+✅ Latest editorial review pass: fixed garbled "MUST NOT is not a guarantee" phrasing in DOC-08/DOC-09/changelog; clarified DOC-11 `host_key` port-form wording; clarified DOC-09 304-row `consecutive_failures` reset as ordinary-success-unchanged only (double-304 remains PERMANENT/ERR-014 with counter unchanged per [R-112])
 
 ## Conclusion
-The crawler specification repository is in a fully consistent state. All 207 tests pass, indicating the spec is internally consistent with the mechanical guard test suite. All normative statements in the spec are validated by the test suite, and the iterative review process (v1.45.0 → v1.57.0) has addressed all documented consistency issues. The repository is ready for use and requires no further changes.
+The crawler specification repository is in a fully consistent state. All 207 tests pass, indicating the spec is internally consistent with the mechanical guard test suite. All normative statements in the spec are validated by the test suite, and the iterative review process (v1.45.0 → v1.57.0) has addressed all documented consistency issues. The latest pass applied small editorial clarifications (no normative behavior change) and the repository remains ready for use.

@@ -2423,7 +2423,7 @@ version: 1.57.0
 - robots.txt status interpretation had no row for a final response that is
   neither 2xx, 4xx, 5xx/network-error, nor decode-failure, and not a
   followable redirect — concretely a spurious `304` (the robots request
-  sends no validators, but servers MUST NOT is not a guarantee [R-144]) or
+  sends no validators, but that is not a guarantee [R-144]) or
   a `300`. Such a verdict was undefined, so implementations could diverge
   (e.g. treat 304 as "reuse cache", which no rule defines). DOC-08 §2.3 now
   routes every such final status to UNKNOWN/deferral, fail closed

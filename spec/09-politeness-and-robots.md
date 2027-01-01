@@ -123,8 +123,8 @@ Interpret the HTTP status of the robots request per RFC 9309:
      header timer [DOC-09 §4] / a final status in none of the categories above
      and not a followable redirect (a `3xx` outside the [R-130] follow set —
      e.g. a spurious `304`: the robots request carries no validators, and
-     servers MUST NOT send `304` to an unconditional request, but MUST NOT
-     is not a guarantee [R-144]) → **UNKNOWN**: mark Host
+     servers MUST NOT send `304` to an unconditional request, but that is
+     not a guarantee [R-144]) → **UNKNOWN**: mark Host
      `robots_deferred_until_mono = now + 1000 × backoff_s` with
      `backoff_s = min([CFG-044] × 2^(n−1), [CFG-040])`, where n is the
      consecutive-failure streak count **after** incrementing
