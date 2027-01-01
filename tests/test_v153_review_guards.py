@@ -105,7 +105,7 @@ def test_version_153_and_readme_band():
                  "19-changelog.md"):
         assert "version: 1.58.0" in _read(name), name
     readme = _read("README.md")
-    assert "(65 files;" in readme
+    assert "(66 files;" in readme
     assert "AC-050–AC-233 except AC-062" in readme
     changelog = _read("19-changelog.md")
     assert "## 1.53.0 — 2026-12-14" in changelog

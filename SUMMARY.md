@@ -1,7 +1,7 @@
 # Web Crawler Specification Review Summary
 
 ## Summary
-- **Repository state**: Clean working tree after this pass, all 207 guard tests pass
+- **Repository state**: Clean working tree after this pass, all 212 guard tests pass
 - **Version**: All 20 documents (DOC-00 through DOC-18 + README) at version 1.58.0
 - **Status**: APPROVED-DRAFT, complete and consistent
 - **Acceptance criteria**: 224 defined criteria (222 live + AC-078/AC-165 tombstones; 001–233 minus the nine retired-and-absent numbers 37–39 and 44–49)
@@ -14,7 +14,7 @@
 3. **Dispatch-loop gate-passing scope clarified (DOC-12 §3).** The pick line now names "gate-passing (a–d) candidate", matching the wait condition and avoiding ambiguity with gate (e), which is checked after selection.
 
 ## Verified consistency
-- All 207 tests pass (65 test files, including shell and Python guard suites).
+- All 212 tests pass (66 test files, including shell and Python guard suites).
 - Cross-references, state-machine transitions, error taxonomy landings, config references, and AC numbering remain consistent with the existing guard suite.
 - No landing, gate, transition, attribution, or numeric outcome changed for any previously-defined case.
 

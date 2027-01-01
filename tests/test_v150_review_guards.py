@@ -121,8 +121,8 @@ def test_coverage_criteria():
 
 def test_readme_hygiene_and_suspicious_gauge():
     readme = _read("README.md")
-    assert "(65 files;" in readme
-    assert "66 files" not in readme
+    assert "(66 files;" in readme
+    assert "65 files" not in readme
     assert "verify_spec_test.md" not in readme.split("## Document map")[0]
     assert "AC-050–AC-233 except AC-062" in readme
     obs = _read("16-observability.md")

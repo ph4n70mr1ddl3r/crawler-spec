@@ -210,12 +210,12 @@ def test_ac216_225_and_counts_and_versions():
     for p in sorted(SPEC.glob("*.md")):
         assert "version: 1.58.0" in p.read_text(), p.name
     readme = _read("README.md")
-    assert "(65 files;" in readme
+    assert "(66 files;" in readme
     assert "AC-050–AC-233 except AC-062" in readme
     assert "## 1.56.0 — 2026-12-30" in _read("19-changelog.md")
     summary = (ROOT / "SUMMARY.md").read_text()
     assert "224 defined criteria" in summary
-    assert "all 207 guard tests pass" in summary
+    assert "all 212 guard tests pass" in summary
 
 
 def main():
