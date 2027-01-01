@@ -1,7 +1,7 @@
 ---
 id: DOC-12
 title: Scheduling, Priority, and Recrawl
-version: 1.57.0
+version: 1.58.0
 ---
 
 # Scheduling and Recrawl
@@ -98,7 +98,7 @@ loop:
       // [DOC-08] §3(a) — an initial fetch only; a recrawl of that URL is
       // gated under [DOC-08] §3(c);
       // (e) is not a wait condition — see below
-  pick c = highest-priority gate-passing candidate (ties: lexicographically smallest identity)
+  pick c = highest-priority gate-passing (a–d) candidate (ties: lexicographically smallest identity)
   if gate [FR-011] (e) fails for c:              // registrable-domain cap [FR-005]
       move c → ST-190/CAP_REACHED               // exclusion, not deferral;
                                             // clears due_at_mono and next_attempt_mono
@@ -199,11 +199,15 @@ Otherwise:
 
 ```
 base_interval_s = CFG-025               // seconds (recrawl_interval_s)
-multiplier      = 1
 if outcome is UNCHANGED (304 with a usable stored payload [R-121]):
-                  multiplier = min(2^k, 4)   // k = urls.consecutive_unchanged
-                                             // after this completion's increment;
-                                             // the cap binds the multiplier, before jitter
+                  // increment first (committed by [T-2]); k is the post-increment value
+                  urls.consecutive_unchanged = urls.consecutive_unchanged + 1
+                  k = urls.consecutive_unchanged
+                  multiplier = min(2^k, 4)   // the cap binds the multiplier, before jitter
+else:             // full (non-304) 2xx SUCCESS (the only other successful outcome here)
+                  urls.consecutive_unchanged = 0   // reset (committed by [T-2]); multiplier back to base_interval (k=0, multiplier=1)
+                  k = 0
+                  multiplier = 1                    // base_interval (k=0, multiplier=1)
 interval_s      = base_interval_s × multiplier
                   × (1 + U(−1, +1) × CFG-026)   // jitter applied LAST, seeded by
                   // (url_identity, config_hash) — the draw defined below:
@@ -217,13 +221,8 @@ interval_ms     = ceil(1000 × interval_s)  // *_mono timestamps are INT millise
                                         // DOC-08 §4's never-round-down rule so two
                                         // conformant builds cannot differ by 1 ms
                   // consecutive-304 count persists as urls.consecutive_unchanged
-                  // [DOC-11 §1]; this count is what the AC-139 304-multiplier
-                  // computation references — it is the authoritative source for the
-                  // consecutive UNCHANGED tally that drives the interval doubling
-                  // behavior, and it endures across restarts via the URL record persist
-                  // store
-                  // any full (non-304) 2xx success resets the consecutive_unchanged count
-                  // and the multiplier to base_interval (k=0, multiplier=1)
+                  // [DOC-11 §1]; this count is the authoritative, restart-enduring
+                  // tally that drives the 304-interval doubling [AC-139]
                   // Retry-After never affects recrawl intervals
 due_at_mono     = fetch_complete_mono + interval_ms
 ```

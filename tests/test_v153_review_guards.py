@@ -103,7 +103,7 @@ def test_version_153_and_readme_band():
     for name in ("README.md", "01-glossary.md", "10-fetching-spec.md",
                  "14-error-taxonomy-and-retry.md", "18-acceptance-criteria.md",
                  "19-changelog.md"):
-        assert "version: 1.57.0" in _read(name), name
+        assert "version: 1.58.0" in _read(name), name
     readme = _read("README.md")
     assert "(65 files;" in readme
     assert "AC-050–AC-233 except AC-062" in readme

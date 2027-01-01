@@ -1,7 +1,7 @@
 ---
 id: DOC-11
 title: Storage Model
-version: 1.57.0
+version: 1.58.0
 ---
 
 # Storage Model
@@ -35,7 +35,7 @@ urls (
   consecutive_unchanged INT NOT NULL DEFAULT 0,  -- consecutive UNCHANGED 304s [R-121]; the authoritative, restart-enduring tally that drives the [DOC-12 §4] recrawl-interval doubling (multiplier capped at 4, before jitter) [AC-139]; MUST be reset to 0 (and the multiplier back to base_interval — k=0, multiplier=1) by any full (non-304) 2xx SUCCESS completion [DOC-12 §4], [T-2], [AC-139] — without that reset a single 304 leaves the interval doubled for the URL's remaining life
   next_attempt_mono INT NULL,             -- ST-150 backoff timer: non-NULL ONLY in ST-150 — a backoff timer must not survive outside ST-150 [DOC-12 §1], [AC-085]; NULL in every other state: a budget-exhausted RETRYABLE landing lands ST-180 with next_attempt_mono=NULL [DOC-13 §3], [AC-106] (the ERR-018 hop-abort window floor never lands on a DEAD record [AC-102]), and a crash-exhausted ST-180 carries NULL because no timer was ever installed [R-060], [AC-121]; cleared whenever a record leaves ST-150 — the ST-150→ST-100 promotion [DOC-12 §1], the [R-103] robots-unknown sweep [AC-027], an [R-062] upsert landing outside ST-150 [AC-061(e)], and operator DEAD reset [DOC-13 §4], [AC-053]
   once_retried_classes TEXT NOT NULL DEFAULT '[]', -- JSON array: yes-once error classes [R-232] already retried in the current attempt cycle; cleared when attempts resets to 0. The [R-232] "yes (once)" class check is evaluated FIRST, before the retry budget check [CFG-020] — per [DOC-13 §3] the gate takes absolute precedence: if the class is already listed the outcome is PERMANENT/ST-180 regardless of budget, otherwise the class is appended and the normal budget/backoff path applies.
-  due_at_mono       INT NULL,             -- scheduler key component; NULL for one-shot records ([CFG-025]=0, [R-221] no-store) that have no recrawl due time; NULL on every ST-180 landing and on entering ST-190; retained unchanged on an ST-150 landing until promotion overwrites it
+  due_at_mono       INT NULL,             -- scheduler key component; set to now on ST-100 creation [FR-003], rediscovery refresh [FR-051], and operator DEAD reset [DOC-13 §4]; set to the computed recrawl due time on a recrawl promotion [DOC-12 §4]; set to `next_attempt_mono` on ST-150→ST-100 promotion [DOC-12 §1]; NULL for one-shot records ([CFG-025]=0, [R-221] no-store) that have no recrawl due time; NULL on every ST-180 landing and on entering ST-190; retained unchanged on an ST-150 landing until promotion overwrites it
   last_fetch_mono   INT NULL,             -- completion time of the most recent fetch attempt (set in [T-2])
   last_seen_at      TEXT NULL,            -- most recent sighting: updated by every rediscovery [FR-051], [INV-5] AND by a redirect final-target completion upsert [R-062] onto a pre-existing record, which is not a rediscovery but still updates this column [INV-5], [DOC-07 §4], [AC-134]; NOT a statement that a rediscovery occurred; retention basis when set, else updated_at [§6]
   created_at        TEXT NOT NULL,
@@ -150,7 +150,9 @@ tmp/                     staging dir; atomic rename into place [R-500]
   completion time, the recrawl `due_at_mono` and `consecutive_unchanged`
   [DOC-12 §4] (a successful completion leaves `due_at_mono` NULL when it
   carries `Cache-Control: no-store` [R-221] or when [CFG-025]=0 — one-shot,
-  no recrawl scheduled), `last_error_class` on both branches — PERMANENT outcomes set
+  no recrawl scheduled; an UNCHANGED outcome increments
+  `consecutive_unchanged` by 1 and a full (non-304) 2xx SUCCESS outcome
+  resets it to 0 [DOC-12 §4]), `last_error_class` on both branches — PERMANENT outcomes set
   it, successful outcomes (SUCCESS|UNCHANGED) clear it (a stale class must
   not outlive recovery: a record can carry one set by a RETRYABLE
    redirect-chain upsert [R-062]) — **except** the [R-062] upsert onto a

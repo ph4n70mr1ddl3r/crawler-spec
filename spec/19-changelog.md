@@ -1,7 +1,7 @@
 ---
 id: DOC-18
 title: Changelog
-version: 1.57.0
+version: 1.58.0
 ---
 
 # Changelog
@@ -11,6 +11,25 @@ version: 1.57.0
 > for auditability; where an old entry states a rule that a later entry
 > corrected (e.g. "capped at 4 × base_interval"), the later entry governs.
 > Only entries cited by [R-000] are normative; the rest is history.
+
+## 1.58.0 — 2027-01-01 (review pass: consistency, unambiguity, correctness, completeness, efficiency, effectiveness)
+
+### Correctness / completeness fixes
+
+- **[FR-003] initial ST-100 creation omitted `due_at_mono`.** [FR-010] defines dispatch candidacy as ST-100 records with `due_at_mono ≤ now` and the [DOC-11 §1] schema default is NULL; FR-003 stated "create a URL Record in state ST-100" but never set `due_at_mono`, so a literal implementation could create undispatchable ST-100 records (and a NULL `due_at_mono` would also disagree with the `v_frontier` query [DOC-11 §4]). FR-003 now requires `due_at_mono := now` (immediately due; the initial fetch is not suppressed by [CFG-025]=0, which governs recrawl only [DOC-12 §4]) and priority computed per [DOC-12 §2], [R-201]. The [DOC-11 §1] `due_at_mono` schema comment now lists the set points explicitly (creation [FR-003], rediscovery refresh [FR-051], operator DEAD reset [DOC-13 §4], recrawl due time [DOC-12 §4], ST-150→ST-100 promotion [DOC-12 §1]) rather than implying creation.
+
+### Unambiguity / efficiency fixes
+
+- **[DOC-12 §4] `consecutive_unchanged` increment/reset was only implied in comments.** The formula used `k = urls.consecutive_unchanged` with a comment "after this completion's increment" and a trailing comment "any full (non-304) 2xx success resets..." but never stated the increment/reset as normative steps; [T-2] named the field without the rule. The §4 pseudocode now increments `urls.consecutive_unchanged` by 1 on an UNCHANGED outcome (post-increment `k`) and resets it to 0 on a full (non-304) 2xx SUCCESS outcome (multiplier back to base_interval (k=0, multiplier=1)), both committed by [T-2]. [DOC-11 §3] T-2 now states the same increment/reset rule inline.
+- **[DOC-12 §3] "gate-passing candidate" was ambiguous relative to gate (e).** The wait condition limits to gates (a)–(d) and the pseudocode checks (e) after selection; the pick line now says "gate-passing (a–d) candidate" to make the (e)-excluded scope explicit.
+
+### Acceptance-criteria / hygiene
+
+- **No new AC IDs.** Existing AC-139/AC-155/AC-072/AC-135 continue to pin the consecutive_unchanged and recrawl behavior; the fixes make the normative text match the behavior those criteria already assert. All twenty `version:` frontmatter fields and SUMMARY.md move to 1.58.0.
+
+### Deliberately not changed
+
+- No landing, gate, transition, attribution, or numeric outcome changed for any previously-defined case: the FR-003 fix supplies the missing initial `due_at_mono` value already implied by [FR-010] candidacy and every existing seed-fetch scenario; the §4/T-2 change states the increment/reset already required by [DOC-11 §1], [AC-139] and [AC-155]; the gate-passing wording change names the existing a–d scope.
 
 ## 1.57.0 — 2026-12-31 (review pass: consistency, unambiguity, correctness, completeness, efficiency, effectiveness)
 
