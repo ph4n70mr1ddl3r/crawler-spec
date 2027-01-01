@@ -208,7 +208,7 @@ def test_ac216_225_and_counts_and_versions():
             if m.group(1) not in ("AC-165", "AC-078")]
     assert len(live) == 222, f"expected 222 live ACs, found {len(live)}"
     for p in sorted(SPEC.glob("*.md")):
-        assert "version: 1.58.0" in p.read_text(), p.name
+        assert "version: 1.59.0" in p.read_text(), p.name
     readme = _read("README.md")
     assert "(66 files;" in readme
     assert "AC-050–AC-233 except AC-062" in readme

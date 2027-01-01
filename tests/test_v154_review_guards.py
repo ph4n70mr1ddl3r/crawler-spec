@@ -123,7 +123,7 @@ def test_ac198_204_and_counts():
 
 def test_versions_readme_and_summary():
     for p in sorted(SPEC.glob("*.md")):
-        assert "version: 1.58.0" in p.read_text(), p.name
+        assert "version: 1.59.0" in p.read_text(), p.name
     readme = _read("README.md")
     assert "(66 files;" in readme
     assert "AC-050–AC-233 except AC-062" in readme

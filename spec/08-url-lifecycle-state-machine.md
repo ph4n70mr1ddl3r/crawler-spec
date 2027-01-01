@@ -1,7 +1,7 @@
 ---
 id: DOC-07
 title: URL Lifecycle State Machine
-version: 1.58.0
+version: 1.59.0
 ---
 
 # URL Lifecycle State Machine
@@ -85,14 +85,15 @@ ST-120 ─► ST-180                permanent failure or retry budget exhausted
 ST-150 ─► ST-100                backoff elapsed, attempts < [CFG-020]
                                    (due_at_mono := next_attempt_mono,
                                    next_attempt_mono := NULL); the `once_retried_classes`
-                                  field is preserved across this transition since `attempts` is
-                                  preserved [R-053]; the "yes (once)" gate of [R-232] and
-                                  [DOC-13 §3] therefore applies on the first retry after the
-                                  backoff elapses, consistent with [R-060]: the field is not
-                                  cleared, reordered, or modified by this transition, and any
-                                  subsequently encountered same-class RETRYABLE outcome will
-                                  be subject to the once-retried-classes gate before the
-                                  budget check, potentially resulting in PERMANENT/ST-180.
+                                   field is preserved across this transition since `attempts` is
+                                   preserved [R-053]; the "yes (once)" gate of [R-232] and
+                                   [DOC-13 §3] therefore applies to a subsequent same-class
+                                   RETRYABLE outcome on the next attempt after the backoff
+                                   elapses, consistent with [R-060]: the field is not cleared,
+                                   reordered, or modified by this transition, and any
+                                   subsequently encountered same-class RETRYABLE outcome is
+                                   subject to the once-retried-classes gate before the budget
+                                   check, potentially resulting in PERMANENT/ST-180.
 ST-150 ─► ST-180                attempts ≥ [CFG-020]
                               (unreachable within a single Run's config —
                               the retry budget [CFG-020] is evaluated at
@@ -269,7 +270,8 @@ holds no units and releases none [R-051].
   [FR-012], politeness cannot be violated by this reclassification.
   The `once_retried_classes` field is preserved across crash recovery since
   `attempts` is preserved [R-053]; the "yes (once)" gate of [R-232] and
-  [DOC-13 §3] therefore applies on the first retry after restart.
+  [DOC-13 §3] therefore applies to a subsequent same-class RETRYABLE outcome
+  on the first retry after restart.
   Host rows are rebuilt in the same recovery pass: `inflight` is reset to 0
   for every Host — exact, not merely conservative: every {ST-110, ST-120}
   record has just been reclassified out of the unit-owning states [R-051],

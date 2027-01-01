@@ -42,8 +42,8 @@ def test_dispatch_pick_gate_scope():
 
 def test_versions_and_summary():
     for p in sorted(SPEC.glob("*.md")):
-        assert "version: 1.58.0" in p.read_text(), p.name
+        assert "version: 1.59.0" in p.read_text(), p.name
     summary = (ROOT / "SUMMARY.md").read_text()
-    assert "Version**: All 20 documents (DOC-00 through DOC-18 + README) at version 1.58.0" in summary or "version 1.58.0" in summary.lower()
+    assert "Version**: All 20 documents (DOC-00 through DOC-18 + README) at version 1.59.0" in summary or "version 1.59.0" in summary.lower()
     changelog = _read("19-changelog.md")
     assert "## 1.58.0 — 2027-01-01" in changelog

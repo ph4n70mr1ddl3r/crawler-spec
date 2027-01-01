@@ -1,7 +1,7 @@
 ---
 id: DOC-18
 title: Changelog
-version: 1.58.0
+version: 1.59.0
 ---
 
 # Changelog
@@ -11,6 +11,16 @@ version: 1.58.0
 > for auditability; where an old entry states a rule that a later entry
 > corrected (e.g. "capped at 4 × base_interval"), the later entry governs.
 > Only entries cited by [R-000] are normative; the rest is history.
+
+## 1.59.0 — 2027-01-01 (review pass: consistency, unambiguity, correctness, completeness, efficiency, effectiveness)
+
+### Unambiguity / clarity fixes
+
+- **[DOC-07 §2 / R-060 / AC-127] "yes (once)" gate timing phrasing.** The ST-150→ST-100 transition (DOC-07 §2), crash-recovery rule (R-060), and AC-127 said the once-retried-classes gate "applies on the first retry after the backoff elapses/restart", which could be misread as evaluating at dispatch/retry time rather than at failure-time when a RETRYABLE outcome is classified. The gate is evaluated per [DOC-13 §3] on a RETRYABLE outcome (before the budget check). Wording now states that the gate applies to a subsequent same-class RETRYABLE outcome on the next attempt after the backoff elapses / after restart, matching the existing clarifying sentence and [R-232]. Indentation of the ST-150→ST-100 transition note was also normalized. No landing, gate, transition, attribution, or numeric outcome changed.
+
+### Verification
+
+- Full guard suite passes (212 tests, 66 files) after the edits.
 
 ## 1.58.0 — 2027-01-01 (review pass: consistency, unambiguity, correctness, completeness, efficiency, effectiveness)
 
