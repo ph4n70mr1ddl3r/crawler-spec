@@ -98,7 +98,7 @@ def test_versions_and_readme():
     readme = _read("README.md")
     assert "AC-050–AC-233" in readme
     assert "AC-050–AC-194" not in readme
-    assert "(66 files;" in readme
+    assert "(67 files;" in readme
 
 
 def main():

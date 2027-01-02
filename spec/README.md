@@ -11,7 +11,7 @@ purpose: Complete, implementation-ready specification of a web crawler. No imple
 This directory is the **single source of truth** for the specification of a web
 crawler system. It contains no implementation. Every behavioral statement is
 expressed as a numbered, testable requirement or rule. The repository also
-carries a mechanical spec-text guard suite in `tests/` (66 files; run with
+carries a mechanical spec-text guard suite in `tests/` (67 files; run with
 `python3 -m pytest tests/`) — it pins this directory's text and is not
 normative.
 
